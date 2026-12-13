@@ -1,0 +1,62 @@
+// Daybloom account keys are independent of Sites' own sign-in.
+// The public site never accepts a caller-selected records owner.
+const packText=s=>new TextEncoder().encode(s)
+const unpack64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0))
+const pkAlgo={name:'ECDSA',namedCurve:'P-256'}
+const handleOK=s=>typeof s==='string'&&/^[a-z0-9][a-z0-9_]{2,27}$/.test(s)
+async function allowed(db,scope,limit,span){
+ const now=Date.now(),bucket=await fingerprint(scope+'|'+Math.floor(now/span))
+ const result=await db.prepare('INSERT INTO bloom_limits(bucket,count,until_ms) VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET count=count+1 WHERE count<?').bind(bucket,now+span,limit).run()
+ if(Math.random()<.03)await db.prepare('DELETE FROM bloom_limits WHERE bucket IN (SELECT bucket FROM bloom_limits WHERE until_ms<? LIMIT 200)').bind(now).run()
+ return !!result.meta.changes
+}
+async function profileAPI(req,db,path){
+ if(req.method!=='POST'||!['/api/profile/register','/api/profile/salt','/api/profile/unlock'].includes(path))return fail('Invalid request',400)
+ const ip=req.headers.get('cf-connecting-ip')||req.headers.get('x-real-ip')||'shared'
+ let input
+ try{input=await req.json()}catch{return fail('Invalid request')}
+ if(!input||!handleOK(input.handle)||JSON.stringify(input).length>3000)return fail('Use 3–28 letters, numbers or underscores. Start with a letter or number.')
+ const {handle,salt,proof,sealed,pub}=input
+ const registering=path.endsWith('/register')
+ if(!await allowed(db,'access:'+ip,120,60000))return fail('Please wait a minute and try again.',429)
+ if(path.endsWith('/salt')){
+ const row=(await db.prepare('SELECT salt FROM bloom_profiles WHERE handle=?').bind(handle).all()).results[0]
+ return json({salt:row?.salt||crypto.randomUUID()})
+ }
+ if(typeof proof!=='string'||!/^[a-f0-9]{64}$/.test(proof))return fail('Invalid request')
+ const verifier=await fingerprint('daybloom-key-v1:'+proof)
+ if(registering){
+ if(!await allowed(db,'reg:'+ip,20,600000))return fail('Too many registrations. Please try again later.',429)
+ if(![salt,sealed,pub].every(s=>typeof s==='string')||!/^[a-f0-9-]{36}$/.test(salt)||sealed.length>600||pub.length>160)return fail('Invalid account data')
+ try{
+ if(unpack64(sealed).length<120)throw Error()
+ await crypto.subtle.importKey('raw',unpack64(pub),pkAlgo,false,['verify'])
+ }catch{return fail('Invalid account key. Please retry.')}
+ const uid=crypto.randomUUID()
+ const ok=await db.prepare('INSERT OR IGNORE INTO bloom_profiles(handle,uid,salt,verifier,sealed,pub,created) VALUES(?,?,?,?,?,?,?)').bind(handle,uid,salt,verifier,sealed,pub,Date.now()).run()
+ if(!ok.meta.changes)return fail('That username is taken. Please choose another.',409)
+ return json({uid,now:Date.now()})
+ }
+ if(!await allowed(db,'unlock:'+handle,15,300000))return fail('Try signing in again in five minutes.',429)
+ const row=(await db.prepare('SELECT uid,sealed FROM bloom_profiles WHERE handle=? AND verifier=?').bind(handle,verifier).all()).results[0]
+ return row?json({...row,now:Date.now()}):fail('Check your username and password.',401)
+}
+async function profileOwner(req,db,u){
+ const id=req.headers.get('X-Bloom-ID'),stamp=req.headers.get('X-Bloom-Time'),nonce=req.headers.get('X-Bloom-Nonce'),signature=req.headers.get('X-Bloom-Signature')
+ if(!id||!signature||signature.length>100||!/^\d{13}$/.test(stamp)||Math.abs(Date.now()-Number(stamp))>120000||![id,nonce].every(s=>typeof s==='string'&&/^[a-f0-9-]{36}$/.test(s)))return null
+ const row=(await db.prepare('SELECT pub FROM bloom_profiles WHERE uid=?').bind(id).all()).results[0]
+ if(!row)return null
+ const body=req.method==='POST'?await req.clone().text():''
+ const msg=JSON.stringify(['Daybloom v1',id,stamp,nonce,req.method,u.pathname,body])
+ try{
+ const pubkey=await crypto.subtle.importKey('raw',unpack64(row.pub),pkAlgo,false,['verify'])
+ if(!await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},pubkey,unpack64(signature),packText(msg)))return null
+ }catch{return null}
+ if(req.method==='POST'&&(u.pathname!=='/api/room'||JSON.parse(body)?.op!=='poll')){
+ const token='nonce:'+id+':'+nonce
+ let ok=await db.prepare('INSERT OR IGNORE INTO bloom_limits(bucket,count,until_ms) VALUES(?,1,?)').bind(token,Date.now()+260000).run()
+ if(!ok.meta.changes)return null
+ if(Math.random()<.02)await db.prepare('DELETE FROM bloom_limits WHERE bucket IN (SELECT bucket FROM bloom_limits WHERE until_ms<? LIMIT 200)').bind(Date.now()).run()
+ }
+ return 'bloom:'+id
+}

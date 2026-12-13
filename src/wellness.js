@@ -1,25 +1,9 @@
-const queueKey='daybloom-'+account,roomKey='studio-'+account
+let queueKey='daybloom-'+account,roomKey='studio-'+account
 let signedOut=false,firstLoad=false,pauseUntil=0
 const signLink='/signin-with-chatgpt?return_to=%2F',outLink='/signout-with-chatgpt?return_to=%2Fwelcome'
 function entrance(body){
  $('#app').innerHTML='<div class="entry"><div class="brand">'+logo+'Daybloom</div><div class="hero">'+landscape+'</div><section class="card">'+body+'</section></div>'
 }
-function lockAccount(){
- signedOut=true;ready=false;data={};modal.close();quietRoom();room=null
- entrance('<h1>Welcome to Daybloom</h1><p>Your planner, study notes, habits and progress are personal. Only invited people can join.</p><a target="_top" class="auth primary" href="'+signLink+'">Sign in with ChatGPT</a><p>First visit? Use your invited account, then create a Daybloom profile.</p><a target="_top" class="auth outline" href="'+signLink+'">Sign up with an invitation</a>')
-}
-function signup(){
- entrance('<h1>Make Daybloom yours</h1><p>Signed in with ChatGPT. Your records stay in your account. In study rooms, only your chosen nickname and room activity are visible to others.</p>'+btn('setup','Create my profile','primary')+'<a class="auth" target="_top" href="'+outLink+'">Use another account</a>')
-}
-function profileCard(){
- return '<div class="accountLine">'+icon('circle-user-round',26)+'<div><b>'+esc(data.prefs.name||'My profile')+'</b><small>Signed in with ChatGPT</small></div><a target="_top" href="'+outLink+'" id="signout">Sign out</a></div>'
-}
-document.addEventListener('click',e=>{
- if(e.target.id==='signout'){
- if(Object.keys(pending).length){e.preventDefault();toast('Wait for your changes to sync first.');sync();return}
- quietRoom();sessionStorage.removeItem(roomKey)
- }
-})
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
 window.addEventListener('pagehide',()=>{quietRoom();if(ready)$('#app').innerHTML=''})
 const marks=(id,d)=>'mark_'+id+'_'+d

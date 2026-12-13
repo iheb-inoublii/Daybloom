@@ -19,6 +19,7 @@ async function rooms(req,db,key){
  const sql=(q,...args)=>db.prepare(q).bind(...args)
  if(op==='create'){
   if(!alias||!clean(b.title,60))return fail('Enter a room name and nickname')
+  if(!await allowed(db,'rooms:'+key,12,3600000))return fail('Room limit reached. Try again later.',429)
   code=randomCode()
   let r={host:key,title:clean(b.title,60),theme:0,music:0,end:0,mins:25,share:'',locked:false,members:[{id:key,alias,tag:crypto.randomUUID(),seen:now}]}
   await db.batch([sql('DELETE FROM study_rooms WHERE expires <= ?',now),sql('INSERT INTO study_rooms VALUES(?,?,0,?)',code,now+86400000,JSON.stringify(r))])

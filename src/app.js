@@ -41,10 +41,11 @@ async function sync(){
  busy=true
  let sent=Object.values(pending).slice(0,100)
  try{
- const res=await fetch('/api/data',sent.length?{method:'POST',headers:{'Content-Type':'application/json','X-Daybloom':account},body:JSON.stringify(sent),signal:AbortSignal.timeout(12000)}:{headers:{'X-Daybloom':account},cache:'no-store',signal:AbortSignal.timeout(12000)})
+ const res=await personalFetch('/api/data',sent.length?{method:'POST',headers:{'Content-Type':'application/json','X-Daybloom':account},body:JSON.stringify(sent),signal:AbortSignal.timeout(12000)}:{headers:{'X-Daybloom':account},cache:'no-store',signal:AbortSignal.timeout(12000)})
  if(res.status===401){lockAccount();return}
  if(!res.ok)throw Error()
  let rows=await res.json(),prev=JSON.stringify(data)
+ if(signedOut)return
  sent.forEach(x=>{if(pending[x.id]===x)delete pending[x.id]})
  data=Object.fromEntries(rows.map(x=>[x.id,x]))
  for(let x of Object.values(pending)){if(x.del)delete data[x.id];else data[x.id]=x}
@@ -415,10 +416,8 @@ modal.addEventListener('click',e=>{if(e.target===modal)modal.close()})
 if(file){
  ready=true;data=JSON.parse(localStorage.daybloom||'{}')
  if(!data.prefs)change(...samples());else render()
-}else if(!account||location.pathname==='/welcome'){lockAccount()}else{
- pending=JSON.parse(localStorage[queueKey]||'{}')
- $('#app').innerHTML='<div class="loading">'+logo+'Daybloom</div>'
- sync();setInterval(()=>{if(!document.hidden)sync()},15000)
+}else{
+ startApp().catch(()=>accountPage(false,'Please allow browser storage to continue.'));setInterval(()=>{if(!document.hidden)sync()},15000)
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()})
 }
 setInterval(tick,500)

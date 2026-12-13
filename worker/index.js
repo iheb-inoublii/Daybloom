@@ -1,23 +1,29 @@
 export default {
  async fetch(req,env){
   const u=new URL(req.url)
-  const owner=req.headers.get('oai-authenticated-user-id')
-  const key=owner?await fingerprint(owner):''
+  let owner=req.headers.get('oai-authenticated-user-id')
   if(u.pathname.startsWith('/api/')){
-    if(!owner||req.headers.get('X-Daybloom')!==key)return fail('Sign in again',401)
+    if(!['GET','POST'].includes(req.method))return fail('Method not allowed',405)
     if(req.method==='POST'&&(req.headers.get('content-type')!=='application/json'||(req.headers.has('origin')&&req.headers.get('origin')!==u.origin)))return fail('Forbidden',403)
+    if(+(req.headers.get('content-length')||0)>2000000)return fail('Request too large',413)
+    if(u.pathname.startsWith('/api/profile/'))return profileAPI(req,env.DB,u.pathname)
+    if(req.headers.has('X-Bloom-ID'))owner=await profileOwner(req,env.DB,u)
+    const key=owner?await fingerprint(owner):''
+    if(!owner||req.headers.get('X-Daybloom')!==key)return fail('Sign in again',401)
     if(u.pathname==='/api/room')return rooms(req,env.DB,key)
     if(u.pathname!=='/api/data')return fail('Not found',404)
     const db=env.DB
     if(req.method==='POST'){
-      if(req.headers.get('content-type')!=='application/json'||(req.headers.has('origin')&&req.headers.get('origin')!==u.origin))return new Response('Forbidden',{status:403})
-      const rows=await req.json()
+      let rows
+      try{rows=await req.json()}catch{return fail('Invalid request')}
       if(!Array.isArray(rows)||!rows.length||rows.length>100||rows.some(r=>!r||!/^[-a-zA-Z0-9_]{1,100}$/.test(r.id)||JSON.stringify(r).length>60000))return new Response('Invalid records',{status:400})
       await db.batch(rows.map(r=>r.del?db.prepare('DELETE FROM records WHERE owner=? AND id=?').bind(owner,r.id):db.prepare('INSERT OR REPLACE INTO records(owner,id,body) VALUES(?,?,?)').bind(owner,r.id,JSON.stringify(r))))
     }else if(req.method!=='GET')return new Response('',{status:405})
     const rows=await db.prepare('SELECT body FROM records WHERE owner=?').bind(owner).all()
     return Response.json(rows.results.map(r=>JSON.parse(r.body)),{headers:{'Cache-Control':'no-store'}})
   }
-  return new Response(HTML.replace('/*ACCOUNT*/',JSON.stringify(key)),{headers:{'content-type':'text/html;charset=utf-8','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'}})
+  const nonce=crypto.randomUUID().replaceAll('-','')
+  const key=owner?await fingerprint(owner):''
+  return new Response(HTML.replace('<script>', '<script nonce="'+nonce+'">').replace('/*ACCOUNT*/',JSON.stringify(key)),{headers:{'content-type':'text/html;charset=utf-8','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer',"Content-Security-Policy":"default-src 'self'; connect-src 'self'; script-src 'nonce-"+nonce+"'; style-src 'self' 'unsafe-inline'; font-src data:; img-src 'self' data:; media-src 'self' blob:; base-uri 'none'; form-action 'self'; object-src 'none'"}})
  }
 }

@@ -7,7 +7,7 @@ function studio(){
  <div class="notelist">
  <section class="card roomtile"><i class="tileicon purple">${icon('monitor',26)}</i><h2>Create a room</h2><p>Invite up to seven other people. As admin, you control the timer, music, scenery and screen sharing.</p>${btn('roomCreate',icon('plus',18)+'Create room','primary')}</section>
  <section class="card roomtile"><i class="tileicon mint">${icon('users',26)}</i><h2>Join with a code</h2><p>Use a room code from someone who already has Daybloom access. Your own notes and progress stay private.</p>${btn('roomJoin','Join room','soft')}</section></div>
- <p class="gap">Rooms last up to 24 hours. Every participant needs an invitation to Daybloom before joining a room.</p>`
+ <p class="gap">Rooms last up to 24 hours. Anyone with a Daybloom account and the code can join an unlocked room.</p>`
  let r=room,me=r.members.find(m=>m.tag===r.me),live=!!r.end&&roomLeft()>0
  let finished=r.end&&!live&&r.mins===25
  return `<section class="card studio">
@@ -31,7 +31,7 @@ function studio(){
  </section></div>`
 }
 async function requestRoom(op,details={},code=room?.code){
- let res=await fetch('/api/room',{method:'POST',headers:{'X-Daybloom':account,'Content-Type':'application/json'},body:JSON.stringify({code,op,...details}),signal:AbortSignal.timeout(12000),keepalive:op==='unwatch'||op==='share'})
+ let res=await personalFetch('/api/room',{method:'POST',headers:{'X-Daybloom':account,'Content-Type':'application/json'},body:JSON.stringify({code,op,...details}),signal:AbortSignal.timeout(12000),keepalive:op==='unwatch'||op==='share'})
  if(res.status===401){lockAccount();throw Error('Sign in again')}
  let result=await res.json()
  if(!res.ok){
@@ -103,7 +103,7 @@ async function studioAction(a,id){
  if(a==='roomCreate')return roomForm(true)
  if(a==='roomJoin')return roomForm(false)
  if(!room)return
- if(a==='roomCopy'){try{await navigator.clipboard.writeText(room.code);toast('Code copied · Share with invited people')}catch{dialog('Room code',field('Copy this code','code',room.code,'text','readonly'))}}
+ if(a==='roomCopy'){try{await navigator.clipboard.writeText(room.code);toast('Code copied · Share with your study group')}catch{dialog('Room code',field('Copy this code','code',room.code,'text','readonly'))}}
  if(a==='roomLeave')dialog(room.admin?'End this room for everyone?':'Leave room?','<p>'+(room.admin?'The code will stop working and the room will close.':'You’ll need the code to rejoin.')+'</p>',()=>command('leave').catch(e=>toast(e.message)),room.admin?'End room':'Leave')
  if(a==='roomLock'){if(room.share&&room.locked)return toast('Stop sharing before unlocking');await command('lock',{value:!room.locked})}
  if(a==='roomRemove')dialog('Remove member?','<p>Lock the room to prevent rejoining with this code.</p>',()=>command('remove',{tag:id}).catch(e=>toast(e.message)),'Remove')
