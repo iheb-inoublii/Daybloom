@@ -2,7 +2,7 @@
 let dockSmall=false,dockState=''
 function audioHint(){
  const help=$('#audioHelp')
- if(help)help.hidden=![...links.values()].some(p=>p.blocked&&!p.audio.muted)
+ if(help)help.hidden=!(bridge?.remote&&localTimer?.state!=='running')&&![...links.values()].some(p=>p.blocked&&!p.audio.muted)
 }
 function paintDock(){
  const dock=$('#callDock')

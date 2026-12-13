@@ -1,4 +1,4 @@
-let activeCall='',chatDraft='',invitations=[],inboxFetched=0,captureBusy=false,chatSending=false
+let activeCall='',chatDraft='',invitations=[],inboxFetched=0,captureBusy=false,queuedDevice="",chatSending=false
 const links=new Map(),localDevices={cam:null,mic:null}
 const connections=new Map()
 const selfMember=()=>room?.members.find(m=>m.tag===room.me)
@@ -34,12 +34,12 @@ function chatHtml(r){
 }
 function callPanel(r){
  const me=selfMember(),joined=onCall(),members=r.members.filter(m=>m.call)
- const deviceButton=(k,i,label)=>me[k+'Locked']?'<small>'+label+' locked by admin</small>':btn('roomDevice:'+k,icon(i+(localDevices[k]?'':'-off'),17)+label+(localDevices[k]?' on':' off'),localDevices[k]?'soft':'outline')
+ const deviceButton=(k,i,label)=>me[k+'Locked']?'<small>'+label+' locked by admin</small>':btn('roomDevice:'+k,icon(i+(localDevices[k]?'':'-off'),17)+label+(captureBusy===k?' starting…':queuedDevice===k?' queued…':localDevices[k]?' on':' off'),localDevices[k]?'soft':'outline')
  return `<div class="gather gap"><section class="card meeting">${title(icon('video')+'Video call','<span class="chip mint">'+members.length+' in call</span>')}
  <div class="tiles ${members.length===1?'solo':''}">${(joined?members:r.members).map((m,i)=>{
  const self=m.tag===r.me
  return `<div class="person shade${i%4}"><span class="avatar">${esc(m.alias.slice(0,1).toUpperCase())}</span>
- ${joined?'<video id="v'+m.tag+'" playsinline muted autoplay></video>':''}
+ ${joined?'<video id="v'+m.tag+'" playsinline muted autoplay></video><img hidden alt="" id="still'+m.tag+'">':''}
  <div class="tileName">${icon(m.mic?'mic':'mic-off',14)}<span>${esc(m.alias)}${self?' (you)':''}</span>${m.host?icon('award',15):''}</div>
  <small id="state${m.tag}">${joined?(self?'':'Connecting…'):m.call?'In call':'In room'}</small>
  ${joined&&!self?'<button class="retryPeer" hidden id="retry'+m.tag+'" data-action="roomRetry:'+m.tag+'">Retry connection</button>':''}</div>`
@@ -81,7 +81,7 @@ function stopTrack(k){
  for(let p of links.values())p.senders[k]?.replaceTrack(null).catch(()=>{})
 }
 function stopCall(inform=true){
- endBridge()
+ endBridge();queuedDevice='';captureBusy=false
  let id=activeCall;activeCall='';dockSmall=false;paintDock()
  connections.clear()
  stopTrack('cam');stopTrack('mic')
@@ -89,11 +89,15 @@ function stopCall(inform=true){
  if(id&&room&&inform&&!signedOut)requestRoom('call',{call:id,value:false}).catch(()=>{})
 }
 async function changeDevice(k){
- if(!onCall()||captureBusy||selfMember()[k+'Locked'])return
+ if(!onCall()||selfMember()[k+'Locked'])return
+ if(captureBusy&&!localDevices[k]){
+  if(k!==captureBusy){queuedDevice=queuedDevice===k?'':k;render()}
+  return
+ }
  if(localDevices[k]){stopTrack(k);render();await command('media',{call:activeCall,device:k,value:false});return}
  if(!navigator.mediaDevices?.getUserMedia)return toast('This browser does not support capture. Try a regular browser tab.')
  const id=activeCall
- captureBusy=true
+ captureBusy=k;render()
  let track
  try{
   let media=await navigator.mediaDevices.getUserMedia(k==='cam'?{video:{width:{ideal:480},height:{ideal:320},frameRate:{ideal:15,max:24}}}:{audio:{echoCancellation:true,noiseSuppression:true}})
@@ -106,7 +110,14 @@ async function changeDevice(k){
   await Promise.all([...links.values()].map(p=>p.senders[k]?.replaceTrack(track)))
   render()
  }catch(e){track?.stop();if(track===localDevices[k])stopTrack(k);toast(e.name==='NotAllowedError'?'Permission denied. Check your browser’s camera and mic settings.':e.message||'Device unavailable')}
- finally{captureBusy=false}
+ finally{
+  if(activeCall===id){
+   captureBusy=false
+   const next=queuedDevice;queuedDevice=''
+   if(next&&!localDevices[next])await changeDevice(next)
+   else render()
+  }
+ }
 }
 function playIncoming(p){
  if(!p.audio.srcObject||p.audio.muted)return
@@ -240,6 +251,7 @@ function drawTiles(){
    let muted=m.micLocked||!m.mic
    if(muted!==p.audio.muted){p.audio.muted=muted;if(!muted)playIncoming(p)}
   }
+  const still=$('#still'+m.tag);if(still)still.hidden=true
   let v=$('#v'+m.tag),status=$('#state'+m.tag)
   if(!v)continue
   let track=self?localDevices.cam:p?.video.getVideoTracks()[0]
@@ -284,7 +296,7 @@ async function groupAction(a,id){
  }
  if(a==='roomHang'){let call=activeCall;stopCall(false);render();await command('call',{value:false,call});return true}
  if(a==='roomDevice'){await changeDevice(id);return true}
- if(a==='roomAudio'){if($('#audioHelp'))$('#audioHelp').hidden=true;for(let p of links.values())playIncoming(p);return true}
+ if(a==='roomAudio'){if(bridge)sound();if($('#audioHelp'))$('#audioHelp').hidden=true;for(let p of links.values())playIncoming(p);return true}
  if(a==='roomMicLock'||a==='roomCamLock'){
   let device=a==='roomMicLock'?'mic':'cam',m=room.members.find(x=>x.tag===id)
   if(m)await command('moderate',{tag:id,device,value:!m[device+'Locked']})

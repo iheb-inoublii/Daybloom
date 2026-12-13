@@ -130,6 +130,7 @@ function roomForm(create,code=''){
 async function studioAction(a,id){
  if(roomBusy){
   if(a==='roomHang'){stopCall();render()}
+  else if(a==='roomDevice'&&captureBusy&&!localDevices[id])await changeDevice(id)
   else if(a==='roomDevice'&&localDevices[id]){stopTrack(id);render();requestRoom('media',{call:activeCall,device:id,value:false}).catch(()=>{})}
   else toast('Please wait a moment.')
   return

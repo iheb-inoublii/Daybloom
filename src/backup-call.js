@@ -46,7 +46,7 @@ function syncBridge(){
  if(!room.peerKey){if(b.remote){endBridge();command('backup',{call:activeCall,pub:''}).catch(()=>{})}return false}
  if(b.remote&&room.peerKey!==b.remote){endBridge();return false}
  if(!b.remote){
-  b.remote=room.peerKey
+  b.remote=room.peerKey;b.started=Date.now()
   disconnectPeer(b.dest);connections.delete(b.dest)
   ;(async()=>{
    const peer=await crypto.subtle.importKey('raw',bin(b.remote),bridgeCurve,false,[])
@@ -58,6 +58,8 @@ function syncBridge(){
 }
 function bridgeCapture(b){
  const mic=localDevices.mic,cam=localDevices.cam
+ b.warning=""
+ try{
  if(b.mic!==mic){
   b.input?.disconnect();b.processor?.disconnect();b.mic=mic;b.pcm=[]
   if(mic){
@@ -72,6 +74,9 @@ function bridgeCapture(b){
    b.input.connect(b.processor);b.processor.connect(localTimer.destination)
   }
  }
+ }catch{b.warning='Microphone capture failed. Toggle the mic to retry.';b.mic=null;b.pcm=[]}
+ let image=new Uint8Array()
+ try{
  if(b.cam!==cam){
   b.cam=cam
   if(b.video)b.video.srcObject=null
@@ -80,12 +85,13 @@ function bridgeCapture(b){
    b.video=document.createElement('video');b.video.muted=true;b.video.playsInline=true;b.video.srcObject=new MediaStream([cam]);b.video.play().catch(()=>{})
   }
  }
- let image=new Uint8Array()
  if(cam&&b.video.readyState>=2){
   b.canvas.getContext('2d').drawImage(b.video,0,0,256,160)
   const jpeg=bin(b.canvas.toDataURL('image/jpeg',.52).split(',')[1])
   if(jpeg.length<22000)image=jpeg
+  else b.warning='Camera frame too large. Try lowering the camera resolution.'
  }
+ }catch{b.warning='Camera capture failed. Toggle the camera to retry.';b.cam=null}
  const samples=mic?new Int16Array(b.pcm.splice(0)):new Int16Array()
  const packet=new Uint8Array(2+samples.byteLength+image.length)
  new DataView(packet.buffer).setUint16(0,samples.length)
@@ -96,13 +102,21 @@ function displayBridge(b){
  const m=bridgePeer()
  if(!m||!b.remote)return
  const video=$('#v'+m.tag),status=$('#state'+m.tag),info=$('#backupStatus')
- if(video){
-  video.srcObject=null
-  video.poster=m.cam&&!m.camLocked&&b.frame&&Date.now()-b.frameAt<3500?b.frame:''
-  video.hidden=!video.poster
+ const still=$('#still'+m.tag),now=Date.now()
+ if(video){video.hidden=true;if(video.srcObject)video.srcObject=null}
+ if(still){
+  still.hidden=!(m.cam&&!m.camLocked&&b.frame&&now-b.frameAt<3500)
+  if(!still.hidden&&still.src!==b.frame)still.src=b.frame
  }
- if(status)status.textContent='Backup'
- if(info)info.textContent=b.error?'Backup · Reconnecting…':b.live?'Backup connected · Low frame rate':'Backup · Connecting…'
+ b.live=!!b.received&&now-b.received<5000
+ const waiting=now-b.started>6000
+ if(status)status.textContent=b.live?'Backup':waiting?'No incoming data':'Connecting…'
+ if(info)info.textContent=b.error||(!b.live?(waiting?'No data from your partner. Both refresh Daybloom and rejoin the call.':'Checking backup connection…'):
+  b.warning||(localTimer.state!=='running'?'Tap Enable sound to hear your partner.':
+  !m.mic&&!m.cam?'Backup connected · Your partner’s mic and camera are off.':
+  m.mic&&now-(b.heard||b.started)>5000?'No incoming audio. Ask your partner to toggle their mic.':
+  m.cam&&now-(b.frameAt||b.started)>5000?'No incoming video. Ask your partner to toggle their camera.':'Backup connected · Low frame rate'))
+ audioHint()
 }
 async function acceptPacket(b,p){
  if(p.seq<=b.after)return
@@ -112,6 +126,8 @@ async function acceptPacket(b,p){
  b.after=p.seq
  const m=bridgePeer(),n=new DataView(plain).getUint16(0)
  if(!m||n>14400||2+n*2>plain.byteLength)return
+ b.received=Date.now()
+ if(m.mic&&!m.micLocked&&n)b.heard=b.received
  if(m.mic&&!m.micLocked&&n&&localTimer.state==='running'){
   const samples=new Int16Array(plain,2,n),buf=localTimer.createBuffer(1,n,12000),channel=buf.getChannelData(0)
   for(let i=0;i<n;i++)channel[i]=samples[i]/32768
@@ -134,17 +150,20 @@ async function bridgeTick(b){
  const start=Date.now()
  try{
   const {packet,audio,video}=bridgeCapture(b),seq=++b.seq,iv=crypto.getRandomValues(new Uint8Array(12))
-  let body=''
-  if(packet.length>2){
-   const cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:bytes(b.call+':'+seq)},b.key,packet)
-   body=b64([...iv,...new Uint8Array(cipher)])
-  }
+  // Send an authenticated heartbeat even with both devices off.
+  const cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:bytes(b.call+':'+seq)},b.key,packet)
+  const payload=new Uint8Array(12+cipher.byteLength)
+  payload.set(iv);payload.set(new Uint8Array(cipher),12)
+  const body=b64(payload)
   if(bridge!==b)return
   const result=await requestRoom('packet',{call:b.call,dest:b.dest,tag:b.tag,seq,after:b.after,body,audio,video})
   if(bridge!==b)return
-  for(const p of result.packets.slice(-3))await acceptPacket(b,p).catch(()=>{b.after=p.seq})
-  b.live=true;b.error=false
- }catch{b.error=true}
+  b.error=''
+  for(const p of result.packets.slice(-3)){
+   try{await acceptPacket(b,p)}
+   catch(e){b.after=p.seq;b.error=e.name==='OperationError'?'Backup keys changed. Stop backup and accept again.':'Unable to play the incoming media. Retrying…'}
+  }
+ }catch(e){b.error=e.status===429?'Backup rate limited. Retrying…':e.status===409?'Backup interrupted. Checking call settings…':e.status?'Backup request failed ('+e.status+'). Retrying…':'Backup interrupted ('+e.name+'). Retrying…'}
  if(bridge!==b)return
  displayBridge(b)
  b.timer=setTimeout(()=>bridgeTick(b),b.error?1200:Math.max(30,500-(Date.now()-start)))
