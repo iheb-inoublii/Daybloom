@@ -1,6 +1,6 @@
 let boardOpen=false,ink='purple',relayServers=[{urls:'stun:stun.cloudflare.com:3478'}],cardState='',swStarted=false
 async function communityAPI(op,values={}){
- const r=await personalFetch('/api/community',{method:'POST',headers:{'X-Daybloom':account,'Content-Type':'application/json'},body:JSON.stringify({op,...values})})
+ const r=await personalFetch('/api/community',{method:'POST',headers:{'X-Daybloom':account,'Content-Type':'application/json'},body:JSON.stringify({op,...values}),signal:op==='relay'?AbortSignal.timeout(6500):undefined})
  const v=await r.json()
  if(!r.ok)throw Error(v.error||'Try again later.')
  return v

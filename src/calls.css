@@ -1,4 +1,5 @@
 .gather{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(310px,1fr);gap:var(--gap);align-items:start}
+.person .retryPeer{position:absolute;background:white;color:#39267b;font-size:.81rem;padding:9px 12px;box-shadow:0 2px 8px #1113}.retryPeer[hidden]{display:none}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tiles.solo{grid-template-columns:1fr}
 .person{position:relative;display:grid;place-items:center;min-height:145px;aspect-ratio:1.55;border-radius:16px;overflow:hidden;color:white;isolation:isolate;width:100%}.solo .person{max-height:300px;aspect-ratio:1.95}
 .shade0{background:linear-gradient(130deg,#d9ceff,#a393ed)}.shade1{background:linear-gradient(130deg,#a1e2d7,#5eb3b7)}.shade2{background:linear-gradient(135deg,#ffcaa3,#e9989d)}.shade3{background:linear-gradient(135deg,#bdd7fe,#799edf)}

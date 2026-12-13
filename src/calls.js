@@ -1,5 +1,6 @@
 let activeCall='',chatDraft='',invitations=[],inboxFetched=0,captureBusy=false,chatSending=false
 const links=new Map(),localDevices={cam:null,mic:null}
+const connections=new Map()
 const selfMember=()=>room?.members.find(m=>m.tag===room.me)
 const onCall=()=>activeCall&&selfMember()?.call===activeCall
 function lobbyInvites(){
@@ -39,10 +40,11 @@ function callPanel(r){
  return `<div class="person shade${i%4}"><span class="avatar">${esc(m.alias.slice(0,1).toUpperCase())}</span>
  ${joined?'<video id="v'+m.tag+'" playsinline muted autoplay></video>':''}
  <div class="tileName">${icon(m.mic?'mic':'mic-off',14)}<span>${esc(m.alias)}${self?' (you)':''}</span>${m.host?icon('award',15):''}</div>
- <small id="state${m.tag}">${joined?(self?'':'Connecting…'):m.call?'In call':'In room'}</small></div>`
+ <small id="state${m.tag}">${joined?(self?'':'Connecting…'):m.call?'In call':'In room'}</small>
+ ${joined&&!self?'<button class="retryPeer" hidden id="retry'+m.tag+'" data-action="roomRetry:'+m.tag+'">Retry connection</button>':''}</div>`
  }).join('')}</div>
- ${joined?`<div class="flex wrapline mediaButtons">${deviceButton('mic','mic','Mic')}${deviceButton('cam','video','Camera')}${btn('roomHang',icon('phone-off',16)+'Leave call','outline danger')}</div><div id="audioHelp" hidden>${btn('roomAudio','Enable sound','soft')}</div><p>Your call continues across Daybloom sections. Screen sharing stops when you switch sections.</p>`:
- '<p>Join with your camera and mic off. Direct connections may reveal your network address to other callers.</p>'+btn('roomCall',icon('video',18)+'Join call','primary')}
+ ${joined?`<div class="flex wrapline mediaButtons">${deviceButton('mic','mic','Mic')}${deviceButton('cam','video','Camera')}${btn('roomHang',icon('phone-off',16)+'Leave call','outline danger')}</div><p id="networkHelp" hidden role="status"></p><div id="audioHelp" hidden>${btn('roomAudio','Enable sound','soft')}</div><p>Your call continues across Daybloom sections. Screen sharing stops when you switch sections.</p>`:
+ '<p>Join with your camera and mic off. Direct connections may reveal your network address to other callers. Daybloom uses Cloudflare for network discovery and can also use Google STUN on retry.</p>'+btn('roomCall',icon('video',18)+'Join call','primary')}
  </section>
  <section class="card conversation">${title(icon('message-circle')+'Room chat','<small>Last 60</small>')}
  <div id="messages" role="log" aria-live="polite">${chatHtml(r)}</div>
@@ -79,6 +81,7 @@ function stopTrack(k){
 }
 function stopCall(inform=true){
  let id=activeCall;activeCall='';dockSmall=false;paintDock()
+ connections.clear()
  stopTrack('cam');stopTrack('mic')
  for(let key of [...links.keys()])disconnectPeer(key)
  if(id&&room&&inform&&!signedOut)requestRoom('call',{call:id,value:false}).catch(()=>{})
@@ -107,7 +110,7 @@ function playIncoming(p){
  if(!p.audio.srcObject||p.audio.muted)return
  p.audio.play().then(()=>{p.blocked=false;audioHint()}).catch(()=>{p.blocked=true;audioHint()})
 }
-async function establish(m,description){
+async function establish(m,description,state){
  const local=activeCall,code=room.code,id=m.call,offers=local<id
  let p=links.get(id)
  if(p){
@@ -118,7 +121,8 @@ async function establish(m,description){
   return
  }
  if(!offers&&!description)return
- const pc=new RTCPeerConnection({iceServers:relayServers})
+ const iceServers=state.attempt?[...relayServers,{urls:'stun:stun.l.google.com:19302'}]:relayServers
+ const pc=new RTCPeerConnection({iceServers})
  p={pc,video:new MediaStream(),audio:new Audio(),senders:{}}
  links.set(id,p)
  p.audio.muted=true;p.audio.autoplay=true
@@ -136,18 +140,70 @@ async function establish(m,description){
   if(localDevices[k])await tx.sender.replaceTrack(localDevices[k])
  }
  await pc.setLocalDescription(offers?await pc.createOffer():await pc.createAnswer())
- await new Promise(resolve=>{if(pc.iceGatheringState==='complete')resolve();else{pc.onicegatheringstatechange=()=>{if(pc.iceGatheringState==='complete')resolve()};setTimeout(resolve,4500)}})
+ await new Promise(resolve=>{
+  if(pc.iceGatheringState==='complete')return resolve()
+  const finish=()=>{clearTimeout(timer);pc.onicegatheringstatechange=null;resolve()}
+  const timer=setTimeout(finish,8500)
+  pc.onicegatheringstatechange=()=>{if(pc.iceGatheringState==='complete')finish()}
+ })
  if(links.get(id)!==p||local!==activeCall)return
- await requestRoom('signal',{call:local,tag:m.tag,dest:id,sdp:pc.localDescription.sdp},code)
+ const details={call:local,tag:m.tag,dest:id,sdp:pc.localDescription.sdp,attempt:state.attempt}
+ for(let i=0;i<3;i++){
+  if(links.get(id)!==p||local!==activeCall||signedOut)return
+  try{await requestRoom('signal',details,code);break}
+  catch(e){
+   if(i===2||e.status===409||e.status===401)throw e
+   await new Promise(resolve=>setTimeout(resolve,500*(i+1)))
+  }
+ }
  p.offered=true
+}
+async function repairPeer(m,state){
+ if(!onCall()||!state||state.busy||connections.get(m.call)!==state)return
+ const call=activeCall,code=room.code
+ state.busy=true;state.failed=false;drawTiles()
+ try{
+  const fresh=await requestRoom('repair',{call,tag:m.tag,dest:m.call,attempt:state.attempt},code)
+  if(activeCall!==call||room?.code!==code||connections.get(m.call)!==state)return
+  // Only adopt this pair's generation. Room polls own membership and moderation.
+  const next=fresh.attempts?.[m.call]
+  if(!(next>state.attempt))throw Error('Connection unchanged')
+  room.attempts={...room.attempts,[m.call]:next}
+  room.signals=room.signals.filter(s=>s.src!==m.call)
+  syncCall()
+ }catch{state.failed=true;state.busy=false;drawTiles()}
 }
 function syncCall(){
  if(!activeCall)return
  if(!onCall()){stopCall(false);return}
  for(let k of ['mic','cam'])if(selfMember()[k+'Locked']&&localDevices[k]){stopTrack(k);toast('The admin disabled your '+(k==='cam'?'camera':'microphone'))}
- for(let id of [...links.keys()])if(!room.members.some(m=>m.call===id))disconnectPeer(id)
+ for(let id of connections.keys())if(!room.members.some(m=>m.call===id)){connections.delete(id);disconnectPeer(id)}
  for(let m of room.members)if(m.call&&m.call!==activeCall){
-  establish(m,room.signals.find(s=>s.src===m.call)?.description).catch(()=>{let p=links.get(m.call);if(p)p.failed=true;drawTiles()})
+  const id=m.call,attempt=room.attempts?.[id]||0,now=Date.now()
+  let state=connections.get(id)
+  if(state&&attempt<state.attempt)continue
+  if(!state||attempt!==state.attempt){
+   disconnectPeer(id)
+   state={attempt,started:now,auto:attempt===0}
+   connections.set(id,state)
+  }
+  const p=links.get(id),status=p?.pc.connectionState
+  if(status==='connected'){state.started=now;state.auto=true;state.failed=false;state.disconnected=0;continue}
+  if(state.busy||state.failed)continue
+  if(status==='disconnected')state.disconnected||=now
+  else state.disconnected=0
+  if(p?.failed||status==='failed'||now-state.started>40000||state.disconnected&&now-state.disconnected>8000){
+   if(state.auto){state.auto=false;repairPeer(m,state)}
+   else state.failed=true
+   continue
+  }
+  establish(m,room.signals.find(s=>s.src===id)?.description,state).catch(()=>{
+   if(connections.get(id)!==state)return
+   const peer=links.get(id)
+   if(peer)peer.failed=true
+   else state.started=0
+   drawTiles()
+  })
  }
  drawTiles()
 }
@@ -166,7 +222,14 @@ function drawTiles(){
    if(v.srcObject?.getVideoTracks()[0]!==track){v.muted=true;v.srcObject=new MediaStream([track]);v.play().catch(()=>{})}
    v.hidden=false
   }else{v.hidden=true;v.srcObject=null}
-  if(status)status.textContent=self?'':p?.failed||p?.pc.connectionState==='failed'?'Reconnect by rejoining':p?.pc.connectionState==='connected'?'':'Connecting…'
+  const state=connections.get(m.call),retry=$('#retry'+m.tag),connected=p?.pc.connectionState==='connected'
+  if(retry)retry.hidden=!!(connected||!state?.failed)
+  if(status)status.textContent=self||connected?'':state?.failed?(relayServers.length>1?'Connection failed':'Direct connection failed'):state?.busy||state?.attempt||state?.disconnected?'Reconnecting…':'Connecting…'
+ }
+ const help=$('#networkHelp')
+ if(help){
+  help.hidden=![...connections.values()].some(s=>s.failed)
+  help.textContent=relayServers.length>1?'Retry the affected connection. If it still fails, try switching networks.':'No video relay is active. If retrying fails, try another Wi-Fi or mobile data connection. Some networks require a TURN relay.'
  }
  audioHint()
 }
@@ -175,6 +238,11 @@ async function groupAction(a,id){
  if(a==='roomAccept'){roomForm(false,id);return true}
  if(a==='roomDecline'){await requestRoom('decline',{},id);await loadInvites();return true}
  if(!room)return false
+ if(a==='roomRetry'){
+  const m=room.members.find(x=>x.tag===id)
+  if(m?.call)await repairPeer(m,connections.get(m.call))
+  return true
+ }
  if(a==='roomCall'){
   if(!window.RTCPeerConnection)return toast('Video calling is unavailable in this browser.')
   roomBusy=true

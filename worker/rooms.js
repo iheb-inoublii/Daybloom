@@ -12,7 +12,7 @@ async function rooms(req,db,key,upload=null){
  if(req.method!=='POST')return fail('POST required',405)
  let b
  try{b=upload||await req.json()}catch{return fail('Invalid request')}
- if(!b||JSON.stringify(b).length>26000)return fail('Invalid room request')
+ if(!b||JSON.stringify(b).length>(b.op==='signal'?80000:26000))return fail('Invalid room request')
  let {op,code}=b,now=Date.now()
  const clean=(v,n)=>typeof v==='string'?v.replace(/[\u0000-\u001f]/g,'').trim().slice(0,n):''
  const alias=clean(b.alias,24)
@@ -37,6 +37,9 @@ async function rooms(req,db,key,upload=null){
   let r=JSON.parse(record.body),admin=key===r.host,who=r.members.find(m=>m.id===key)
   r.bans??=[];r.chat??=[]
   const target=r.members.find(m=>m.tag===b.tag&&m!==who)
+  const pairKey=m=>[who.call,m.call].sort().join(':')
+  const attempt=m=>r.repairs?.[pairKey(m)]||0
+  const signalKey=(src,round)=>round?src+':'+round:src
   const drop=m=>{delete m.call;m.mic=false;m.cam=false}
   if(op==='join'){
    if(!alias)return fail('Choose a nickname')
@@ -62,8 +65,8 @@ async function rooms(req,db,key,upload=null){
    return json({ok:true})
   }
   if(op==='signal'){
-   if(!who.call||who.call!==b.call||!target?.call||target.call!==b.dest||typeof b.sdp!=='string'||b.sdp.length>20000||now-target.seen>60000)return fail('Peer no longer in call',409)
-   await sql('INSERT OR REPLACE INTO room_signals VALUES(?,?,?,?,?)',code,who.call,target.call,b.sdp,now+180000).run()
+   if(!who.call||who.call!==b.call||!target?.call||target.call!==b.dest||typeof b.sdp!=='string'||b.sdp.length>65536||now-target.seen>60000||(b.attempt??0)!==attempt(target))return fail('Call connection changed',409)
+   await sql('INSERT OR REPLACE INTO room_signals VALUES(?,?,?,?,?)',code,signalKey(who.call,attempt(target)),target.call,b.sdp,now+180000).run()
    return json({ok:true})
   }
   let write=op!=='poll'||now-who.seen>15000
@@ -100,6 +103,14 @@ async function rooms(req,db,key,upload=null){
    if(!await allowed(db,'chat:'+key,20,30000))return fail('Too many messages. Pause for a few seconds.',429)
    r.chat.push({id:crypto.randomUUID(),tag:who.tag,name:who.alias,text:message,at:now,host:admin,attachment:upload?.attachment})
    r.chat=r.chat.slice(-60)
+  }else if(op==='repair'){
+   if(!who.call||who.call!==b.call||!target?.call||target.call!==b.dest||now-target.seen>60000)return fail('Call connection changed',409)
+   if(b.attempt===attempt(target)){
+    if(n===0&&!await allowed(db,'repair:'+key,40,60000))return fail('Wait a moment before retrying.',429)
+    const active=new Set(r.members.map(m=>m.call).filter(Boolean))
+    r.repairs=Object.fromEntries(Object.entries(r.repairs||{}).filter(([pair])=>pair.split(':').every(id=>active.has(id))))
+    r.repairs[pairKey(target)]=b.attempt+1
+   }
   }else if(op==='call'){
    if(!b.value&&b.call!==who.call)return fail('This call has already ended.',409)
    drop(who)
@@ -151,9 +162,18 @@ async function rooms(req,db,key,upload=null){
   if(op==='leave')return json({closed:true})
   if(op==='join')await sql('DELETE FROM room_invitations WHERE code=? AND member=?',code,key).run()
   let signals=[]
-  if(who.call)signals=(await sql('SELECT src,description FROM room_signals WHERE code=? AND dest=? AND expires>?',code,who.call,now).all()).results.filter(x=>r.members.some(m=>m.call===x.src))
+  const attempts={}
+  if(who.call){
+   const incoming=(await sql('SELECT src,description FROM room_signals WHERE code=? AND dest=? AND expires>?',code,who.call,now).all()).results
+   for(const m of r.members)if(m.call&&m!==who){
+    const round=attempt(m)
+    attempts[m.call]=round
+    const signal=incoming.find(x=>x.src===signalKey(m.call,round))
+    if(signal)signals.push({src:m.call,description:signal.description})
+   }
+  }
   const host=r.members.find(m=>m.id===r.host)
-  return json({code,admin,permanent:!!r.permanent,board:r.board||[],signals,chat:r.chat,bans:admin?r.bans.map(m=>({tag:m.tag,alias:m.alias})):[],me:who.tag,now,expires:record.expires,title:r.title,cover:r.cover,track:r.track,theme:r.theme,music:r.music,end:r.end,mins:r.mins,locked:r.locked,share:now-host.seen<60000?r.share:'',
+  return json({code,admin,permanent:!!r.permanent,board:r.board||[],signals,attempts,chat:r.chat,bans:admin?r.bans.map(m=>({tag:m.tag,alias:m.alias})):[],me:who.tag,now,expires:record.expires,title:r.title,cover:r.cover,track:r.track,theme:r.theme,music:r.music,end:r.end,mins:r.mins,locked:r.locked,share:now-host.seen<60000?r.share:'',
    members:r.members.map(m=>({tag:m.tag,alias:m.alias,call:now-m.seen<60000?m.call:null,mic:!!m.mic,cam:!!m.cam,micLocked:!!m.micLocked,camLocked:!!m.camLocked,host:m===host,active:now-m.seen<60000,...admin||m===who?{watch:m.watch,answer:admin?m.answer:undefined,offer:m===who?m.offer:undefined}:{}}))})
  }
  return fail('Room busy. Please retry.',409)

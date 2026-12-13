@@ -36,7 +36,7 @@ async function requestRoom(op,details={},code=room?.code){
  let result=await res.json()
  if(!res.ok){
  if(op==='poll'&&[403,404].includes(res.status)&&code===room?.code){clearRoom();toast(result.error)}
- throw Error(result.error||'Try again')
+ throw Object.assign(Error(result.error||'Try again'),{status:res.status})
  }
  return result
 }
