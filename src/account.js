@@ -7,7 +7,28 @@ const hexHash=async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA
 const curve={name:'ECDSA',namedCurve:'P-256'}
 let profile=null,authBusy=false
 const logouts=typeof BroadcastChannel==='function'?new BroadcastChannel('daybloom-signout'):null
-if(logouts)logouts.onmessage=e=>{if(account&&e.data===account)location.replace('/welcome')}
+if(logouts)logouts.onmessage=e=>{if(account&&e.data===account){quietRoom();signedOut=true;location.replace('/welcome')}}
+const sessionMarker=()=>document.cookie?.split('; ').find(s=>s.startsWith('__Host-daybloom-window='))?.split('=')[1]
+function clearMarker(){
+ document.cookie='__Host-daybloom-window=; Max-Age=0; Path=/; Secure; SameSite=Strict'
+}
+async function saveSession(opened,remember){
+ // The cookie contains a random browser lifetime marker only. Signing keys stay in IndexedDB.
+ await deviceKey('delete')
+ clearMarker()
+ if(remember)return deviceKey('save',opened)
+ const windowId=crypto.randomUUID()
+ document.cookie='__Host-daybloom-window='+windowId+'; Path=/; Secure; SameSite=Strict'
+ if(sessionMarker()!==windowId)throw Error('Cookies unavailable')
+ await deviceKey('save',{...opened,windowId})
+}
+async function restoredSession(){
+ const saved=await deviceKey('get').catch(()=>null)
+ if(!saved)return null
+ if(saved.expires>Date.now()&&(!saved.windowId||saved.windowId===sessionMarker()))return saved
+ await deviceKey('delete').catch(()=>{})
+ return null
+}
 function deviceKey(action='get',value){
  return new Promise((resolve,reject)=>{
   const dbreq=indexedDB.open('daybloom-device',1)
@@ -72,7 +93,7 @@ function accountPage(create=false,message=''){
  <label>Password<div class="passwordBox"><input name="password" type="password" autocomplete="${create?'new-password':'current-password'}" placeholder="${create?'At least 12 characters':'Your password'}" minlength="${create?'12':'1'}" maxlength="256" required>${btn('revealPassword','Show','link')}</div></label>
  ${create?'<label>Confirm password<input type="password" name="confirm" autocomplete="new-password" placeholder="Repeat your password" maxlength="256" required></label><small>Use 3–28 letters, numbers or underscores for your username. '+(mailEnabled?'Check your email for an 8-digit verification code.':'Email recovery is not available yet. Save your password in a password manager.')+'</small>':''}
  ${create?'':btn('forgot','Forgot password?','link')}
- ${check('remember','Keep me signed in on this device',false)}
+ ${check('remember','Stay signed in for 30 days on this device',false)}<small>New tabs in this browser share your sign-in. Sign out on shared devices.</small>
  <div class="authError" role="alert">${esc(message)}</div>
  <button type="submit" class="primary">${create?(mailEnabled?'Send verification code':'Create account'):'Sign in'}</button>
  </form>
@@ -102,8 +123,8 @@ function accountPage(create=false,message=''){
    const checkInfo=create&&mailEnabled?await signupCheck(form.elements.email.value.trim(),handle):null
    if(create&&mailEnabled&&!checkInfo){submit.disabled=false;submit.textContent='Send verification code';return}
    const opened=await openKey(handle,p.value,create,checkInfo)
-   try{if(remember.checked)await deviceKey('save',opened);else await deviceKey('delete')}
-   catch{if(remember.checked)toast('Device storage unavailable. Sign in again next time.')}
+   try{await saveSession(opened,remember.checked)}
+   catch{toast('Allow cookies and site storage to share sign-in across tabs.')}
    history.replaceState(null,'','/')
    await beginAccount(opened)
   }catch(e){
@@ -115,8 +136,8 @@ function accountPage(create=false,message=''){
 function lockAccount(){
  if(signedOut)return
  signedOut=true;ready=false;data={};modal.close();quietRoom();room=null
- if(profile)deviceKey('delete').catch(()=>{})
- location.replace('/welcome')
+ if(profile)deviceKey('get').then(saved=>{if(saved?.id===profile.id)return deviceKey('delete')}).catch(()=>{}).finally(()=>location.replace('/welcome'))
+ else location.replace('/welcome')
 }
 async function beginAccount(local){
  profile=local||null
@@ -128,9 +149,9 @@ async function beginAccount(local){
 }
 async function startApp(){
  $('#app').innerHTML='<div class="loading">'+logo+'Daybloom</div>'
- let saved=await deviceKey('get').catch(()=>null)
- if(saved&&saved.expires<Date.now()){saved=null;await deviceKey('delete').catch(()=>{})}
- if(location.pathname==='/welcome'||location.pathname==='/signup'||(!saved&&!siteAccount)){
+ let saved=await restoredSession()
+ if(saved&&['/welcome','/signup'].includes(location.pathname))history.replaceState(null,'','/')
+ if(!saved&&(location.pathname==='/welcome'||location.pathname==='/signup'||!siteAccount)){
   account=''
   accountPage(location.pathname==='/signup')
  }else await beginAccount(saved)
@@ -153,7 +174,7 @@ document.addEventListener('click',async e=>{
  if(profile){
   e.preventDefault()
   try{await deviceKey('delete')}catch{if(await deviceKey('get').catch(()=>null)){toast('Unable to sign out. Clear site data on this device.');return}}
-  logouts?.postMessage(account);location.replace('/welcome')
+  clearMarker();logouts?.postMessage(account);location.replace('/welcome')
  }
 })
 

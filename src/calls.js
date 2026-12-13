@@ -28,7 +28,7 @@ function guestList(r){
  <p>${r.admin?'Lock to restrict entry to invited accounts. Allowing a device never turns it on.':'Join the call to see or hear others. You control when your camera and microphone turn on.'}</p></section>`
 }
 function chatHtml(r){
- return r.chat.map(m=>`<div class="bubble ${m.tag===r.me?'own':''}"><div class="flex"><b>${esc(m.name)}${m.host?' · Admin':''}</b><small>${new Date(m.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</small>${r.admin?ib('roomErase:'+m.id,'x','Remove message','',14):''}</div><div>${esc(m.text)}</div></div>`).join('')||empty('messages-square','Start the conversation','You can type without joining the call.')
+ return r.chat.map(m=>`<div class="bubble ${m.tag===r.me?'own':''}" ${m.tag!==r.me&&!m.readers?.includes(r.me)?'data-unseen="'+m.id+'"':''}><div class="flex"><b>${esc(m.name)}${m.host?' · Admin':''}</b><small>${new Date(m.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</small>${r.admin?ib('roomErase:'+m.id,'x','Remove message','',14):''}</div><div>${esc(m.text)}</div>${attachmentLink(m.attachment)}${m.tag===r.me?receipt(m.readers?.length,true):''}</div>`).join('')||empty('messages-square','Start the conversation','You can type without joining the call.')
 }
 function callPanel(r){
  const me=selfMember(),joined=onCall(),members=r.members.filter(m=>m.call)
@@ -41,12 +41,12 @@ function callPanel(r){
  <div class="tileName">${icon(m.mic?'mic':'mic-off',14)}<span>${esc(m.alias)}${self?' (you)':''}</span>${m.host?icon('award',15):''}</div>
  <small id="state${m.tag}">${joined?(self?'':'Connecting…'):m.call?'In call':'In room'}</small></div>`
  }).join('')}</div>
- ${joined?`<div class="flex wrapline mediaButtons">${deviceButton('mic','mic','Mic')}${deviceButton('cam','video','Camera')}${btn('roomHang',icon('phone-off',16)+'Leave call','outline danger')}</div><div id="audioHelp" hidden>${btn('roomAudio','Enable sound','soft')}</div><p>Only other participants in the call receive your audio and video.</p>`:
+ ${joined?`<div class="flex wrapline mediaButtons">${deviceButton('mic','mic','Mic')}${deviceButton('cam','video','Camera')}${btn('roomHang',icon('phone-off',16)+'Leave call','outline danger')}</div><div id="audioHelp" hidden>${btn('roomAudio','Enable sound','soft')}</div><p>Your call continues across Daybloom sections. Screen sharing stops when you switch sections.</p>`:
  '<p>Join with your camera and mic off. Direct connections may reveal your network address to other callers.</p>'+btn('roomCall',icon('video',18)+'Join call','primary')}
  </section>
  <section class="card conversation">${title(icon('message-circle')+'Room chat','<small>Last 60</small>')}
  <div id="messages" role="log" aria-live="polite">${chatHtml(r)}</div>
- <form id="chatForm"><input aria-label="Message everyone" maxlength="600" placeholder="Message everyone…" autocomplete="off" value="${esc(chatDraft)}"><button type="submit" class="primary" aria-label="Send message">${icon('send-horizontal',18)}</button></form>
+ <form id="chatForm">${messageTools('room')}<input aria-label="Message everyone" maxlength="600" placeholder="Message everyone…" autocomplete="off" value="${esc(chatDraft)}"><button type="submit" class="primary" aria-label="Send message">${icon('send-horizontal',18)}</button></form>
  <small>Visible to current and future room members.</small></section></div>`
 }
 function bindChat(){
@@ -78,7 +78,7 @@ function stopTrack(k){
  for(let p of links.values())p.senders[k]?.replaceTrack(null).catch(()=>{})
 }
 function stopCall(inform=true){
- let id=activeCall;activeCall=''
+ let id=activeCall;activeCall='';dockSmall=false;paintDock()
  stopTrack('cam');stopTrack('mic')
  for(let key of [...links.keys()])disconnectPeer(key)
  if(id&&room&&inform&&!signedOut)requestRoom('call',{call:id,value:false}).catch(()=>{})
@@ -105,7 +105,7 @@ async function changeDevice(k){
 }
 function playIncoming(p){
  if(!p.audio.srcObject||p.audio.muted)return
- p.audio.play().catch(()=>{if($('#audioHelp'))$('#audioHelp').hidden=false})
+ p.audio.play().then(()=>{p.blocked=false;audioHint()}).catch(()=>{p.blocked=true;audioHint()})
 }
 async function establish(m,description){
  const local=activeCall,code=room.code,id=m.call,offers=local<id
@@ -143,7 +143,7 @@ async function establish(m,description){
 }
 function syncCall(){
  if(!activeCall)return
- if(!onCall()||page!=='Study rooms'){stopCall(false);return}
+ if(!onCall()){stopCall(false);return}
  for(let k of ['mic','cam'])if(selfMember()[k+'Locked']&&localDevices[k]){stopTrack(k);toast('The admin disabled your '+(k==='cam'?'camera':'microphone'))}
  for(let id of [...links.keys()])if(!room.members.some(m=>m.call===id))disconnectPeer(id)
  for(let m of room.members)if(m.call&&m.call!==activeCall){
@@ -152,7 +152,7 @@ function syncCall(){
  drawTiles()
 }
 function drawTiles(){
- if(!onCall()||page!=='Study rooms')return
+ if(!onCall())return
  for(let m of room.members.filter(x=>x.call)){
   let self=m.tag===room.me,p=links.get(m.call)
   if(p){
@@ -168,6 +168,7 @@ function drawTiles(){
   }else{v.hidden=true;v.srcObject=null}
   if(status)status.textContent=self?'':p?.failed||p?.pc.connectionState==='failed'?'Reconnect by rejoining':p?.pc.connectionState==='connected'?'':'Connecting…'
  }
+ audioHint()
 }
 async function groupAction(a,id){
  if(a==='roomInbox'){await loadInvites();toast('Invitations refreshed');return true}
@@ -181,7 +182,7 @@ async function groupAction(a,id){
    let r=await requestRoom('call',{value:true})
    activeCall=r.members.find(m=>m.tag===r.me).call
    showRoom(r,true)
-   if(page!=='Study rooms')stopCall()
+   paintDock()
   }finally{roomBusy=false}
   return true
  }

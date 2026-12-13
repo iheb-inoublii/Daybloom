@@ -20,12 +20,12 @@ function friendList(){
  (f.state==='incoming'?btn('friendAccept:'+f.thread,'Accept','soft')+btn('friendBlock:'+f.thread,'Block','link'):'')+btn('friendRemove:'+f.thread,f.state==='blocked'?'Unblock':f.state==='sent'?'Cancel':'Decline','outline')+'</div></div>').join(''):'')
 }
 function friendMessages(){
- return (circle.thread===chatThread?circle.messages:[]).map(m=>'<div class="bubble '+(m.mine?'own':'')+'"><div>'+esc(m.message)+'</div><small>'+new Date(m.sent).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})+'</small></div>').join('')||empty('message-circle',circle.thread===chatThread?'Say hello':'Opening chat…')
+ return (circle.thread===chatThread?circle.messages:[]).map(m=>'<div class="bubble '+(m.mine?'own':'')+'" '+(!m.mine&&m.unread?'data-unseen="'+m.seq+'"':'')+'><div>'+esc(m.message)+'</div>'+attachmentLink(m.attachment)+'<small>'+new Date(m.sent).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})+'</small>'+(m.mine?receipt(!m.unread):'')+'</div>').join('')||empty('message-circle',circle.thread===chatThread?'Say hello':'Opening chat…')
 }
 function friendPanel(){
  const f=currentFriend()
  if(!f)return empty('messages-square','Direct messages','Select a friend to open your conversation.')
- return '<div class="row"><div class="flex">'+friendIdentity(f)+'</div>'+ib('friendOptions:'+f.thread,'ellipsis','Friend options')+'</div><div id="dmLog" role="log">'+friendMessages()+'</div><form id="dmForm" class="flex"><input name="dm" maxlength="1000" required aria-label="Private message" placeholder="Write a message…" autocomplete="off" value="'+esc(drafts.get(f.thread))+'"><button class="primary" aria-label="Send private message">'+icon('send-horizontal',18)+'</button></form><small>Only you and this friend can view the conversation. Showing the latest 100 messages.</small>'
+ return '<div class="row"><div class="flex">'+friendIdentity(f)+'</div>'+ib('friendOptions:'+f.thread,'ellipsis','Friend options')+'</div><div id="dmLog" role="log">'+friendMessages()+'</div><form id="dmForm" class="flex">'+messageTools('dm')+'<input name="dm" maxlength="1000" required aria-label="Private message" placeholder="Write a message…" autocomplete="off" value="'+esc(drafts.get(f.thread))+'"><button class="primary" aria-label="Send private message">'+icon('send-horizontal',18)+'</button></form><small>Only you and this friend can view the conversation. Showing the latest 100 messages.</small>'
 }
 function friendsPage(){
  return '<section class="card friendIntro"><div><small>Share your '+(circle.label.startsWith('#')?'friend code':'username')+'</small><div class="flex"><h2>'+esc(circle.label?friendLabel(circle.label):'Connecting…')+'</h2>'+ib('friendCopy','copy','Copy my friend ID')+'</div></div>'+btn('friendAdd',icon('user-plus',18)+'Add friend','primary')+'</section><p>Only accepted friends can message you and see when you’re online. Status updates while Daybloom is open.</p><div id="socialStatus" role="status">'+esc(circleError)+'</div><div class="friendGrid"><section id="friendsList" class="card">'+friendList()+'</section><section id="conversation" class="card">'+friendPanel()+'</section></div>'
@@ -47,7 +47,7 @@ function paintSocial(old){
  }else if(JSON.stringify(old.messages)!==JSON.stringify(circle.messages)){
   let tail=log.scrollHeight-log.scrollTop-log.clientHeight<60
   log.innerHTML=friendMessages()
-  if(tail||circle.messages.at(-1)?.mine)log.scrollTop=log.scrollHeight
+  if(tail||(circle.messages.at(-1)?.mine&&old.messages.at(-1)?.seq!==circle.messages.at(-1)?.seq))log.scrollTop=log.scrollHeight
  }
 }
 async function contactApi(op='',details={},thread=''){
@@ -58,7 +58,8 @@ async function contactApi(op='',details={},thread=''){
 }
 async function refreshSocial(op='',details={}){
  if(file||!ready||!data.prefs||signedOut||!account||socialPosting)return false
- if(op)socialPosting=true
+ const posting=op&&op!=='seen'
+ if(posting)socialPosting=true
  const seq=++socialSeq,when=page==='Friends'?chatThread:''
  socialAt=Date.now()
  try{
@@ -69,10 +70,10 @@ async function refreshSocial(op='',details={}){
   paintSocial(old)
   return true
  }catch(e){
-  if(op)toast(e.message)
+  if(op&&op!=='seen')toast(e.message)
   else if(seq===socialSeq){circleError='Reconnecting… Online status may be out of date.';if($('#socialStatus'))$('#socialStatus').textContent=circleError}
   return false
- }finally{if(op)socialPosting=false}
+ }finally{if(posting)socialPosting=false}
 }
 setInterval(()=>{if(!document.hidden&&Date.now()-socialAt>(page==='Friends'?chatThread?2500:6000:22500))refreshSocial()},1000)
 async function friendAction(a,id){

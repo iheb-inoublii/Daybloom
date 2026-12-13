@@ -67,7 +67,7 @@ function score(){
  while(active.has(d)){streak++;d=shift(d,-1)}
  return {total,level:Math.floor(total/100)+1,streak}
 }
-function goto(p){if(p==='Friends')socialAt=0;if(p==='Study rooms'&&!room)inboxFetched=0;if(page==='Study rooms'&&p!==page)quietRoom();page=p;date=day();filter='All';menu=false;window.scrollTo(0,0);render()}
+function goto(p){if(p==='Friends')socialAt=0;if(p==='Study rooms'&&!room)inboxFetched=0;if(page==='Study rooms'&&p!==page)quietRoom(true);page=p;date=day();filter='All';menu=false;window.scrollTo(0,0);render()}
 function render(){
  if(!ready||!data.prefs)return
  let chatActive=page==='Study rooms'&&room&&document.activeElement?.closest?.('#chatForm')
@@ -87,7 +87,7 @@ function render(){
  ${alerts.length?'<div class="banner">'+icon('bell')+esc(alerts[0]) +ib('dismiss','x','Dismiss')+'</div>':''}
  ${pages[page]()}
  </div></main>`
- paintTimer();paintExtras()
+ paintTimer();paintExtras();paintDock()
  if(page==='Study rooms'&&room){bindChat();drawTiles();if(chatActive)$('#chatForm input')?.focus?.({preventScroll:true})}
 }
 function dashboard(){
@@ -369,6 +369,9 @@ document.addEventListener('change',e=>{
 document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-action]');if(!b)return
  const [a,id]=b.dataset.action.split(':'),x=find(id),t=timer()
+ if(a==='dockSize'){dockSmall=!dockSmall;paintDock();return}
+ if(a==='dockBack'){goto('Study rooms');$('.meeting')?.scrollIntoView?.({block:'center'});return}
+ if(a.startsWith('msg'))return messageAction(a,id,b)
  if(a.startsWith('gym'))return gymAction(a,id,b)
  if(a.startsWith('friend'))return friendAction(a,id)
  if(a==='mediaUpload')return roomUpload(id)

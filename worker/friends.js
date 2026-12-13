@@ -18,7 +18,7 @@ async function circleFind(db,handle){
  const row=(await db.prepare('SELECT uid FROM bloom_profiles WHERE handle=?').bind(handle).all()).results[0]
  if(row)return circlePerson(db,await fingerprint('bloom:'+row.uid),handle)
 }
-async function friendsApi(req,db,owner,key,path){
+async function friendsApi(req,db,owner,key,path,env){
  const sql=(q,...args)=>db.prepare(q).bind(...args),one=async(...q)=>(await sql(...q).all()).results[0]
  const now=Date.now(),post=req.method==='POST'
  const local=owner.startsWith('bloom:')?await one('SELECT handle FROM bloom_profiles WHERE uid=?',owner.slice(6)):null
@@ -46,7 +46,11 @@ async function friendsApi(req,db,owner,key,path){
    await sql("UPDATE circle_edges SET state='active' WHERE thread=? AND state='pending' AND sender<>?",edge.thread,key).run()
   }else if(op==='remove'||op==='block'){
    const action=op==='block'?sql("UPDATE circle_edges SET state='blocked',sender=? WHERE thread=? AND state<>'blocked'",key,edge.thread):sql("DELETE FROM circle_edges WHERE thread=? AND (state<>'blocked' OR sender=?)",edge.thread,key)
-   await db.batch([action,sql('DELETE FROM circle_chat WHERE thread=?',edge.thread)])
+   await db.batch([action,sql('DELETE FROM circle_chat WHERE thread=?',edge.thread),sql('UPDATE room_files SET expires=0 WHERE path GLOB ?', '/api/files/'+edge.thread+'/message/*')])
+   await cleanFiles(env).catch(()=>{})
+  }else if(op==='seen'&&edge.state==='active'&&b.thread===edge.thread&&Number.isSafeInteger(b.seq)){
+   thread=edge.thread
+   await sql('UPDATE circle_chat SET unread=0 WHERE thread=? AND sender<>? AND unread=1 AND seq<=? AND EXISTS (SELECT 1 FROM circle_chat WHERE thread=? AND seq=? AND sender<>?)',thread,key,b.seq,thread,b.seq,key).run()
   }else if(op==='send'&&edge.state==='active'){
    const msg=typeof b.text==='string'?b.text.trim():''
    if(!msg||msg.length>1000)return fail('Write a message up to 1,000 characters.')
@@ -64,11 +68,8 @@ async function friendsApi(req,db,owner,key,path){
  const opened=contacts.find(x=>x.thread===thread&&x.state==='active')
  let messages=[]
  if(opened){
-  messages=(await sql('SELECT seq,sender=? AS mine,message,sent FROM circle_chat WHERE thread=? ORDER BY seq DESC LIMIT 100',key,thread).all()).results.reverse()
-  if(opened.unread&&messages.length){
-   await sql('UPDATE circle_chat SET unread=0 WHERE thread=? AND sender<>? AND unread=1 AND seq<=?',thread,key,messages.at(-1).seq).run()
-   opened.unread=0
-  }
+  messages=(await sql('SELECT seq,sender=? AS mine,message,sent,unread,attachment FROM circle_chat WHERE thread=? ORDER BY seq DESC LIMIT 100',key,thread).all()).results.reverse()
+  for(const m of messages)if(m.attachment)m.attachment=JSON.parse(m.attachment)
  }
  return json({label:me.label,contacts,messages,thread:opened?.thread||''})
 }

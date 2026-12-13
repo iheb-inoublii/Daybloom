@@ -67,14 +67,22 @@ async function rooms(req,db,key,upload=null){
    return json({ok:true})
   }
   let write=op!=='poll'||now-who.seen>15000
+  if(op==='poll'&&typeof b.seen==='string'){
+   const idx=r.chat.findIndex(msg=>msg.id===b.seen)
+   for(const msg of r.chat.slice(0,idx+1)){
+    if(msg.tag===who.tag||msg.readers?.includes(who.tag))continue
+    msg.readers=[...(msg.readers||[]),who.tag].slice(-32)
+    write=true
+   }
+  }
   if(who.call&&now-who.seen>60000){drop(who);write=true}
   if(write)who.seen=now
   if(op==='leave'&& !admin)r.members=r.members.filter(m=>m!==who)
   else if(op==='message'){
    const message=clean(b.text,600)
-   if(!message)return fail('Type a message.')
+   if(!message&&!upload?.attachment)return fail('Type a message.')
    if(!await allowed(db,'chat:'+key,20,30000))return fail('Too many messages. Pause for a few seconds.',429)
-   r.chat.push({id:crypto.randomUUID(),tag:who.tag,name:who.alias,text:message,at:now,host:admin})
+   r.chat.push({id:crypto.randomUUID(),tag:who.tag,name:who.alias,text:message,at:now,host:admin,attachment:upload?.attachment})
    r.chat=r.chat.slice(-60)
   }else if(op==='call'){
    if(!b.value&&b.call!==who.call)return fail('This call has already ended.',409)

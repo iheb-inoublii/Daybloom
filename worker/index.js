@@ -17,8 +17,8 @@ export default {
     const key=owner?await fingerprint(owner):''
     if(!owner||req.headers.get('X-Daybloom')!==key)return fail('Sign in again',401)
     if(u.pathname.startsWith('/api/recovery/'))return recoveryAPI(req,env,owner,u.pathname)
-    if(upload)return roomFile(req,env,key,u.pathname)
-    if(u.pathname==='/api/friends'||u.pathname.startsWith('/api/friends/'))return friendsApi(req,env.DB,owner,key,u.pathname)
+    if(upload)return u.pathname.includes('/message/')?messageFile(req,env,key,u.pathname):roomFile(req,env,key,u.pathname)
+    if(u.pathname==='/api/friends'||u.pathname.startsWith('/api/friends/'))return friendsApi(req,env.DB,owner,key,u.pathname,env)
     if(u.pathname==='/api/room'){
      const res=await rooms(req,env.DB,key)
      if(res.ok&&req.method==='POST'&&res.headers.get('X-Room-Cleanup'))await cleanFiles(env).catch(()=>{})

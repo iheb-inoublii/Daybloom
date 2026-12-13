@@ -48,8 +48,9 @@ function showRoom(r,force=false){
  if(soundtrack&&soundtrack.id!==r.music)listen(r.music)
  if(!r.admin&&watching&&r.share!==connectedShare)endStream()
  if(r.admin&&stream&&r.share!==connectedShare)endStream()
- if(page==='Study rooms'){
  syncCall()
+ paintDock()
+ if(page==='Study rooms'){
  let digest=JSON.stringify({...r,signals:null,chat:null,now:0,done:roomLeft()===0})
  if(!force&&lastPaint===digest&&JSON.stringify(old?.chat)!==JSON.stringify(r.chat)){
   let list=$('#messages')
@@ -67,22 +68,26 @@ async function resumeRoom(){
  if(!code)return
  try{
  let r=await requestRoom('poll',{},code)
- if(r.admin&&r.share)r=await requestRoom('share',{value:false},code)
+ if(r.admin&&r.share&&!r.members.find(m=>m.tag===r.me)?.call)r=await requestRoom('share',{value:false},code)
  else if(!r.admin&&r.members.find(m=>m.tag===r.me)?.watch)r=await requestRoom('unwatch',{},code)
  showRoom(r);goto('Study rooms')
  }catch{sessionStorage.removeItem(roomKey)}
 }
 async function pollRoom(){
- if(!room||roomBusy||roomPoll||page!=='Study rooms'||signedOut)return
+ if(!room||roomBusy||roomPoll||(!activeCall&&page!=='Study rooms')||signedOut)return
  roomPoll=true
  let prev=room
- try{let r=await requestRoom('poll');if(prev===room&&!roomBusy)showRoom(r,!!roomError)}
- catch(e){if(room&&room===prev){roomError='Reconnecting…';if(Date.now()-lastSync>18000)quietRoom();render()}}
+ try{let r=await requestRoom('poll',roomRead());if(prev===room&&!roomBusy)showRoom(r,!!roomError)}
+ catch(e){if(room&&room===prev){
+  roomError='Reconnecting…'
+  if(Date.now()-lastSync>18000)quietRoom()
+  if(page==='Study rooms')render();else paintDock()
+ }}
  finally{roomPoll=false}
 }
 setInterval(()=>{if(room&&Date.now()-lastSync>1600)pollRoom()},1000)
 async function command(op,details={}){
- if(roomBusy)return
+ if(roomBusy)throw Error('Please wait a moment.')
  roomBusy=true
  try{
  let r=await requestRoom(op,details)
@@ -178,9 +183,9 @@ function endStream(){
  let old=stream;stream=received=null;watching=false;connectedShare='';connectionNote=''
  old?.getTracks().forEach(t=>t.stop())
 }
-function quietRoom(){
+function quietRoom(keepCall=false){
  stopTrackPlayer()
- stopCall()
+ if(!keepCall)stopCall()
  if(!signedOut&&(stream||watching))requestRoom(stream?'share':'unwatch',{value:false}).catch(()=>{})
  endStream()
  if(soundtrack)listen(0)
