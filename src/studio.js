@@ -67,7 +67,7 @@ async function resumeRoom(){
  }catch{sessionStorage.removeItem(roomKey)}
 }
 async function pollRoom(){
- if(!room||roomBusy||roomPoll||page!=='Study rooms')return
+ if(!room||roomBusy||roomPoll||page!=='Study rooms'||signedOut)return
  roomPoll=true
  let prev=room
  try{let r=await requestRoom('poll');if(prev===room&&!roomBusy)showRoom(r,!!roomError)}
@@ -167,7 +167,7 @@ function endStream(){
  old?.getTracks().forEach(t=>t.stop())
 }
 function quietRoom(){
- if(stream||watching)requestRoom(stream?'share':'unwatch',{value:false}).catch(()=>{})
+ if(!signedOut&&(stream||watching))requestRoom(stream?'share':'unwatch',{value:false}).catch(()=>{})
  endStream()
  if(soundtrack)listen(0)
 }

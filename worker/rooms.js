@@ -54,7 +54,7 @@ async function rooms(req,db,key){
     await sql('DELETE FROM study_rooms WHERE code=?',code).run()
     return json({closed:true})
    }else if(op==='remove'&&target)r.members=r.members.filter(m=>m!==target)
-   else if(op==='lock')r.locked=!!b.value
+   else if(op==='lock'&&!r.share)r.locked=!!b.value
    else if(op==='theme'&&[0,1,2,3].includes(b.value))r.theme=b.value
    else if(op==='music'&&[0,1,2,3].includes(b.value))r.music=b.value
    else if(op==='start'&&[5,15,25].includes(b.value)){r.mins=b.value;r.end=now+b.value*60000}

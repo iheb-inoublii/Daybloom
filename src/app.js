@@ -337,7 +337,7 @@ function fitness(){
  <section class="card gap">${title(lift?'Workout history':'Weigh-ins')}${list.map(x=>'<div class="line"><small>'+dateLabel(x.date)+'</small><b>'+(lift?esc(x.name):'')+'</b><span>'+x.kg+' kg'+(lift?' · '+x.sets+' × '+x.reps+' reps':'')+'</span>'+ib(x.kind+':'+x.id,'pencil','Edit entry')+'</div>').join('')||btn(lift?'set':'weight',icon('plus')+'Log '+(lift?'exercise':'weight'),'link')}</section>`
 }
 function bars(values,days,unit){
- let max=Math.max(1,...values.map(v=>v??0))
+ let max=unit==='/ 5'?5:Math.max(1,...values.map(v=>v??0))
  return '<div class="bars">'+values.map((v,i)=>'<div title="'+fmt(days[i])+' · '+(v??'–')+' '+unit+'"><small>'+(v??'–')+'</small><i style="height:'+(v==null?0:Math.max(2,v*128/max))+'px"></i><small>'+fmt(days[i],{weekday:'short'})+'</small></div>').join('')+'</div>'
 }
 function stats(){
