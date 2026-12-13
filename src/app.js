@@ -67,7 +67,7 @@ function score(){
  while(active.has(d)){streak++;d=shift(d,-1)}
  return {total,level:Math.floor(total/100)+1,streak}
 }
-function goto(p){if(p!=='Focus')document.body?.classList?.remove('immerse');if(modal.open)modal.close();if(p==='Friends')socialAt=0;if(p==='Study rooms'&&!room)inboxFetched=0;if(page==='Study rooms'&&p!==page)quietRoom(true);page=p;date=day();filter='All';menu=false;window.scrollTo(0,0);render()}
+function goto(p){if(p!=='Focus')document.body?.classList?.remove('immerse');if(modal.open)modal.close();if(p==='Friends')socialAt=0;if(p==='Study rooms'&&!room)inboxFetched=0;if(page==='Study rooms'&&p!==page)quietRoom(true);page=p;if(room)lastSync=Math.min(lastSync,Date.now()-21000);date=day();filter='All';menu=false;window.scrollTo(0,0);render()}
 function render(){
  if(!ready||!data.prefs)return
  let chatActive=page==='Study rooms'&&room&&document.activeElement?.closest?.('#chatForm')

@@ -1,4 +1,16 @@
 let room=null,roomClock=0,lastSync=0,roomBusy=false,roomError='',lastPaint='',stream=null,received=null,watching=false,connectedShare='',soundtrack=null,peers=new Map(),connectionNote='',roomPoll=false
+const roomClient=crypto.randomUUID()
+let exitRequest=null
+async function prepareExit(code){
+ if(exitRequest?.code===code&&Date.now()-exitRequest.time<45000)return
+ const opts=await signedOptions('/api/room',{method:'POST',headers:{'X-Daybloom':account,'Content-Type':'application/json'},body:JSON.stringify({code,op:'bye',client:roomClient}),keepalive:true})
+ if(room?.code===code&&!signedOut)exitRequest={opts,code,time:Date.now()}
+}
+function closeRoomTab(){
+ if(!room||signedOut)return
+ if(exitRequest?.code===room.code)fetch('/api/room',exitRequest.opts).catch(()=>{})
+ else requestRoom('bye').catch(()=>{})
+}
 const themes=['Lavender lake','Evergreen','Golden hour','Midnight'],music=['Quiet','Soft piano','Slow synth','Rainfall']
 const roomLeft=()=>room.end?Math.max(0,Math.ceil((room.end-Date.now()-roomClock)/1000)):room.mins*60
 const scene=(idx)=>'<div class="scenery theme'+idx+'">'+landscape+'</div>'
@@ -31,7 +43,7 @@ function studio(){
  </section></div>`
 }
 async function requestRoom(op,details={},code=room?.code){
- let res=await personalFetch('/api/room',{method:'POST',headers:{'X-Daybloom':account,'Content-Type':'application/json'},body:JSON.stringify({code,op,...details}),signal:AbortSignal.timeout(12000),keepalive:op==='call'||op==='unwatch'||op==='share'})
+ let res=await personalFetch('/api/room',{method:'POST',headers:{'X-Daybloom':account,'Content-Type':'application/json'},body:JSON.stringify({code,op,client:roomClient,...details}),signal:AbortSignal.timeout(12000),keepalive:op==='bye'||op==='call'||op==='unwatch'||op==='share'})
  if(res.status===401){lockAccount();throw Error('Sign in again')}
  let result=await res.json()
  if(!res.ok){
@@ -43,6 +55,7 @@ async function requestRoom(op,details={},code=room?.code){
 function showRoom(r,force=false){
  if(signedOut)return
  let old=room;room=r;roomClock=r.now-Date.now();lastSync=Date.now();roomError=''
+ prepareExit(r.code).catch(()=>{})
  sessionStorage.setItem(roomKey,r.code)
  refreshMedia()
  if(soundtrack&&r.track)listen(0)
@@ -64,37 +77,39 @@ function showRoom(r,force=false){
  }
 }
 function clearRoom(){
+ exitRequest=null
  boardOpen=false;stopCall(false);chatDraft='';invitations=[];inboxFetched=0;room=null;refreshMedia();sessionStorage.removeItem(roomKey);endStream();listen(0);lastPaint='';roomError='';render()
 }
 async function resumeRoom(){
  let code=sessionStorage.getItem(roomKey)
  if(!code)return
  try{
- let r=await requestRoom('poll',{},code)
+ let r=await requestRoom('resume',{},code)
  if(r.admin&&r.share&&!r.members.find(m=>m.tag===r.me)?.call)r=await requestRoom('share',{value:false},code)
  else if(!r.admin&&r.members.find(m=>m.tag===r.me)?.watch)r=await requestRoom('unwatch',{},code)
  showRoom(r);goto('Study rooms')
  }catch{sessionStorage.removeItem(roomKey)}
 }
 async function pollRoom(){
- if(!room||roomBusy||roomPoll||(!activeCall&&page!=='Study rooms')||signedOut)return
+ if(!room||roomBusy||roomPoll||signedOut)return
  roomPoll=true
  let prev=room
- try{let r=await requestRoom('poll',roomRead());if(prev===room&&!roomBusy)showRoom(r,!!roomError)}
+ try{let r=await requestRoom('poll',{...roomRead(),away:page!=='Study rooms'||document.hidden});if(prev===room&&!roomBusy)showRoom(r,!!roomError)}
  catch(e){if(room&&room===prev){
   roomError='Reconnecting…'
-  if(Date.now()-lastSync>18000)quietRoom()
+  if(Date.now()-lastSync>60000)quietRoom()
   if(page==='Study rooms')render();else paintDock()
  }}
  finally{roomPoll=false}
 }
-setInterval(()=>{if(room&&Date.now()-lastSync>1600)pollRoom()},1000)
+setInterval(()=>{if(room&&Date.now()-lastSync>(activeCall?850:page==='Study rooms'?1600:20000))pollRoom()},1000)
+document.addEventListener('visibilitychange',()=>{if(room)pollRoom()})
 async function command(op,details={}){
  if(roomBusy)throw Error('Please wait a moment.')
  roomBusy=true
  try{
  let r=await requestRoom(op,details)
- if(r.closed){clearRoom();toast('Room closed');return}
+ if(r.closed){const ended=op==='leave'&&room?.admin;clearRoom();toast(ended?'Room closed':'Left room');return}
  if(op==='share'&&details.value)connectedShare=r.share
  showRoom(r,op!=='board')
  }finally{roomBusy=false}

@@ -5,7 +5,7 @@ function entrance(body){
  $('#app').innerHTML='<div class="entry"><div class="brand">'+logo+'Daybloom</div><div class="hero">'+landscape+'</div><section class="card">'+body+'</section></div>'
 }
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
-window.addEventListener('pagehide',()=>{quietRoom();if(ready)$('#app').innerHTML=''})
+window.addEventListener('pagehide',()=>{closeRoomTab();quietRoom(true);stopCall(false);if(ready)$('#app').innerHTML=''})
 const marks=(id,d)=>'mark_'+id+'_'+d
 function runs(id){
  const days=all('habitDay').filter(x=>x.habit===id).map(x=>x.date).sort()

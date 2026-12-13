@@ -138,7 +138,7 @@ async function communityAction(a,id){
  case 'Forget':change(remove(id));return communityAction('Groups')
  case 'Join':return roomForm(false,id)
  case 'Group':if(room.admin&&!room.permanent)await command('permanent');change({kind:'group',id:'group'+room.code,code:room.code,name:room.title});return toast(room.permanent?'Group saved':'Shortcut saved until the room expires')
- case 'Lobby':quietRoom();return clearRoom()
+ case 'Lobby':if(room.admin)change({kind:'group',id:'group'+room.code,code:room.code,name:room.title});return command('depart')
  case 'Board':boardOpen=!boardOpen;return render()
  case 'Ink':ink=id;return toast('Ink · '+id)
  case 'Erase':return command('board',{clear:true})

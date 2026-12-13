@@ -79,12 +79,15 @@ async function openKey(handle,password,create,check=null){
  const key=await crypto.subtle.importKey('pkcs8',privateBytes,curve,false,['sign'])
  return {key,handle,token:user.token,id:user.uid,offset:user.now-Date.now(),expires:Date.now()+30*86400000}
 }
-async function personalFetch(path,opts){
- if(!profile)return fetch(path,opts)
+async function signedOptions(path,opts){
+ if(!profile)return opts
  const {id,key,offset}=profile,stamp=String(Date.now()+offset),nonce=crypto.randomUUID()
  const msg=JSON.stringify(['Daybloom v1',id,stamp,nonce,opts.method||'GET',path,opts.headers?.['X-File-Hash']||opts.body||''])
  const signature=b64(await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},key,bytes(msg)))
- return fetch(path,{...opts,headers:{...opts.headers,...profile.token?{'X-Device':profile.token}:{},'X-Bloom-ID':id,'X-Bloom-Time':stamp,'X-Bloom-Nonce':nonce,'X-Bloom-Signature':signature}})
+ return {...opts,headers:{...opts.headers,...profile.token?{'X-Device':profile.token}:{},'X-Bloom-ID':id,'X-Bloom-Time':stamp,'X-Bloom-Nonce':nonce,'X-Bloom-Signature':signature}}
+}
+async function personalFetch(path,opts){
+ return fetch(path,await signedOptions(path,opts))
 }
 function accountPage(create=false,message=''){
  const words=create?['Create your account','Choose a username and password to start a private planner.']:['Welcome back','Sign in to pick up where you left off.']
@@ -177,6 +180,7 @@ document.addEventListener('click',async e=>{
  if(Object.keys(pending).length){e.preventDefault();toast('Wait for your changes to sync first.');sync();return}
  e.preventDefault()
  await disconnectPush().catch(()=>{})
+ if(room)await requestRoom('depart').catch(()=>{})
  quietRoom();sessionStorage.removeItem(roomKey)
  if(!profile){location.assign(outLink);return}
  if(profile){

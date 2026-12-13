@@ -25,6 +25,7 @@ function guestList(r){
  return `<section class="card">${title('People · '+r.members.length+'/8',r.admin?btn('roomLock',icon(r.locked?'lock':'lock-keyhole-open',16)+(r.locked?'Unlock':'Lock'),'soft'):'')}
  ${r.admin?btn('roomInvite',icon('user-plus',16)+'Invite a friend','soft'):''}
  ${r.members.map(m=>'<div class="memberLine"><div class="flex"><i class="initial">'+esc(m.alias.slice(0,1).toUpperCase())+'</i><b>'+esc(m.alias)+(m.tag===r.me?' (you)':'')+'</b><small>'+(m.host?'Admin · ':'')+(m.call?'In call':m.active?'Here':'Away')+'</small></div>'+roomTools(m)+'</div>').join('')}
+ ${(r.departures||[]).map(x=>'<div class="memberLine"><small>'+esc(x.alias)+' · '+esc(x.reason)+' at '+new Date(x.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+'</small></div>').join('')}
  ${r.admin?r.bans.map(m=>'<div class="line">'+esc(m.alias)+btn('roomRestore:'+m.tag,'Allow back','soft')+'</div>').join(''):''}
  <p>${r.admin?'Lock to restrict entry to invited accounts. Allowing a device never turns it on.':'Join the call to see or hear others. You control when your camera and microphone turn on.'}</p></section>`
 }
@@ -43,8 +44,8 @@ function callPanel(r){
  <small id="state${m.tag}">${joined?(self?'':'Connecting…'):m.call?'In call':'In room'}</small>
  ${joined&&!self?'<button class="retryPeer" hidden id="retry'+m.tag+'" data-action="roomRetry:'+m.tag+'">Retry connection</button>':''}</div>`
  }).join('')}</div>
- ${joined?`<div class="flex wrapline mediaButtons">${deviceButton('mic','mic','Mic')}${deviceButton('cam','video','Camera')}${btn('roomHang',icon('phone-off',16)+'Leave call','outline danger')}</div><p id="networkHelp" hidden role="status"></p><div id="audioHelp" hidden>${btn('roomAudio','Enable sound','soft')}</div><p>Your call continues across Daybloom sections. Screen sharing stops when you switch sections.</p>`:
- '<p>Join with your camera and mic off. Direct connections may reveal your network address to other callers. Daybloom uses Cloudflare for network discovery and can also use Google STUN on retry.</p>'+btn('roomCall',icon('video',18)+'Join call','primary')}
+ ${joined?`<div class="flex wrapline mediaButtons">${deviceButton('mic','mic','Mic')}${deviceButton('cam','video','Camera')}${btn('roomHang',icon('phone-off',16)+'Leave call','outline danger')}</div>${bridgePanel(r,members)}<p id="networkHelp" hidden role="status"></p><div id="audioHelp" hidden>${btn('roomAudio','Enable sound','soft')}</div><p>Your call continues across Daybloom sections. Screen sharing stops when you switch sections.</p>`:
+ '<p>Join with your camera and mic off. Direct connections may reveal your network address to other callers. Daybloom uses Cloudflare and Google STUN for network discovery.</p>'+btn('roomCall',icon('video',18)+'Join call','primary')}
  </section>
  <section class="card conversation">${title(icon('message-circle')+'Room chat','<small>Last 60</small>')}
  <div id="messages" role="log" aria-live="polite">${chatHtml(r)}</div>
@@ -80,6 +81,7 @@ function stopTrack(k){
  for(let p of links.values())p.senders[k]?.replaceTrack(null).catch(()=>{})
 }
 function stopCall(inform=true){
+ endBridge()
  let id=activeCall;activeCall='';dockSmall=false;paintDock()
  connections.clear()
  stopTrack('cam');stopTrack('mic')
@@ -110,6 +112,18 @@ function playIncoming(p){
  if(!p.audio.srcObject||p.audio.muted)return
  p.audio.play().then(()=>{p.blocked=false;audioHint()}).catch(()=>{p.blocked=true;audioHint()})
 }
+async function lateCandidates(p,description){
+ if(!description||!p.pc.remoteDescription||p.received===description)return
+ const previous=p.received||p.pc.remoteDescription.sdp
+ p.received=description
+ let index=-1
+ for(const line of description.split(/\r?\n/)){
+  if(line.startsWith('m='))index++
+  if(index>=0&&line.startsWith('a=candidate:')&&!previous.includes(line)){
+   await p.pc.addIceCandidate({candidate:line.slice(2),sdpMLineIndex:index}).catch(()=>{})
+  }
+ }
+}
 async function establish(m,description,state){
  const local=activeCall,code=room.code,id=m.call,offers=local<id
  let p=links.get(id)
@@ -118,10 +132,11 @@ async function establish(m,description,state){
    p.accepted=true
    await p.pc.setRemoteDescription({type:'answer',sdp:description})
   }
+  await lateCandidates(p,description)
   return
  }
  if(!offers&&!description)return
- const iceServers=state.attempt?[...relayServers,{urls:'stun:stun.l.google.com:19302'}]:relayServers
+ const iceServers=[...relayServers,{urls:'stun:stun.l.google.com:19302'}]
  const pc=new RTCPeerConnection({iceServers})
  p={pc,video:new MediaStream(),audio:new Audio(),senders:{}}
  links.set(id,p)
@@ -143,7 +158,7 @@ async function establish(m,description,state){
  await new Promise(resolve=>{
   if(pc.iceGatheringState==='complete')return resolve()
   const finish=()=>{clearTimeout(timer);pc.onicegatheringstatechange=null;resolve()}
-  const timer=setTimeout(finish,8500)
+  const timer=setTimeout(finish,4500)
   pc.onicegatheringstatechange=()=>{if(pc.iceGatheringState==='complete')finish()}
  })
  if(links.get(id)!==p||local!==activeCall)return
@@ -157,6 +172,14 @@ async function establish(m,description,state){
   }
  }
  p.offered=true
+ // Preserve routes discovered after the first offer/answer was sent.
+ const update=()=>{
+  if(pc.iceGatheringState!=='complete'||links.get(id)!==p||local!==activeCall)return
+  pc.onicegatheringstatechange=null
+  const sdp=pc.localDescription?.sdp
+  if(sdp&&sdp!==details.sdp)requestRoom('signal',{...details,sdp},code).catch(()=>{})
+ }
+ pc.onicegatheringstatechange=update;update()
 }
 async function repairPeer(m,state){
  if(!onCall()||!state||state.busy||connections.get(m.call)!==state)return
@@ -178,6 +201,7 @@ function syncCall(){
  if(!onCall()){stopCall(false);return}
  for(let k of ['mic','cam'])if(selfMember()[k+'Locked']&&localDevices[k]){stopTrack(k);toast('The admin disabled your '+(k==='cam'?'camera':'microphone'))}
  for(let id of connections.keys())if(!room.members.some(m=>m.call===id)){connections.delete(id);disconnectPeer(id)}
+ if(syncBridge()){drawTiles();return}
  for(let m of room.members)if(m.call&&m.call!==activeCall){
   const id=m.call,attempt=room.attempts?.[id]||0,now=Date.now()
   let state=connections.get(id)
@@ -210,6 +234,7 @@ function syncCall(){
 function drawTiles(){
  if(!onCall())return
  for(let m of room.members.filter(x=>x.call)){
+  if(bridge?.remote&&m.call===bridge.dest){displayBridge(bridge);const retry=$('#retry'+m.tag);if(retry)retry.hidden=true;continue}
   let self=m.tag===room.me,p=links.get(m.call)
   if(p){
    let muted=m.micLocked||!m.mic
@@ -222,6 +247,7 @@ function drawTiles(){
    if(v.srcObject?.getVideoTracks()[0]!==track){v.muted=true;v.srcObject=new MediaStream([track]);v.play().catch(()=>{})}
    v.hidden=false
   }else{v.hidden=true;v.srcObject=null}
+  if(v.poster)v.removeAttribute('poster')
   const state=connections.get(m.call),retry=$('#retry'+m.tag),connected=p?.pc.connectionState==='connected'
   if(retry)retry.hidden=!!(connected||!state?.failed)
   if(status)status.textContent=self||connected?'':state?.failed?(relayServers.length>1?'Connection failed':'Direct connection failed'):state?.busy||state?.attempt||state?.disconnected?'Reconnecting…':'Connecting…'
@@ -229,7 +255,7 @@ function drawTiles(){
  const help=$('#networkHelp')
  if(help){
   help.hidden=![...connections.values()].some(s=>s.failed)
-  help.textContent=relayServers.length>1?'Retry the affected connection. If it still fails, try switching networks.':'No video relay is active. If retrying fails, try another Wi-Fi or mobile data connection. Some networks require a TURN relay.'
+  help.textContent=relayServers.length>1?'Retry the affected connection. If it still fails, try switching networks.':'Direct call unavailable. For two callers, both can choose the backup call. Larger calls may require a TURN relay.'
  }
  audioHint()
 }
@@ -238,6 +264,7 @@ async function groupAction(a,id){
  if(a==='roomAccept'){roomForm(false,id);return true}
  if(a==='roomDecline'){await requestRoom('decline',{},id);await loadInvites();return true}
  if(!room)return false
+ if(a==='roomBackup'){await toggleBridge();return true}
  if(a==='roomRetry'){
   const m=room.members.find(x=>x.tag===id)
   if(m?.call)await repairPeer(m,connections.get(m.call))
