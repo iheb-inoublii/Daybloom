@@ -153,7 +153,7 @@ async function rooms(req,db,key,upload=null){
    }
    else{
     if(!target?.call||target.call!==b.dest||now-target.seen>60000||r.members.filter(m=>m.call&&now-m.seen<60000).length!==2||typeof b.pub!=='string'||!/^B[A-Za-z0-9+/]{86}=$/.test(b.pub))return fail('Backup requires exactly two callers')
-    who.backup={dest:b.dest,pub:b.pub}
+    who.backup={dest:b.dest,pub:b.pub,multi:b.multi===true}
    }
   }else if(op==='repair'){
    if(!who.call||who.call!==b.call||!target?.call||target.call!==b.dest||now-target.seen>60000)return fail('Call connection changed',409)
@@ -228,6 +228,7 @@ async function rooms(req,db,key,upload=null){
   }
   const host=r.members.find(m=>m.id===r.host)
   return json({code,admin,permanent:!!r.permanent,board:r.board||[],signals,attempts,chat:r.chat,bans:admin?r.bans.map(m=>({tag:m.tag,alias:m.alias})):[],me:who.tag,now,expires:record.expires,title:r.title,cover:r.cover,track:r.track,theme:r.theme,music:r.music,end:r.end,mins:r.mins,locked:r.locked,share:now-host.seen<60000?r.share:'',
+   multiFrame:!!who.call&&r.members.some(m=>m.call&&m.backup?.dest===who.call&&m.backup?.multi),
    backup:who.backup?.pub,peerKey:r.members.find(m=>m.call&&m.backup?.dest===who.call&&m.backup)?.backup?.pub,
    departures:(r.departures||[]).filter(x=>now-x.at<300000).map(({alias,at,reason})=>({alias,at,reason})),
    members:r.members.filter(m=>!m.gone).map(m=>({tag:m.tag,alias:m.alias,call:now-m.seen<60000?m.call:null,mic:!!m.mic,cam:!!m.cam,micLocked:!!m.micLocked,camLocked:!!m.camLocked,host:m===host,active:!m.away&&now-m.seen<45000,...admin||m===who?{watch:m.watch,answer:admin?m.answer:undefined,offer:m===who?m.offer:undefined}:{}}))})

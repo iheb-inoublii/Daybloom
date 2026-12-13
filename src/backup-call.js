@@ -12,7 +12,7 @@ function bridgePeer(){
 function endBridge(){
  const b=bridge;bridge=null
  if(!b)return
- clearTimeout(b.timer);b.frame=''
+ clearTimeout(b.timer);clearTimeout(b.captureTimer);b.frame=''
  b.processor?.disconnect();b.input?.disconnect()
  if(b.video)b.video.srcObject=null
  for(const s of b.playing)try{s.stop()}catch{}
@@ -24,7 +24,7 @@ async function toggleBridge(){
  }
  const peer=bridgePeer(),call=activeCall
  if(!peer||!onCall())return
- dialog('Use backup call?',blank('Both people must accept. Daybloom will briefly buffer encrypted audio and camera images on its server. Expect a short delay and about two frames per second. Your current mic and camera settings stay in effect.'),()=>{
+ dialog('Use backup call?',blank('Both people must accept. Daybloom will briefly buffer encrypted audio and camera images on its server. Expect a short delay and up to 8 frames per second. Video quality adapts to your connection and may use more mobile data. Your current mic and camera settings stay in effect.'),()=>{
   sound()
   ;(async()=>{
    if(!localTimer)throw Error('This browser does not support audio playback.')
@@ -33,7 +33,7 @@ async function toggleBridge(){
    if(activeCall!==call||bridgePeer()?.call!==peer.call)return
    endBridge()
    bridge={keys,pub,call,tag:peer.tag,dest:peer.call,playing:new Set(),pcm:[],seq:0,after:0,starting:true}
-   try{await command('backup',{call,tag:peer.tag,dest:peer.call,pub})}
+   try{await command('backup',{call,tag:peer.tag,dest:peer.call,pub,multi:true})}
    catch(e){if(bridge?.pub===pub)endBridge();throw e}
    if(bridge?.pub===pub){bridge.starting=false;syncBridge()}
   })().catch(e=>toast(e.message))
@@ -56,6 +56,70 @@ function syncBridge(){
  }
  return true
 }
+// Keep the same two HTTPS exchanges per second. Collect up to four
+// snapshots between exchanges and budget the audio bytes first.
+function collectFrames(b,cam){
+ if(bridge!==b||localDevices.cam!==cam||b.cam!==cam)return
+ const count=b.slow?2:4
+ try{
+  if(b.video.readyState>=2){
+   const c=b.canvas,v=b.video
+   const encode=(w,q)=>{
+    const h=w*5/8
+    if(c.width!==w){c.width=w;c.height=h}
+    const sw=v.videoWidth||w,sh=v.videoHeight||h
+    const scale=Math.max(w/sw,h/sh)
+    c.getContext('2d').drawImage(v,(w-sw*scale)/2,(h-sh*scale)/2,sw*scale,sh*scale)
+    return bin(c.toDataURL('image/jpeg',q).split(',')[1])
+   }
+   let frame=encode(b.slow?320:480,b.slow ? .55 : .72)
+   if(frame.length>9900)frame=encode(b.slow?256:400,.48)
+   if(frame.length>9900)frame=encode(288,.4)
+   if(frame.length<=22000){b.frames.push(frame);if(b.frames.length>count)b.frames.shift()}
+  }
+ }catch{b.warning='Camera capture interrupted. Retrying…'}
+ b.captureTimer=setTimeout(()=>collectFrames(b,cam),500/count)
+}
+function packFrames(b,limit){
+ const frames=b.frames||[]
+ b.frames=[]
+ if(!frames.length)return new Uint8Array()
+ if(!room.multiFrame)return frames.at(-1)
+ while(frames.length&&frames.reduce((n,f)=>n+2+f.length,0)>limit)frames.shift()
+ if(frames.length<2)return frames[0]||new Uint8Array()
+ const out=new Uint8Array(frames.reduce((n,f)=>n+2+f.length,0)),view=new DataView(out.buffer)
+ let pos=0
+ for(const f of frames){
+  view.setUint16(pos,f.length);out.set(f,pos+2);pos+=2+f.length
+ }
+ return out
+}
+function showFrames(b,data,delay,duration){
+ const frames=[]
+ if(data[0]===255&&data[1]===216)frames.push(data)
+ else{
+  const view=new DataView(data.buffer,data.byteOffset,data.byteLength)
+  for(let i=0;i<data.length;){
+   if(i+2>data.length||frames.length>=4)return
+   const size=view.getUint16(i);i+=2
+   if(size<2||size>22000||i+size>data.length||data[i]!==255||data[i+1]!==216)return
+   frames.push(data.subarray(i,i+size));i+=size
+  }
+ }
+ const stamp=b.after
+ frames.forEach((f,i)=>{
+  const at=delay+i*duration/frames.length
+  const paint=()=>{
+   if(bridge!==b||!bridgePeer()?.cam||bridgePeer()?.camLocked||stamp<b.lastBatch)return
+   b.lastBatch=stamp
+   b.frame='data:image/jpeg;base64,'+b64(f);b.frameAt=Date.now()
+   b.times=(b.times||[]).filter(t=>t>b.frameAt-2000)
+   b.times.push(b.frameAt)
+   displayBridge(b)
+  }
+  if(at>0)setTimeout(paint,at);else paint()
+ })
+}
 function bridgeCapture(b){
  const mic=localDevices.mic,cam=localDevices.cam
  b.warning=""
@@ -75,24 +139,19 @@ function bridgeCapture(b){
   }
  }
  }catch{b.warning='Microphone capture failed. Toggle the mic to retry.';b.mic=null;b.pcm=[]}
- let image=new Uint8Array()
  try{
  if(b.cam!==cam){
-  b.cam=cam
+  clearTimeout(b.captureTimer);b.frames=[];b.cam=cam
   if(b.video)b.video.srcObject=null
   if(cam){
-   b.canvas=document.createElement('canvas');b.canvas.width=256;b.canvas.height=160
+   b.canvas=document.createElement('canvas');b.canvas.width=0
    b.video=document.createElement('video');b.video.muted=true;b.video.playsInline=true;b.video.srcObject=new MediaStream([cam]);b.video.play().catch(()=>{})
+   collectFrames(b,cam)
   }
- }
- if(cam&&b.video.readyState>=2){
-  b.canvas.getContext('2d').drawImage(b.video,0,0,256,160)
-  const jpeg=bin(b.canvas.toDataURL('image/jpeg',.52).split(',')[1])
-  if(jpeg.length<22000)image=jpeg
-  else b.warning='Camera frame too large. Try lowering the camera resolution.'
  }
  }catch{b.warning='Camera capture failed. Toggle the camera to retry.';b.cam=null}
  const samples=mic?new Int16Array(b.pcm.splice(0)):new Int16Array()
+ const image=cam?packFrames(b,53900-samples.byteLength):new Uint8Array()
  const packet=new Uint8Array(2+samples.byteLength+image.length)
  new DataView(packet.buffer).setUint16(0,samples.length)
  packet.set(new Uint8Array(samples.buffer),2);packet.set(image,2+samples.byteLength)
@@ -115,7 +174,7 @@ function displayBridge(b){
   b.warning||(localTimer.state!=='running'?'Tap Enable sound to hear your partner.':
   !m.mic&&!m.cam?'Backup connected · Your partner’s mic and camera are off.':
   m.mic&&now-(b.heard||b.started)>5000?'No incoming audio. Ask your partner to toggle their mic.':
-  m.cam&&now-(b.frameAt||b.started)>5000?'No incoming video. Ask your partner to toggle their camera.':'Backup connected · Low frame rate'))
+  m.cam&&now-(b.frameAt||b.started)>5000?'No incoming video. Ask your partner to toggle their camera.':'Backup connected'+(m.cam&&b.times&&now-b.started>3000?' · '+Math.round(b.times.filter(t=>t>now-2000).length/2)+' fps':'')))
  audioHint()
 }
 async function acceptPacket(b,p){
@@ -128,6 +187,7 @@ async function acceptPacket(b,p){
  if(!m||n>14400||2+n*2>plain.byteLength)return
  b.received=Date.now()
  if(m.mic&&!m.micLocked&&n)b.heard=b.received
+ let delay=0
  if(m.mic&&!m.micLocked&&n&&localTimer.state==='running'){
   const samples=new Int16Array(plain,2,n),buf=localTimer.createBuffer(1,n,12000),channel=buf.getChannelData(0)
   for(let i=0;i<n;i++)channel[i]=samples[i]/32768
@@ -137,12 +197,13 @@ async function acceptPacket(b,p){
   if(!b.next||b.next<now)b.next=now+.25
   if(b.next-now<1.6){
    b.playing.add(source);source.onended=()=>{source.disconnect();b.playing.delete(source)}
+   delay=(b.next-now)*1000
    source.start(b.next);b.next+=buf.duration
   }
  }
  if(m.cam&&!m.camLocked&&plain.byteLength>2+n*2){
   const image=new Uint8Array(plain,2+n*2)
-  if(image[0]===255&&image[1]===216){b.frame='data:image/jpeg;base64,'+b64(image);b.frameAt=Date.now()}
+  showFrames(b,image,delay,n?Math.min(800,n/12):500)
  }
 }
 async function bridgeTick(b){
@@ -158,6 +219,9 @@ async function bridgeTick(b){
   if(bridge!==b)return
   const result=await requestRoom('packet',{call:b.call,dest:b.dest,tag:b.tag,seq,after:b.after,body,audio,video})
   if(bridge!==b)return
+  const elapsed=Date.now()-start
+  if(elapsed>560){b.slow=true;b.fast=0}
+  else if(elapsed<380&&b.slow&&++b.fast>=6)b.slow=false
   b.error=''
   for(const p of result.packets.slice(-3)){
    try{await acceptPacket(b,p)}
