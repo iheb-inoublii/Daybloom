@@ -80,6 +80,10 @@ async function community(req,env,owner,key){
  return fail('Action unavailable')
 }
 function servePlus(path){
+ if(path==='/german-v1.js'){
+ const body=new Response(Uint8Array.from(atob(ASSET[path]),c=>c.charCodeAt(0))).body.pipeThrough(new DecompressionStream('gzip'))
+ return new Response(body,{headers:{'Content-Type':'text/javascript;charset=utf-8','Cache-Control':'public,max-age=604800','Content-Security-Policy':"default-src 'none'"}})
+ }
  if(path==='/manifest.webmanifest')return new Response(JSON.stringify({name:'Daybloom',short_name:'Daybloom',start_url:'/',scope:'/',display:'standalone',background_color:'#f8f9fd',theme_color:'#7052e9',icons:[192,512].map(n=>({src:'/app-'+n+'.png',type:'image/png',sizes:n+'x'+n}))}),{headers:{'Content-Type':'application/manifest+json'}})
  if(!Object.hasOwn(ASSET,path))return
  const type=path.endsWith('.png')?'image/png':path.endsWith('.zip')?'application/zip':'text/javascript'

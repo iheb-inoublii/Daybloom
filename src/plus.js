@@ -139,28 +139,8 @@ function germanVoices(){
 const voiceRank=v=>Number(/^de[-_]DE$/i.test(v.lang))*2+Number(!!v.localService)
 const voiceKey=v=>v.voiceURI||v.name+' '+v.lang
 function voiceSettings(){
- voiceChoices=germanVoices()
- if(!voiceChoices.length)return dialog('German voice',blank('No German speech voice is available yet. Install German (Germany) speech in your device language or text-to-speech settings. Restart the browser, then try again.')+tool('VoiceSettings','refresh-cw','Check again'))
- dialog('German voice','<label>Pronunciation<select name="voice">'+voiceChoices.map((v,i)=>'<option value="'+i+'" '+(voiceKey(v)===localStorage.germanVoice?'selected':'')+'>'+esc(v.name+' · '+v.lang+(v.localService?' · On device':''))+'</option>').join('')+'</select></label>'+strip(tool('PreviewVoice','volume-2','Play sample'))+blank('This choice applies to the dictionary and listening exercises on this device.'),v=>{localStorage.germanVoice=voiceKey(voiceChoices[+v.voice])},'Use voice')
-}
-function speakWord(word,chosen){
- const api=window.speechSynthesis,ticket=++speechTicket
- if(!api)return voiceSettings()
- api.cancel()
- function play(){
- if(ticket!==speechTicket)return
- const voices=germanVoices()
- const v=voices.find(x=>voiceKey(x)===(chosen?voiceKey(chosen):localStorage.germanVoice))||voices[0]
- if(!v)return voiceSettings()
- const u=new SpeechSynthesisUtterance(word)
- u.voice=v;u.lang=v.lang.replace('_','-');u.rate=.83
- u.onerror=e=>{if(ticket===speechTicket&&!['interrupted','canceled'].includes(e.error))toast('Try another German voice in German → German voice.')}
- api.speak(u)
- }
- if(germanVoices().length)return play()
- const ready=()=>{if(!germanVoices().length)return;clearTimeout(timeout);api.removeEventListener('voiceschanged',ready);play()}
- const timeout=setTimeout(()=>{api.removeEventListener('voiceschanged',ready);play()},1500)
- api.addEventListener('voiceschanged',ready)
+ voiceChoices=[...germanVoices(),builtinGerman]
+ dialog('German voice','<label>Pronunciation<select name="voice">'+voiceChoices.map((v,i)=>'<option value="'+i+'" '+(voiceKey(v)===localStorage.germanVoice?'selected':'')+'>'+esc(v.name+' · '+v.lang+(v.localService?' · On device':''))+'</option>').join('')+'</select></label>'+strip(tool('PreviewVoice','volume-2','Play sample'))+blank('Daybloom German works without a voice pack. It sounds synthetic and reads words on this device. <a href="/german-v1.js" download>meSpeak source & license</a>'),v=>{localStorage.germanVoice=voiceKey(voiceChoices[+v.voice])},'Use voice')
 }
 window.speechSynthesis?.getVoices()
 function practice(listen){
