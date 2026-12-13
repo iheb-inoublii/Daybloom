@@ -1,9 +1,13 @@
 export default {
  async fetch(req,env){
   const u=new URL(req.url)
-  if(u.pathname==='/api/data'){
-    const owner=req.headers.get('oai-authenticated-user-id')
-    if(!owner)return new Response('Sign in required',{status:401})
+  const owner=req.headers.get('oai-authenticated-user-id')
+  const key=owner?await fingerprint(owner):''
+  if(u.pathname.startsWith('/api/')){
+    if(!owner||req.headers.get('X-Daybloom')!==key)return fail('Sign in again',401)
+    if(req.method==='POST'&&(req.headers.get('content-type')!=='application/json'||(req.headers.has('origin')&&req.headers.get('origin')!==u.origin)))return fail('Forbidden',403)
+    if(u.pathname==='/api/room')return rooms(req,env.DB,key)
+    if(u.pathname!=='/api/data')return fail('Not found',404)
     const db=env.DB
     if(req.method==='POST'){
       if(req.headers.get('content-type')!=='application/json'||(req.headers.has('origin')&&req.headers.get('origin')!==u.origin))return new Response('Forbidden',{status:403})
@@ -14,6 +18,6 @@ export default {
     const rows=await db.prepare('SELECT body FROM records WHERE owner=?').bind(owner).all()
     return Response.json(rows.results.map(r=>JSON.parse(r.body)),{headers:{'Cache-Control':'no-store'}})
   }
-  return new Response(HTML,{headers:{'content-type':'text/html;charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'}})
+  return new Response(HTML.replace('/*ACCOUNT*/',JSON.stringify(key)),{headers:{'content-type':'text/html;charset=utf-8','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'}})
  }
 }

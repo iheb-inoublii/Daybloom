@@ -1,0 +1,208 @@
+let room=null,roomClock=0,lastSync=0,roomBusy=false,roomError='',lastPaint='',stream=null,received=null,watching=false,connectedShare='',soundtrack=null,peers=new Map(),connectionNote='',roomPoll=false
+const themes=['Lavender lake','Evergreen','Golden hour','Midnight'],music=['Quiet','Soft piano','Slow synth','Rainfall']
+const roomLeft=()=>room.end?Math.max(0,Math.ceil((room.end-Date.now()-roomClock)/1000)):room.mins*60
+const scene=(idx)=>'<div class="scenery theme'+idx+'">'+landscape+'</div>'
+function studio(){
+ if(!room)return `<div class="roomIntro">${scene(0)}<div><div class="date">${icon('users')}Study together</div><h2>Find your focus together.</h2><p>Share a timer, a soundtrack and a quiet place to work.</p></div></div>
+ <div class="notelist">
+ <section class="card roomtile"><i class="tileicon purple">${icon('monitor',26)}</i><h2>Create a room</h2><p>Invite up to seven other people. As admin, you control the timer, music, scenery and screen sharing.</p>${btn('roomCreate',icon('plus',18)+'Create room','primary')}</section>
+ <section class="card roomtile"><i class="tileicon mint">${icon('users',26)}</i><h2>Join with a code</h2><p>Use a room code from someone who already has Daybloom access. Your own notes and progress stay private.</p>${btn('roomJoin','Join room','soft')}</section></div>
+ <p class="gap">Rooms last up to 24 hours. Every participant needs an invitation to Daybloom before joining a room.</p>`
+ let r=room,me=r.members.find(m=>m.tag===r.me),live=!!r.end&&roomLeft()>0
+ let finished=r.end&&!live&&r.mins===25
+ return `<section class="card studio">
+ <div class="row heading wrapline"><div><h2>${esc(r.title)}</h2><small>${r.admin?'You’re the admin':'Study room'} · ${r.locked?'Locked':'Open by code'} · Expires ${new Date(r.expires).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</small></div>
+ <div class="flex">${btn('roomCopy',esc(r.code)+icon('copy',16),'soft','Copy room code')}${btn('roomLeave',r.admin?'End room':'Leave','outline')}</div></div>
+ ${roomError?'<p class="danger">'+esc(roomError)+'</p>':''}
+ <div class="stage">${scene(r.theme)}<div class="stageContent"><span class="chip">${live?'In progress':r.end?'Round complete':r.mins===25?'Focus':'Break'}</span><div id="sharedTime"></div>
+ ${r.admin?`<div class="flex wrapline">${r.end?btn('roomReset',icon('rotate-ccw',16)+'Reset','outline'):''}${!live?[25,5,15].map(m=>btn('roomStart:'+m,m===25?'Focus · 25m':'Break · '+m+'m',m===25?'primary':'outline')).join(''):''}</div>`:'<small>The admin runs the timer</small>'}</div></div>
+ ${finished?(data['round'+r.end]?'<p>Round saved in Progress.</p>':btn('roomLog','I studied this round · Log 25 min','soft gap')):''}
+ <div class="row wrapline gap"><div class="flex">${icon('headphones')}<b>${music[r.music]}</b>${r.music?btn('roomListen',soundtrack?'Mute':'Listen','soft'):''}</div>
+ ${r.admin?btn('roomShare',icon('screen-share')+(stream?'Stop sharing':'Share screen'),stream?'outline':'primary'):r.share?btn('roomWatch',watching?'Stop watching':'Watch screen','primary'):''}</div>
+ ${r.share||stream?'<p>Only share with people you trust. Direct video connections can reveal your network address to the other participant.</p>':''}
+ ${stream||watching?'<div class="screen"><video id="screen" autoplay muted playsinline controls></video><p id="connectionNote">'+esc(connectionNote)+'</p></div>':''}
+ </section>
+ <div class="notelist"><section class="card">${title('People · '+r.members.length+'/8',r.admin?btn('roomLock',icon(r.locked?'lock':'lock-keyhole-open',16)+(r.locked?'Unlock':'Lock'),'soft'):'')}
+ ${r.members.map(m=>'<div class="line"><i class="initial">'+esc(m.alias.slice(0,1).toUpperCase())+'</i><b>'+esc(m.alias)+(m===me?' (you)':'')+'</b><small>'+(m.host?'Admin · ':'')+(m.active?'Here':'Away')+'</small>'+(r.admin&&!m.host?ib('roomRemove:'+m.tag,'x','Remove member'):'')+'</div>').join('')}
+ <p>${r.admin?'Lock to prevent new members. Screen sharing locks the room automatically.':'Only your room nickname and participation are shared.'}</p></section>
+ <section class="card">${title('Room atmosphere')}<p>Background · ${themes[r.theme]}</p>
+ <div class="themes">${themes.map((name,i)=>r.admin?btn('roomTheme:'+i,scene(i),r.theme===i?'current':'',name):i===r.theme?scene(i):'').join('')}</div>
+ ${r.admin?'<p>Soundtrack</p><div class="flex wrapline">'+music.map((name,i)=>btn('roomMusic:'+i,name,r.music===i?'soft':'outline')).join('')+'</div><p>Each person chooses whether to listen.</p>':'<p>The admin chooses the scene and soundtrack. Tap Listen to enable sound on your device.</p>'}
+ </section></div>`
+}
+async function requestRoom(op,details={},code=room?.code){
+ let res=await fetch('/api/room',{method:'POST',headers:{'X-Daybloom':account,'Content-Type':'application/json'},body:JSON.stringify({code,op,...details}),signal:AbortSignal.timeout(12000),keepalive:op==='unwatch'||op==='share'})
+ if(res.status===401){lockAccount();throw Error('Sign in again')}
+ let result=await res.json()
+ if(!res.ok){
+ if(op==='poll'&&[403,404].includes(res.status)&&code===room?.code){clearRoom();toast(result.error)}
+ throw Error(result.error||'Try again')
+ }
+ return result
+}
+function showRoom(r,force=false){
+ if(signedOut)return
+ let old=room;room=r;roomClock=r.now-Date.now();lastSync=Date.now();roomError=''
+ sessionStorage.setItem(roomKey,r.code)
+ if(soundtrack&&soundtrack.id!==r.music)listen(r.music)
+ if(!r.admin&&watching&&r.share!==connectedShare)endStream()
+ if(r.admin&&stream&&r.share!==connectedShare)endStream()
+ if(page==='Study rooms'){
+ let digest=JSON.stringify({...r,now:0,done:roomLeft()===0})
+ if(force||lastPaint!==digest){lastPaint=digest;render()}
+ handleConnections()
+ }
+}
+function clearRoom(){
+ room=null;sessionStorage.removeItem(roomKey);endStream();listen(0);lastPaint='';roomError='';render()
+}
+async function resumeRoom(){
+ let code=sessionStorage.getItem(roomKey)
+ if(!code)return
+ try{
+ let r=await requestRoom('poll',{},code)
+ if(r.admin&&r.share)r=await requestRoom('share',{value:false},code)
+ else if(!r.admin&&r.members.find(m=>m.tag===r.me)?.watch)r=await requestRoom('unwatch',{},code)
+ showRoom(r);goto('Study rooms')
+ }catch{sessionStorage.removeItem(roomKey)}
+}
+async function pollRoom(){
+ if(!room||roomBusy||roomPoll||page!=='Study rooms')return
+ roomPoll=true
+ let prev=room
+ try{let r=await requestRoom('poll');if(prev===room&&!roomBusy)showRoom(r,!!roomError)}
+ catch(e){if(room&&room===prev){roomError='Reconnecting…';if(Date.now()-lastSync>18000)quietRoom();render()}}
+ finally{roomPoll=false}
+}
+setInterval(()=>{if(room&&Date.now()-lastSync>(room.share?1900:4800))pollRoom()},1000)
+async function command(op,details={}){
+ if(roomBusy)return
+ roomBusy=true
+ try{
+ let r=await requestRoom(op,details)
+ if(r.closed){clearRoom();toast('Room closed');return}
+ if(op==='share'&&details.value)connectedShare=r.share
+ showRoom(r,true)
+ }finally{roomBusy=false}
+}
+function roomForm(create){
+ dialog(create?'Create a study room':'Join a study room',(create?field('Room name','title','','text','required maxlength=60 autofocus placeholder="Sunday study club"'):field('Room code','code','','text','required maxlength=14 autofocus autocapitalize="characters"'))+field('Your nickname in this room','alias',data.prefs.name,'text','required maxlength=24')+'<p>Others will see this nickname. Share room codes only with people you trust.</p>',v=>{
+ if(roomBusy)return false
+ roomBusy=true
+ ;(async()=>{try{
+ let r
+ if(create){let created=await requestRoom('create',v);sessionStorage.setItem(roomKey,created.code);r=await requestRoom('poll',{},created.code)}
+ else r=await requestRoom('join',{alias:v.alias},v.code.toUpperCase().replace(/[- ]/g,''))
+ modal.close();showRoom(r,true)
+ }catch(e){toast(e.message)}finally{roomBusy=false}})()
+ return false
+ },create?'Create room':'Join room')
+}
+async function studioAction(a,id){
+ if(roomBusy)return
+ if(a==='roomCreate')return roomForm(true)
+ if(a==='roomJoin')return roomForm(false)
+ if(!room)return
+ if(a==='roomCopy'){try{await navigator.clipboard.writeText(room.code);toast('Code copied · Share with invited people')}catch{dialog('Room code',field('Copy this code','code',room.code,'text','readonly'))}}
+ if(a==='roomLeave')dialog(room.admin?'End this room for everyone?':'Leave room?','<p>'+(room.admin?'The code will stop working and the room will close.':'You’ll need the code to rejoin.')+'</p>',()=>command('leave').catch(e=>toast(e.message)),room.admin?'End room':'Leave')
+ if(a==='roomLock'){if(room.share&&room.locked)return toast('Stop sharing before unlocking');await command('lock',{value:!room.locked})}
+ if(a==='roomRemove')dialog('Remove member?','<p>Lock the room to prevent rejoining with this code.</p>',()=>command('remove',{tag:id}).catch(e=>toast(e.message)),'Remove')
+ if(a==='roomStart'||a==='roomReset'||a==='roomTheme'||a==='roomMusic'){
+ if(a==='roomMusic')listen(+id)
+ await command(a.slice(4).toLowerCase(),{value:+id})
+ }
+ if(a==='roomListen')listen(soundtrack?0:room.music)
+ if(a==='roomShare'){
+ if(stream){endStream();render();return command('share',{value:false})}
+ if(!navigator.mediaDevices?.getDisplayMedia||!window.RTCPeerConnection)return toast('Use a supported desktop browser to share your screen.')
+ dialog('Share a tab or window','<p>All current members can watch. Close private tabs and notifications first. Direct connections may reveal your network address. No microphone or camera is used. Sharing locks the room.</p>',()=>startStream().catch(e=>toast(e.message)),'Choose screen')
+ }
+ if(a==='roomWatch'){
+ if(watching){endStream();render();return command('unwatch')}
+ if(!window.RTCPeerConnection)return toast('Screen viewing unavailable on this browser')
+ connectedShare=room.share;watching=true;connectionNote='Connecting to the admin…'
+ try{await command('watch',{share:room.share})}catch(e){endStream();throw e}
+ }
+ if(a==='roomLog'&&room.end&&room.mins===25&&roomLeft()===0&&!data['round'+room.end]){
+ change({kind:'focus',id:'round'+room.end,at:room.end,date:day(new Date(room.end)),name:room.title,cat:'Study',study:true});toast('Recorded 25 minutes · +20 XP')
+ }
+}
+function paintRoom(){
+ if(!room||page!=='Study rooms')return
+ let clockEl=$('#sharedTime')
+ if(clockEl){
+ const current=clock(roomLeft())
+ if(clockEl.textContent!==current)clockEl.textContent=current
+ }
+ let v=$('#screen'),source=stream||received
+ if(v&&source&&v.srcObject!==source){v.srcObject=source;v.muted=true;v.play().catch(()=>{})}
+ if($('#connectionNote'))$('#connectionNote').textContent=connectionNote
+}
+function listen(id){
+ if(soundtrack){clearInterval(soundtrack.beat);soundtrack.ctx.close().catch(()=>{});soundtrack=null}
+ if(id){
+ let ctx=new AudioContext(),master=ctx.createGain(),beat
+ ctx.resume();master.gain.value=.18;master.connect(ctx.destination)
+ if(id===3){
+ let buf=ctx.createBuffer(1,ctx.sampleRate*5,ctx.sampleRate),samples=buf.getChannelData(0),last=0
+ for(let i=0;i<samples.length;i++){last=.9*last+.1*(Math.random()*2-1);samples[i]=last}
+ let src=ctx.createBufferSource();src.buffer=buf;src.loop=true;src.connect(master);src.start()
+ }else{
+ let j=0,notes=[48,55,64,67,62,55,64,55,45,52,60,64,67,60,64,52,41,48,57,60,64,57,60,48,43,50,59,62,69,62,59,50]
+ const play=()=>{let t=ctx.currentTime,freq=440*Math.pow(2,(notes[j++%notes.length]-69)/12)
+ for(let [ratio,amp] of (id===1?[[1,.46],[2,.075],[3,.018]]:[[1,.27],[1.004,.18],[.5,.1]])){
+ let osc=ctx.createOscillator(),gain=ctx.createGain();osc.frequency.value=freq*ratio;osc.connect(gain);gain.connect(master)
+ gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(amp,t+(id===1?.018:.65));gain.gain.exponentialRampToValueAtTime(.0001,t+4);osc.start(t);osc.stop(t+4.1)
+ }}
+ play();beat=setInterval(play,id===1?480:900)
+ }
+ soundtrack={ctx,beat,id}
+ }
+ if(page==='Study rooms'&&room)render()
+}
+function endStream(){
+ for(let pc of peers.values())pc.close()
+ peers.clear()
+ let old=stream;stream=received=null;watching=false;connectedShare='';connectionNote=''
+ old?.getTracks().forEach(t=>t.stop())
+}
+function quietRoom(){
+ if(stream||watching)requestRoom(stream?'share':'unwatch',{value:false}).catch(()=>{})
+ endStream()
+ if(soundtrack)listen(0)
+}
+async function startStream(){
+ let code=room?.code,capture
+ try{capture=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:12,width:{ideal:1280}},audio:false})}
+ catch{toast('Screen sharing cancelled or unavailable. Try a desktop browser.');return}
+ if(room?.code!==code||page!=='Study rooms'||roomBusy){capture.getTracks().forEach(t=>t.stop());return}
+ stream=capture;connectionNote='Sharing with room members · No audio'
+ capture.getVideoTracks()[0].onended=()=>{if(stream===capture){endStream();render();command('share',{value:false}).catch(()=>{})}}
+ try{await command('share',{value:true})}catch(e){endStream();throw e}
+}
+function handleConnections(){
+ if(!room.share||(!stream&&!watching))return
+ let targets=room.members.filter(m=>m.watch&&m.active&&(room.admin?!m.host:m.tag===room.me))
+ for(let [k,pc] of peers)if(!targets.some(t=>t.watch===k)){pc.close();peers.delete(k)}
+ for(let m of targets){
+ let pc=peers.get(m.watch)
+ if(!pc&&(room.admin||m.offer))connectPeer(m).catch(()=>{connectionNote='Connection failed. Stop and reconnect or try another network.'})
+ else if(pc&&room.admin&&m.answer&&!pc.remoteDescription&&!pc.answering){
+ pc.answering=true;pc.setRemoteDescription({type:'answer',sdp:m.answer}).catch(()=>{connectionNote='Viewer could not connect. Ask them to reconnect.'})
+ }
+ }
+}
+async function connectPeer(m){
+ let pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.cloudflare.com:3478'}]}),host=room.admin,code=room.code
+ peers.set(m.watch,pc)
+ pc.onconnectionstatechange=()=>{if(pc.connectionState==='failed')connectionNote='Direct connection unavailable. Try another network.'}
+ if(host)stream.getTracks().forEach(t=>pc.addTrack(t,stream))
+ else{
+ pc.ontrack=e=>{if(peers.get(m.watch)===pc){received=e.streams[0]||new MediaStream([e.track]);connectionNote='Watching the admin’s screen';paintRoom()}}
+ await pc.setRemoteDescription({type:'offer',sdp:m.offer})
+ }
+ await pc.setLocalDescription(host?await pc.createOffer():await pc.createAnswer())
+ await new Promise(resolve=>{if(pc.iceGatheringState==='complete')resolve();else{pc.onicegatheringstatechange=()=>{if(pc.iceGatheringState==='complete')resolve()};setTimeout(resolve,4500)}})
+ if(peers.get(m.watch)!==pc||room?.code!==code)return
+ await requestRoom(host?'offer':'answer',{tag:m.tag,watch:m.watch,sdp:pc.localDescription.sdp})
+}

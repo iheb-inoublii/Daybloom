@@ -1,0 +1,1 @@
+CREATE TABLE study_rooms (code TEXT PRIMARY KEY, expires INTEGER NOT NULL, revision INTEGER NOT NULL, body TEXT NOT NULL);

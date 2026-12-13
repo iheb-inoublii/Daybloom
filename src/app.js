@@ -11,7 +11,7 @@ const clock=n=>pad(Math.floor(n/60))+':'+pad(n%60),minutes=s=>+s.slice(0,2)*60 +
 const duration=m=>m>=60?Math.floor(m/60)+'h'+(m%60?' '+m%60+'m':''):m+' min'
 const dateLabel=d=>d===day()?'Today':d===shift(day(),1)?'Tomorrow':fmt(d,{month:'short',day:'numeric',year:'numeric'})
 const cats={German:['languages','purple'],Career:['briefcase-business','blue'],Study:['graduation-cap','gold'],Health:['heart-pulse','mint'],Fitness:['dumbbell','pink'],Personal:['leaf','teal'],Work:['laptop','blue']}
-const nav={'My day':'sun','Planner':'calendar-days','Focus':'timer','Notes & quiz':'notebook-pen',Fitness:'dumbbell',Progress:'chart-no-axes-column',Reminders:'bell'}
+const nav={'My day':'sun','Planner':'calendar-days','Focus':'timer','Notes & quiz':'notebook-pen',Habits:'sprout','Phone break':'smartphone-off','Study rooms':'users',Fitness:'dumbbell',Progress:'chart-no-axes-column',Reminders:'bell'}
 const uid=()=>crypto.randomUUID(), file=location.protocol==='file:',modal=$('#modal')
 let data={},pending={},page='My day',date=day(),today=date,filter='All',tab='Workouts',range=7,busy=false,ready=false,online=true,quiz,exercise='',localTimer,toastId,draftSubmit,alerted=new Set(),alerts=[],menu=false
 const find=id=>data[id]||{}, all=k=>Object.values(data).filter(x=>x.kind===k),tasks=d=>all('task').filter(t=>t.date===d).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99')||Number(b.high)-Number(a.high))
@@ -32,59 +32,59 @@ function samples(){
 }
 function change(...items){
  for(let x of items){if(x.del)delete data[x.id];else data[x.id]=x;pending[x.id]=x}
- try{if(file)localStorage.daybloom=JSON.stringify(data);else localStorage.bloomQueue=JSON.stringify(pending)}catch{toast('Storage unavailable. Keep this tab open.')}
+ try{if(file)localStorage.daybloom=JSON.stringify(data);else localStorage[queueKey]=JSON.stringify(pending)}catch{toast('Storage unavailable. Keep this tab open.')}
  if(file)pending={}
  render();sync()
 }
 async function sync(){
- if(file||busy)return
+ if(file||busy||!account||signedOut)return
  busy=true
  let sent=Object.values(pending).slice(0,100)
  try{
- const res=await fetch('/api/data',sent.length?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(sent),signal:AbortSignal.timeout(12000)}:{cache:'no-store',signal:AbortSignal.timeout(12000)})
+ const res=await fetch('/api/data',sent.length?{method:'POST',headers:{'Content-Type':'application/json','X-Daybloom':account},body:JSON.stringify(sent),signal:AbortSignal.timeout(12000)}:{headers:{'X-Daybloom':account},cache:'no-store',signal:AbortSignal.timeout(12000)})
+ if(res.status===401){lockAccount();return}
  if(!res.ok)throw Error()
  let rows=await res.json(),prev=JSON.stringify(data)
  sent.forEach(x=>{if(pending[x.id]===x)delete pending[x.id]})
  data=Object.fromEntries(rows.map(x=>[x.id,x]))
  for(let x of Object.values(pending)){if(x.del)delete data[x.id];else data[x.id]=x}
- localStorage.bloomQueue=JSON.stringify(pending)
+ localStorage[queueKey]=JSON.stringify(pending)
  let refresh=!ready||!online||prev!==JSON.stringify(data)
  online=ready=true
- if(!data.prefs)change(...samples())
- else if(refresh)render()
+ if(!data.prefs){if(!modal.open)signup()}else if(refresh){render();if(!firstLoad){firstLoad=true;resumeRoom()}}
  }catch{
  online=false
  if(!ready)$('#app').innerHTML=empty('cloud-off','Could not load Daybloom. Check your connection or sign in again.',btn('retry','Retry','primary'))
  else render()
- }finally{busy=false;if(online&&Object.keys(pending).length)sync()}
+ }finally{busy=false;if(online&&!signedOut&&Object.keys(pending).length)sync()}
 }
-const xp=x=>x.kind==='task'&&x.done?10:x.kind==='focus'?20:x.kind==='set'||x.kind==='review'&&x.correct?5:x.kind==='weight'?5:0
+const xp=x=>['habitDay','detox'].includes(x.kind)?5:x.kind==='task'&&x.done?10:x.kind==='focus'?20:x.kind==='set'||x.kind==='review'&&x.correct?5:x.kind==='weight'?5:0
 function score(){
  const total=sum(Object.values(data),xp),active=new Set(Object.values(data).filter(x=>xp(x)).map(x=>x.finished||x.date))
  let streak=0,d=active.has(day())?day():shift(day(),-1)
  while(active.has(d)){streak++;d=shift(d,-1)}
  return {total,level:Math.floor(total/100)+1,streak}
 }
-function goto(p){page=p;date=day();filter='All';menu=false;window.scrollTo(0,0);render()}
+function goto(p){if(page==='Study rooms'&&p!==page)quietRoom();page=p;date=day();filter='All';menu=false;window.scrollTo(0,0);render()}
 function render(){
- if(!ready)return
+ if(!ready||!data.prefs)return
  let {total,level,streak}=score(),home=page==='My day'
- let action=({'My day':['task','Add task'],Planner:['task','Add task'],Fitness:tab==='Workouts'?['set','Log exercise']:['weight','Log weight'],Reminders:['reminder','Add reminder'],'Notes & quiz':['note','New note']})[page]
- let pages={'My day':dashboard,Planner:planner,Focus:focusPage,'Notes & quiz':notes,Fitness:fitness,Progress:stats,Reminders:reminderPage}
+ let action=({Habits:['habit','Add habit'],Progress:['reflect','Check in'],'My day':['task','Add task'],Planner:['task','Add task'],Fitness:tab==='Workouts'?['set','Log exercise']:['weight','Log weight'],Reminders:['reminder','Add reminder'],'Notes & quiz':['note','New note']})[page]
+ let pages={Habits:habits,'Phone break':phonePage,'Study rooms':studio,'My day':dashboard,Planner:planner,Focus:focusPage,'Notes & quiz':notes,Fitness:fitness,Progress:stats,Reminders:reminderPage}
  $('#app').innerHTML=`
  ${menu?'<div class="shade" data-action="menu"></div>':''}
  <aside class="${menu?'visible':''}"><div class="brand">${logo}Daybloom</div>
  <nav>${Object.entries(nav).map(([k,i])=>btn('go:'+k,icon(i,21)+k+(k==='Focus'?'<small class="live"></small>':''),page===k?'active':'')).join('')}</nav>
  <div class="bottom">
  ${btn('rewards',`<div class="row"><i class="medal">${icon('trophy',22)}</i><div><b>Level ${level}</b><small>${total%100} / 100 XP</small></div>${icon('chevron-right',17)}</div>${progress(total%100)}`,'reward')}
- ${btn('settings',icon('settings')+'Settings','settings')}</div></aside>
+ ${btn('settings',icon('circle-user-round')+esc(data.prefs.name||'Account'),'settings')}</div></aside>
  <main><div class="wrap"><header class="row"><div class="flex">${ib('menu','menu','Menu','mobile')}<h1>${page}</h1></div>
  <div class="flex controls">${btn('rewards',`<span class="fire">${icon('flame',21)}</span>${streak} <span class="wide">day${streak===1?'':'s'}</span>`,'streak','Daily streak')}${btn('go:Reminders',icon('bell',21)+(reminders().length?'<i></i>':''),'ib notification','Reminders')}${action?btn(action[0],icon('plus',19)+'<span>'+action[1]+'</span>','primary',action[1]):''}</div></header>
  ${!online?'<div class="banner">Offline · Changes queued on this device. '+btn('retry','Retry')+'</div>':''}
  ${alerts.length?'<div class="banner">'+icon('bell')+esc(alerts[0]) +ib('dismiss','x','Dismiss')+'</div>':''}
  ${pages[page]()}
  </div></main>`
- paintTimer()
+ paintTimer();paintExtras()
 }
 function dashboard(){
  let list=tasks(day()),done=list.filter(t=>t.done).length,pct=list.length?Math.round(done/list.length*100):0
@@ -93,10 +93,11 @@ function dashboard(){
  <div class="date">${icon('calendar-days',17)}${fmt(day(),{weekday:'long',month:'long',day:'numeric',year:'numeric'})}</div>
  <h2>Good ${g}${data.prefs.name?', '+esc(data.prefs.name):''}!</h2>
  <div class="goal"><div class="row"><span>${done} of ${list.length} tasks completed</span><strong>${pct}%</strong></div>${progress(pct)}</div></div></section>
- <div class="grid"><section class="card taskcard">${title("Today's tasks",btn('plan',icon('wand-sparkles',17)+'Plan my day','soft'))}
+ <div class="grid"><div class="stack"><section class="card taskcard">${title("Today's tasks",btn('plan',icon('wand-sparkles',17)+'Plan my day','soft'))}
  <div class="filters">${['All','To do','Done'].map((f,i)=>btn('filter:'+f,f+' <small>'+[list.length,list.length-done,done][i]+'</small>',filter===f?'chosen':'')).join('')}</div>
  ${taskRows(list.filter(t=>filter==='All'||Boolean(t.done)===(filter==='Done')))}
  ${btn('task',icon('plus',18)+'Add task','link add')}</section>
+ ${habitPreview()}</div>
  <div class="stack">${focusCard()}${reminderCard()}${studyPrompt()}</div></div>`
 }
 function taskRows(list){
@@ -166,7 +167,7 @@ function focusCard(){
  <div class="digits"></div>
  <div class="rounds">${[0,1,2,3].map(i=>'<i class="'+(i<t.round?'filled':'')+'"></i>').join('')}</div>
  ${page==='Focus'||t.task?btn('pick',icon('list-checks',17)+esc(find(t.task).name||'Choose a task')+icon('chevron-down',15),'pick'):''}
- <div class="timerbuttons">${btn('toggle',icon(t.end?'pause':'play',17)+(t.end?'Pause':going?'Resume':t.mode==='Focus'?'Start focus':'Start break'),'primary')}${ib('reset','rotate-ccw','Reset timer','outline')}${t.mode==='Focus'?'':ib('mode:Focus','skip-forward','Skip break','outline')}</div></section>`
+ ${page==="Focus"?check("studyFocus","Count as study time",t.study??(!t.task||["German","Study"].includes(find(t.task).cat))):""}<div class="timerbuttons">${btn('toggle',icon(t.end?'pause':'play',17)+(t.end?'Pause':going?'Resume':t.mode==='Focus'?'Start focus':'Start break'),'primary')}${ib('reset','rotate-ccw','Reset timer','outline')}${t.mode==='Focus'?'':ib('mode:Focus','skip-forward','Skip break','outline')}</div></section>`
 }
 function focusPage(){
  let list=all('focus').filter(x=>x.date===day()).sort((a,b)=>b.at-a.at)
@@ -182,7 +183,7 @@ function paintTimer(){
 function switchTimer(mode,task,start=false){
  let t=timer()
  function apply(){
- change({...t,mode,round:t.round===4&&mode==='Focus'?0:t.round,left:modes[mode]*60,task,end:start?Date.now()+modes[mode]*60000:0})
+ change({...t,mode,study:task===t.task?t.study:undefined,round:t.round===4&&mode==='Focus'?0:t.round,left:modes[mode]*60,task,end:start?Date.now()+modes[mode]*60000:0})
  if(start){goto('Focus');toast('Focus session started')}
  }
  if((t.end||t.left<modes[t.mode]*60)&&remaining(t)>0)dialog('Reset current timer?','<p>This ends the current session without logging it.</p>',apply,'Continue')
@@ -202,15 +203,15 @@ function notify(text){
  alerts.push(text);render()
 }
 function tick(){
- if(!ready)return
+ if(!ready||!data.prefs)return
  if(today!==day()){if(date===today)date=day();today=day();render()}
  let t=timer()
  if(t.end&&remaining(t)===0){
  let focus=t.mode==='Focus',round=focus?t.round+1:t.round===4?0:t.round,mode=focus?(round===4?'Long break':'Short break'):'Focus'
- change({...t,round,mode,left:modes[mode]*60,end:0},...focus?[{id:'session'+t.end,kind:'focus',date:day(new Date(t.end-1)),at:t.end,cat:find(t.task).cat||'Personal',name:find(t.task).name||'Focus session'}]:[])
+ change({...t,round,mode,left:modes[mode]*60,end:0},...focus?[{id:'session'+t.end,kind:'focus',date:day(new Date(t.end-1)),at:t.end,study:t.study??(!t.task||['German','Study'].includes(find(t.task).cat)),cat:find(t.task).cat||'Personal',name:find(t.task).name||'Focus session'}]:[])
  notify(focus?'Session complete! +20 XP · Time for a '+modes[mode]+' minute break.':'Break complete. Ready to focus?')
  }
- paintTimer()
+ paintTimer();paintExtras()
  for(let r of reminders()){
  let key=r.id+r.when
  if(!r.example&&Date.parse(r.when)<=Date.now()&&!alerted.has(key)){alerted.add(key);notify('Reminder · '+r.name)}
@@ -336,12 +337,13 @@ function fitness(){
  <section class="card gap">${title(lift?'Workout history':'Weigh-ins')}${list.map(x=>'<div class="line"><small>'+dateLabel(x.date)+'</small><b>'+(lift?esc(x.name):'')+'</b><span>'+x.kg+' kg'+(lift?' · '+x.sets+' × '+x.reps+' reps':'')+'</span>'+ib(x.kind+':'+x.id,'pencil','Edit entry')+'</div>').join('')||btn(lift?'set':'weight',icon('plus')+'Log '+(lift?'exercise':'weight'),'link')}</section>`
 }
 function bars(values,days,unit){
- let max=Math.max(1,...values)
- return '<div class="bars">'+values.map((v,i)=>'<div title="'+fmt(days[i])+' · '+v+' '+unit+'"><small>'+v+'</small><i style="height:'+Math.max(2,v*128/max)+'px"></i><small>'+fmt(days[i],{weekday:'short'})+'</small></div>').join('')+'</div>'
+ let max=Math.max(1,...values.map(v=>v??0))
+ return '<div class="bars">'+values.map((v,i)=>'<div title="'+fmt(days[i])+' · '+(v??'–')+' '+unit+'"><small>'+(v??'–')+'</small><i style="height:'+(v==null?0:Math.max(2,v*128/max))+'px"></i><small>'+fmt(days[i],{weekday:'short'})+'</small></div>').join('')+'</div>'
 }
 function stats(){
  let days=Array.from({length:range},(_,i)=>shift(day(),i+1-range)),list=Object.values(data).filter(x=>days.includes(x.finished||x.date)),sessions=list.filter(x=>x.kind==='focus'),done=list.filter(x=>x.kind==='task'&&x.done),reviews=list.filter(x=>x.kind==='review')
  return tabs('range',['7 days','14 days'],range+' days')+`<div class="notelist">
+ ${wellnessCharts(days)}
  <section class="card">${title('Focus minutes',duration(sessions.length*25))}${bars(days.map(d=>sessions.filter(x=>x.date===d).length*25),days,'min')}</section>
  <section class="card">${title('Tasks completed',done.length)}${bars(days.map(d=>done.filter(x=>x.finished===d).length),days,'tasks')}</section>
  <section class="card">${title('Focus by category')}${Object.keys(cats).map(c=>{let count=sessions.filter(x=>x.cat===c).length;return count?'<div class="row line">'+chip(c)+duration(count*25)+'</div>'+progress(100*count/sessions.length):''}).join('')||empty('timer','Finish a focus session to see your breakdown.')}</section>
@@ -349,18 +351,20 @@ function stats(){
 }
 function rewards(){
  let {level,streak,total}=score()
- dialog('Your rewards','<div class="question">'+icon('trophy',40)+'<h2>Level '+level+' · '+total+' XP</h2>'+progress(total%100)+'<p>'+streak+' day streak · '+(100-total%100)+' XP to level up</p></div><p>Earn 10 XP per completed task, 20 per focus session and 5 for each recalled card, exercise entry or daily weigh-in.</p>'+[[10,'sprout','First steps'],[100,'award','Building momentum'],[250,'flame','On fire'],[500,'mountain','Peak performer'],[1000,'gem','Daybloom champion']].map(([n,i,t])=>'<div class="line">'+icon(total>=n?i:'lock')+t+'<small>'+(total>=n?'Unlocked':n+' XP')+'</small></div>').join(''))
+ dialog('Your rewards','<div class="question">'+icon('trophy',40)+'<h2>Level '+level+' · '+total+' XP</h2>'+progress(total%100)+'<p>'+streak+' day streak · '+(100-total%100)+' XP to level up</p></div><p>Earn 10 XP per completed task, 20 per focus session and 5 for each recalled card, exercise entry daily weigh-in, completed habit or phone break.</p>'+[[10,'sprout','First steps'],[100,'award','Building momentum'],[250,'flame','On fire'],[500,'mountain','Peak performer'],[1000,'gem','Daybloom champion']].map(([n,i,t])=>'<div class="line">'+icon(total>=n?i:'lock')+t+'<small>'+(total>=n?'Unlocked':n+' XP')+'</small></div>').join(''))
 }
 function settings(){
- dialog('Settings',field('First name (optional)','name',data.prefs.name,'text','maxlength=24')+'<p>'+(file?'Local copy · Data stays in this browser.':online?'Private workspace · Syncs across your signed-in devices.':'Offline · Changes queued.')+'</p>'+btn('notifications',icon('bell')+'Browser alerts','soft')+'<p>Timers and alerts work best with Daybloom open. Calendar downloads are available in Reminders.</p>'+ (Object.values(data).some(x=>x.example)?btn('clear','Remove starter examples','outline'):'')+'<p>Download a personal copy of all your records.</p>'+btn('export',icon('download',16)+'Export data','outline'),v=>change({...data.prefs,name:v.name}),'Save settings')
+ dialog('Account & settings',profileCard()+field('First name (optional)','name',data.prefs.name,'text','maxlength=24')+'<p>'+(file?'Local copy · Data stays in this browser.':online?'Private workspace · Syncs across your signed-in devices.':'Offline · Changes queued.')+'</p>'+btn('notifications',icon('bell')+'Browser alerts','soft')+'<p>Timers and alerts work best with Daybloom open. Calendar downloads are available in Reminders.</p>'+ (Object.values(data).some(x=>x.example)?btn('clear','Remove starter examples','outline'):'')+'<p>Download a personal copy of all your records.</p>'+btn('export',icon('download',16)+'Export data','outline'),v=>change({...data.prefs,name:v.name}),'Save settings')
 }
 document.addEventListener('change',e=>{
+ if(e.target.name==='studyFocus')change({...timer(),study:e.target.checked})
  if(e.target.id==='daypick'&&e.target.value){date=e.target.value;render()}
  if(e.target.name==='exercise'){exercise=e.target.value;render()}
 })
 document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-action]');if(!b)return
  const [a,id]=b.dataset.action.split(':'),x=find(id),t=timer()
+ if(await extraAction(a,id,x,b))return
  if(a==='menu'){menu=!menu;render()}
  if(a==='retry')sync()
  if(a==='go')goto(id)
@@ -374,7 +378,7 @@ document.addEventListener('click',async e=>{
  change(row,...taskAlert(row));toast(x.done?'Task reopened':'Task complete! +10 XP')
  }
  if(a==='close')modal.close()
- if(a==='delete')dialog('Delete entry?','<p>'+esc(x.name||x.date)+' will be removed.</p>',()=>{change(remove(id),...taskAlert({...x,notify:false}));toast('Deleted')},'Delete')
+ if(a==='delete')dialog('Delete entry?','<p>'+esc(x.name||x.date)+(x.kind==='habit'?' and its streak history':'')+' will be removed.</p>',()=>{change(remove(id),...all('habitDay').filter(m=>m.habit===id).map(m=>remove(m.id)),...taskAlert({...x,notify:false}));toast('Deleted')},'Delete')
  if(a==='settings')settings()
  if(a==='rewards')rewards()
  if(a==='clear')dialog('Remove examples?','<p>This clears untouched example tasks, the sample note and example reminder. Your own entries stay.</p>',()=>change(...Object.values(data).filter(x=>x.example).map(x=>remove(x.id))),'Remove examples')
@@ -383,7 +387,7 @@ document.addEventListener('click',async e=>{
  if(a==='mode'&&id!==t.mode||a==='reset')switchTimer(id||t.mode,t.task)
  if(a==='toggle'){sound();if(t.end&&!remaining(t))return tick();change({...t,left:remaining(t),end:t.end?0:Date.now()+1000*t.left})}
  if(a==='pick')dialog('Focus on',btn('choose','No task','outline')+tasks(day()).filter(t=>!t.done).map(t=>btn('choose:'+t.id,esc(t.name),'line')).join(''))
- if(a==='choose'){change({...t,task:id||''});modal.close()}
+ if(a==='choose'){change({...t,task:id||'',study:undefined});modal.close()}
  if(a==='dismiss'){alerts.shift();render()}
  if(a==='reminder')reminderForm(id)
  if(a==='rdone')change({...x,done:!x.done,example:false})
@@ -407,11 +411,12 @@ document.addEventListener('click',async e=>{
 })
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menu){menu=false;render()}})
 modal.addEventListener('click',e=>{if(e.target===modal)modal.close()})
+// EXTRAS
 if(file){
  ready=true;data=JSON.parse(localStorage.daybloom||'{}')
  if(!data.prefs)change(...samples());else render()
-}else{
- pending=JSON.parse(localStorage.bloomQueue||'{}')
+}else if(!account||location.pathname==='/welcome'){lockAccount()}else{
+ pending=JSON.parse(localStorage[queueKey]||'{}')
  $('#app').innerHTML='<div class="loading">'+logo+'Daybloom</div>'
  sync();setInterval(()=>{if(!document.hidden)sync()},15000)
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()})
