@@ -175,7 +175,10 @@ function profileCard(){
 document.addEventListener('click',async e=>{
  if(e.target.id!=='signout')return
  if(Object.keys(pending).length){e.preventDefault();toast('Wait for your changes to sync first.');sync();return}
+ e.preventDefault()
+ await disconnectPush().catch(()=>{})
  quietRoom();sessionStorage.removeItem(roomKey)
+ if(!profile){location.assign(outLink);return}
  if(profile){
   e.preventDefault()
   if(profile.token)await communityAPI('revoke',{id:await hexHash(profile.token)}).catch(()=>{})

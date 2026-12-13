@@ -1,0 +1,5 @@
+CREATE TABLE IF NOT EXISTS web_devices (endpoint TEXT PRIMARY KEY, owner TEXT NOT NULL, expires INTEGER NOT NULL, device TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS web_devices_owner ON web_devices(owner);
+CREATE TABLE IF NOT EXISTS web_alerts (owner TEXT NOT NULL, item TEXT NOT NULL, due INTEGER NOT NULL, PRIMARY KEY(owner,item));
+CREATE INDEX IF NOT EXISTS web_due ON web_alerts(due);
+CREATE TABLE IF NOT EXISTS web_wakeup (id INTEGER PRIMARY KEY, last_tick INTEGER NOT NULL);

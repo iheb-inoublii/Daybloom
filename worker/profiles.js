@@ -43,6 +43,7 @@ async function profileAPI(req,env,path){
   const ok=await db.prepare('UPDATE bloom_profiles SET salt=?,verifier=?,sealed=?,pub=? WHERE uid=? AND handle=?').bind(salt,verifier,sealed,pub,uid,handle).run()
   if(!ok.meta.changes)return invalidCode()
   await db.prepare('UPDATE devices SET expires=0 WHERE account=?').bind(uid).run()
+  await db.prepare('DELETE FROM web_devices WHERE owner=?').bind(await fingerprint('bloom:'+uid)).run()
   return startDevice(req,db,uid)
  }
  const uid=crypto.randomUUID()

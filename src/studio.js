@@ -140,7 +140,7 @@ async function studioAction(a,id){
  if(a==='roomWatch'){
  if(watching){endStream();render();return command('unwatch')}
  if(!window.RTCPeerConnection)return toast('Screen viewing unavailable on this browser')
- connectedShare=room.share;watching=true;connectionNote='Connecting to the admin…'
+ await loadRelay();connectedShare=room.share;watching=true;connectionNote='Connecting to the admin…'
  try{await command('watch',{share:room.share})}catch(e){endStream();throw e}
  }
  if(a==='roomLog'&&room.end&&room.mins===25&&roomLeft()===0&&!data['round'+room.end]){
@@ -197,6 +197,7 @@ async function startStream(){
  let code=room?.code,capture
  try{capture=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:12,width:{ideal:1280}},audio:false})}
  catch{toast('Screen sharing cancelled or unavailable. Try a desktop browser.');return}
+ await loadRelay()
  if(room?.code!==code||page!=='Study rooms'||roomBusy){capture.getTracks().forEach(t=>t.stop());return}
  stream=capture;connectionNote='Sharing with room members · No audio'
  capture.getVideoTracks()[0].onended=()=>{if(stream===capture){endStream();render();command('share',{value:false}).catch(()=>{})}}

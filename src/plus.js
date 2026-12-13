@@ -127,15 +127,42 @@ function jobForm(id){
 const germanWords=()=>all('note').filter(n=>n.cat==='German').flatMap(cards).filter(c=>!c.q.includes('_____'))
 function german(){
  let words=germanWords(),known=words.filter(c=>c.level>=3).length
- return '<div class="stack">'+pane('German practice',metrics([['Vocabulary',words.length],['Memorized',known],['Due today',words.filter(c=>c.due<=Date.now()).length]])+strip(tool('Article','languages','Der, die, das'),tool('Listening','headphones','Listening'),tool('Word','plus','Add word')))+
+ return '<div class="stack">'+pane('German practice',metrics([['Vocabulary',words.length],['Memorized',known],['Due today',words.filter(c=>c.due<=Date.now()).length]])+strip(tool('Article','languages','Der, die, das'),tool('Listening','headphones','Listening'),tool('Word','plus','Add word'),tool('VoiceSettings','volume-2','German voice')))+
  pane('My dictionary',blank('German notes with one word = translation per line appear here. Include the article to practice gender.')+'<input id="wordSearch" type="search" aria-label="Search dictionary" placeholder="Search either language">'+
  '<div id="dictionary">'+words.map((w,i)=>listRow(w.q,w.a+(w.level>=3?' · Memorized':''),ib('moreSpeak:'+i,'volume-2','Hear '+w.q)+ib('note:'+w.note,'pencil','Edit note'))).join('')+'</div>',btn('go:Notes & quiz','All notes','soft'))+'</div>'
 }
 let audioWord='',training=[]
-function speakWord(word){
- if(!window.speechSynthesis)return toast('Speech playback unavailable on this device.')
- speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(word);u.lang='de-DE';u.rate=.83;u.onerror=e=>{if(!['interrupted','canceled'].includes(e.error))toast('Check your German speech voice in device settings.')};speechSynthesis.speak(u)
+let voiceChoices=[],speechTicket=0
+function germanVoices(){
+ return (window.speechSynthesis?.getVoices()||[]).filter(v=>/^de(?:[-_]|$)/i.test(v.lang)).sort((a,b)=>voiceRank(b)-voiceRank(a))
 }
+const voiceRank=v=>Number(/^de[-_]DE$/i.test(v.lang))*2+Number(!!v.localService)
+const voiceKey=v=>v.voiceURI||v.name+' '+v.lang
+function voiceSettings(){
+ voiceChoices=germanVoices()
+ if(!voiceChoices.length)return dialog('German voice',blank('No German speech voice is available yet. Install German (Germany) speech in your device language or text-to-speech settings. Restart the browser, then try again.')+tool('VoiceSettings','refresh-cw','Check again'))
+ dialog('German voice','<label>Pronunciation<select name="voice">'+voiceChoices.map((v,i)=>'<option value="'+i+'" '+(voiceKey(v)===localStorage.germanVoice?'selected':'')+'>'+esc(v.name+' · '+v.lang+(v.localService?' · On device':''))+'</option>').join('')+'</select></label>'+strip(tool('PreviewVoice','volume-2','Play sample'))+blank('This choice applies to the dictionary and listening exercises on this device.'),v=>{localStorage.germanVoice=voiceKey(voiceChoices[+v.voice])},'Use voice')
+}
+function speakWord(word,chosen){
+ const api=window.speechSynthesis,ticket=++speechTicket
+ if(!api)return voiceSettings()
+ api.cancel()
+ function play(){
+ if(ticket!==speechTicket)return
+ const voices=germanVoices()
+ const v=voices.find(x=>voiceKey(x)===(chosen?voiceKey(chosen):localStorage.germanVoice))||voices[0]
+ if(!v)return voiceSettings()
+ const u=new SpeechSynthesisUtterance(word)
+ u.voice=v;u.lang=v.lang.replace('_','-');u.rate=.83
+ u.onerror=e=>{if(ticket===speechTicket&&!['interrupted','canceled'].includes(e.error))toast('Try another German voice in German → German voice.')}
+ api.speak(u)
+ }
+ if(germanVoices().length)return play()
+ const ready=()=>{if(!germanVoices().length)return;clearTimeout(timeout);api.removeEventListener('voiceschanged',ready);play()}
+ const timeout=setTimeout(()=>{api.removeEventListener('voiceschanged',ready);play()},1500)
+ api.addEventListener('voiceschanged',ready)
+}
+window.speechSynthesis?.getVoices()
 function practice(listen){
  if(!training.length){modal.close();toast('Practice complete');return}
  let c=training[0];audioWord=c.q
@@ -275,6 +302,8 @@ async function moreAction(a,id){
  return practice(listen)
  }
  case 'Repeat':return speakWord(audioWord)
+ case 'VoiceSettings':return voiceSettings()
+ case 'PreviewVoice':return speakWord('Guten Morgen! Ich lerne Deutsch. Das Mädchen liest ein Buch.',voiceChoices[+modal.querySelector('[name=voice]').value])
  case 'Speak':return speakWord(germanWords()[+id].q)
  case 'Program':return programForm(id)
  case 'Split':{

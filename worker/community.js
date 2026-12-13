@@ -23,14 +23,16 @@ async function community(req,env,owner,key){
  if(!b||JSON.stringify(b).length>48000)return fail('Invalid request')
  const db=env.DB,sql=(q,...args)=>db.prepare(q).bind(...args),one=async(...q)=>(await sql(...q).all()).results[0]
  const uid=owner.startsWith('bloom:')?owner.slice(6):null,now=Date.now(),current=await fingerprint(req.headers.get('X-Device')||'')
+ if(['pushInfo','pushOn','pushOff','pushTest'].includes(b.op))return pushAction(req,env,key,b)
  if(b.op==='settings'){
  const list=uid?(await sql('SELECT * FROM devices WHERE account=? AND expires>? ORDER BY expires DESC',uid,now).all()).results.map(d=>({label:d.label,expires:d.expires,id:d.token,current:d.token===current})):[]
  const copies=(await sql('SELECT day FROM activity_copies WHERE owner=? ORDER BY day DESC LIMIT 7',key).all()).results
  const user=uid?await one('SELECT email,mfa FROM bloom_profiles WHERE uid=?',uid):null
- return json({list,copies,verified:!!user?.email,mfa:!!user?.mfa,relay:!!(env.TURN_SECRET&&env.TURN_URL)})
+ return json({list,copies,verified:!!user?.email,mfa:!!user?.mfa,relay:!!((env.TURN_KEY_ID&&env.TURN_KEY_API_TOKEN)||(env.TURN_SECRET&&env.TURN_URL))})
  }
  if(b.op==='revoke'&&uid){
  await sql('UPDATE devices SET expires=0 WHERE token=? AND account=?',b.id,uid).run()
+ await sql('DELETE FROM web_devices WHERE device=? AND owner=?',b.id,key).run()
  return json({ok:true})
  }
  if(b.op==='copy'&&typeof b.day==='string'&&/^\d{4}-\d\d-\d\d$/.test(b.day)){
@@ -39,6 +41,20 @@ async function community(req,env,owner,key){
  return new Response(object.body,{headers:{'Content-Type':'application/json','Cache-Control':'private, no-store'}})
  }
  if(b.op==='relay'){
+ if(!env.TURN_SECRET&&!(env.TURN_KEY_ID&&env.TURN_KEY_API_TOKEN))return json([])
+ const record=await one('SELECT body FROM study_rooms WHERE code=? AND expires>?',String(b.code||''),now)
+ if(!record||!JSON.parse(record.body).members.some(m=>m.id===key))return fail('Join a room first.',403)
+ if(!await allowed(db,'turn:'+key,20,3600000))return fail('Please wait before reconnecting.',429)
+ if(env.TURN_KEY_ID&&env.TURN_KEY_API_TOKEN){
+ try{
+ const res=await fetch('https://rtc.live.cloudflare.com/v1/turn/keys/'+encodeURIComponent(env.TURN_KEY_ID)+'/credentials/generate-ice-servers',{method:'POST',headers:{Authorization:'Bearer '+env.TURN_KEY_API_TOKEN,'Content-Type':'application/json'},body:JSON.stringify({ttl:14400}),signal:AbortSignal.timeout(5000)})
+ if(!res.ok)throw Error()
+ const {iceServers}=await res.json()
+ const servers=iceServers.map(s=>({urls:[].concat(s.urls).filter(x=>/^turns?:/.test(x)&&!/:53(?:[?]|$)/.test(x)),username:s.username,credential:s.credential})).filter(s=>s.urls.length&&s.username&&s.credential)
+ if(!servers.length)throw Error()
+ return json(servers)
+ }catch{return fail('Relay unavailable. Trying a direct connection.',503)}
+ }
  if(!env.TURN_SECRET||!/^turns?:/.test(env.TURN_URL||''))return json([])
  const username=Math.floor(now/1000+86400)+':'+crypto.randomUUID()
  const h=await crypto.subtle.importKey('raw',packText(env.TURN_SECRET),{name:'HMAC',hash:'SHA-1'},false,['sign'])

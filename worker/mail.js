@@ -1,4 +1,5 @@
-const mailReady=env=>!!(env.RESEND_API_KEY&&env.DAYBLOOM_FROM)
+const mailKey=env=>env.BREVO_API_KEY||env.RESEND_API_KEY
+const mailReady=env=>!!(mailKey(env)&&env.DAYBLOOM_FROM)
 const normalizeEmail=s=>typeof s==='string'?s.trim().toLowerCase():''
 async function issueMail(req,env,profileId='',loginEmail=''){
  const db=env.DB
@@ -20,22 +21,23 @@ async function issueMail(req,env,profileId='',loginEmail=''){
  if(purpose==='attach'&&!(await sql('SELECT uid FROM bloom_profiles WHERE uid=? AND email IS NULL',profileId).all()).results.length)return fail('This account already has an email.')
  if(purpose==='signup'&&(await sql('SELECT uid FROM bloom_profiles WHERE handle=?',handle).all()).results.length)return fail('That username is taken.',409)
  const code=String(crypto.getRandomValues(new Uint32Array(1))[0]%100000000).padStart(8,'0')
- const digest=await fingerprint(env.RESEND_API_KEY+'|'+id+'|'+code)
+ const digest=await fingerprint(mailKey(env)+'|'+id+'|'+code)
  const now=Date.now()
  await db.batch([sql('DELETE FROM email_codes WHERE expires<=? OR (purpose=? AND address=?)',now,purpose,email),
  sql('INSERT INTO email_codes VALUES(?,?,?,?,?,?,5)',id,purpose,email,subject,digest,now+600000)])
  const action=loginEmail?'sign in':purpose==='reset'?'reset your password':purpose==='attach'?'add a recovery email':'verify your email'
  let res
- try{res=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({
-  from:env.DAYBLOOM_FROM,to:[email],subject:purpose==='reset'?'Reset your Daybloom password':'Verify your Daybloom email',
-  text:'Use this code to '+action+' in Daybloom:\n\n'+code+'\n\nIt expires in 10 minutes. Never share this code with anyone. If you did not request this, ignore this email.'
- }),signal:AbortSignal.timeout(12000)})}catch{}
+ const brevo=!!env.BREVO_API_KEY
+ const title=purpose==='reset'?'Reset your Daybloom password':loginEmail?'Your Daybloom login code':'Verify your Daybloom email'
+ const text='Use this code to '+action+' in Daybloom:\n\n'+code+'\n\nIt expires in 10 minutes. Never share this code with anyone. If you did not request this, ignore this email.'
+ const payload=brevo?{sender:{name:'Daybloom',email:env.DAYBLOOM_FROM},to:[{email}],subject:title,textContent:text}:{from:env.DAYBLOOM_FROM,to:[email],subject:title,text}
+ try{res=await fetch(brevo?'https://api.brevo.com/v3/smtp/email':'https://api.resend.com/emails',{method:'POST',headers:{...(brevo?{'api-key':mailKey(env)}:{Authorization:'Bearer '+mailKey(env)}),'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(12000)})}catch{}
  if(!res?.ok){await sql('DELETE FROM email_codes WHERE id=?',id).run();return fail('Email delivery failed. Please try again later.',503)}
  return json({id})
 }
 async function consumeMail(env,b,purpose,subject){
  if(!mailReady(env)||!b||typeof b.id!=='string'||typeof b.code!=='string'||!/^\d{8}$/.test(b.code))return null
- const db=env.DB,now=Date.now(),digest=await fingerprint(env.RESEND_API_KEY+'|'+b.id+'|'+b.code)
+ const db=env.DB,now=Date.now(),digest=await fingerprint(mailKey(env)+'|'+b.id+'|'+b.code)
  const result=await db.prepare('DELETE FROM email_codes WHERE id=? AND purpose=? AND subject=? AND digest=? AND expires>? AND tries>0 RETURNING address').bind(b.id,purpose,subject,digest,now).all()
  if(!result.results.length){await db.prepare('UPDATE email_codes SET tries=tries-1 WHERE id=? AND tries>0').bind(b.id).run();return null}
  return result.results[0].address

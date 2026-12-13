@@ -31,7 +31,7 @@ function samples(){
  {kind:'reminder',id:'example',name:'Review German flashcards',when:day()+'T19:00',example:true}]
 }
 function change(...items){
- for(let x of items){if(x.del)delete data[x.id];else data[x.id]=x;pending[x.id]=x}
+ for(let x of items){if(x.kind==='reminder'&&!x.del)x.alertAt=Date.parse(x.when);if(x.del)delete data[x.id];else data[x.id]=x;pending[x.id]=x}
  try{if(file)localStorage.daybloom=JSON.stringify(data);else localStorage[queueKey]=JSON.stringify(pending)}catch{toast('Storage unavailable. Keep this tab open.')}
  if(file)pending={}
  render();sync()
@@ -244,14 +244,14 @@ function reminderLine(r,compact=false){
 function reminderPage(){
  let done=all('reminder').filter(r=>r.done)
  return `<section class="card">${title('Upcoming',btn('notifications',icon('bell',16)+'Alerts','soft'))}
- <p>Daybloom checks for reminders while open. Download a calendar alert and import it into your calendar for a reminder when the app is closed.</p>
+ <p>Choose Alerts to set up background reminders on this device. You can also download reminders to your calendar.</p>
  ${reminders().map(r=>reminderLine(r)).join('')||empty('calendar-check','You’re all caught up')}</section>
  ${done.length?'<section class="card gap">'+title('Completed')+done.map(r=>reminderLine(r)).join('')+'</section>':''}`
 }
 function reminderForm(id){
  let r=find(id)
  if(r.task&&data[r.task])return taskForm(r.task)
- dialog(id?'Edit reminder':'Add reminder',field('Milestone or event','name',r.name,'text','required autofocus maxlength=120 placeholder="Register for my German exam"')+field('Remind me on','when',r.when||shift(day(),1)+'T09:00','datetime-local')+field('Deadline (optional)','deadline',r.deadline,'date','')+(id?btn('ics:'+id,icon('calendar-plus')+'Download saved calendar alert','link'):'')+'<p>Use your device’s local time. For alerts while closed, import the saved reminder from Reminders into your calendar.</p>',v=>{
+ dialog(id?'Edit reminder':'Add reminder',field('Milestone or event','name',r.name,'text','required autofocus maxlength=120 placeholder="Register for my German exam"')+field('Remind me on','when',r.when||shift(day(),1)+'T09:00','datetime-local')+field('Deadline (optional)','deadline',r.deadline,'date','')+(id?btn('ics:'+id,icon('calendar-plus')+'Download saved calendar alert','link'):'')+'<p>Use your device’s local time. For alerts while closed, open Reminders → Alerts or download a calendar alert.</p>',v=>{
  if(v.deadline&&v.deadline<v.when.slice(0,10)){toast('Choose a reminder on or before the deadline');return false}
  change({...v,id:id||uid(),kind:'reminder'});toast('Reminder saved')
  },'Save reminder',id)
@@ -362,7 +362,7 @@ function rewards(){
  dialog('Your rewards','<div class="question">'+icon('trophy',40)+'<h2>Level '+level+' · '+total+' XP</h2>'+progress(total%100)+'<p>'+streak+' day streak · '+(100-total%100)+' XP to level up</p></div><p>Earn 10 XP per completed task, 20 per focus session and 5 for each recalled card, exercise entry daily weigh-in, completed habit or phone break.</p>'+[[10,'sprout','First steps'],[100,'award','Building momentum'],[250,'flame','On fire'],[500,'mountain','Peak performer'],[1000,'gem','Daybloom champion']].map(([n,i,t])=>'<div class="line">'+icon(total>=n?i:'lock')+t+'<small>'+(total>=n?'Unlocked':n+' XP')+'</small></div>').join(''))
 }
 function settings(){
- dialog('Account & settings',profileCard()+quickSettings()+field('First name (optional)','name',data.prefs.name,'text','maxlength=24')+'<p>'+(file?'Local copy · Data stays in this browser.':online?'Private workspace · Syncs across your signed-in devices.':'Offline · Changes queued.')+'</p>'+btn('notifications',icon('bell')+'Browser alerts','soft')+'<p>Timers and alerts work best with Daybloom open. Calendar downloads are available in Reminders.</p>'+ (Object.values(data).some(x=>x.example)?btn('clear','Remove starter examples','outline'):'')+'<p>Download a personal copy of all your records.</p>'+btn('export',icon('download',16)+'Export data','outline'),v=>change({...data.prefs,name:v.name}),'Save settings')
+ dialog('Account & settings',profileCard()+quickSettings()+field('First name (optional)','name',data.prefs.name,'text','maxlength=24')+'<p>'+(file?'Local copy · Data stays in this browser.':online?'Private workspace · Syncs across your signed-in devices.':'Offline · Changes queued.')+'</p>'+btn('notifications',icon('bell')+'Browser alerts','soft')+'<p>Set up background alerts separately on each device. Calendar downloads are available in Reminders.</p>'+ (Object.values(data).some(x=>x.example)?btn('clear','Remove starter examples','outline'):'')+'<p>Download a personal copy of all your records.</p>'+btn('export',icon('download',16)+'Export data','outline'),v=>change({...data.prefs,name:v.name}),'Save settings')
 }
 document.addEventListener('change',e=>{
  if(e.target.name==='studyFocus')change({...timer(),study:e.target.checked})
@@ -411,13 +411,8 @@ document.addEventListener('click',async e=>{
  if(a==='reminder')reminderForm(id)
  if(a==='rdone')change({...x,done:!x.done,example:false})
  if(a==='ics')ics(x)
- if(a==='notifications'){
- try{if(!('Notification'in window))throw Error()
- let perm=await Notification.requestPermission()
- alert(perm==='granted'?'Browser alerts enabled while Daybloom is open.':'Allow notifications in browser settings or download a calendar alert.')
- }catch{alert('Browser notifications are unavailable here. Download a calendar alert from Reminders.')}
- }
- if(a==='note')noteForm(id)
+ if(a==='notifications')return alertSettings().catch(e=>toast(e.message))
+  if(a==='note')noteForm(id)
  if(a==='quiz'){
  let queue=id==='due'?all('note').flatMap(cards).filter(c=>c.due<=Date.now()):cards(x)
  quiz={queue,count:queue.length};showCard()
