@@ -100,7 +100,7 @@ async function changeDevice(k){
  captureBusy=k;render()
  let track
  try{
-  let media=await navigator.mediaDevices.getUserMedia(k==='cam'?{video:{width:{ideal:480},height:{ideal:320},frameRate:{ideal:15,max:24}}}:{audio:{echoCancellation:true,noiseSuppression:true}})
+  let media=await navigator.mediaDevices.getUserMedia(k==='cam'?{video:{width:{ideal:640},height:{ideal:400},frameRate:{ideal:30,max:30}}}:{audio:{echoCancellation:true,noiseSuppression:true}})
   track=media.getTracks()[0]
   if(activeCall!==id||!onCall()||selfMember()[k+'Locked']||roomBusy){track.stop();return}
   await command('media',{call:id,device:k,value:true})
@@ -242,6 +242,26 @@ function syncCall(){
  }
  drawTiles()
 }
+async function readCallStats(p,m){
+ if(!p.pc.getStats||p.reading||Date.now()-(p.checked||0)<1800)return
+ p.reading=true;p.checked=Date.now()
+ try{
+  const stats=await p.pc.getStats()
+  if(links.get(m.call)!==p)return
+  let pair,video
+  for(const entry of stats.values()){
+   if(entry.type==='transport'&&entry.selectedCandidatePairId)pair=stats.get(entry.selectedCandidatePairId)
+   if(!pair&&entry.type==='candidate-pair'&&entry.nominated&&entry.state==='succeeded')pair=entry
+   if(entry.type==='inbound-rtp'&&(entry.kind||entry.mediaType)==='video')video=entry
+  }
+  const ends=pair?[stats.get(pair.localCandidateId),stats.get(pair.remoteCandidateId)]:[]
+  const path=ends.some(e=>e?.candidateType==='relay')?'TURN':ends.length&&ends.every(e=>e?.candidateType)?'Direct':'Connected'
+  const fps=video?.framesPerSecond
+  p.route=path+(m.cam&&Number.isFinite(fps)?' · '+Math.round(fps)+' fps':'')
+  const label=$('#state'+m.tag)
+  if(label&&p.pc.connectionState==='connected')label.textContent=p.route
+ }catch{}finally{p.reading=false}
+}
 function drawTiles(){
  if(!onCall())return
  for(let m of room.members.filter(x=>x.call)){
@@ -262,7 +282,8 @@ function drawTiles(){
   if(v.poster)v.removeAttribute('poster')
   const state=connections.get(m.call),retry=$('#retry'+m.tag),connected=p?.pc.connectionState==='connected'
   if(retry)retry.hidden=!!(connected||!state?.failed)
-  if(status)status.textContent=self||connected?'':state?.failed?(relayServers.length>1?'Connection failed':'Direct connection failed'):state?.busy||state?.attempt||state?.disconnected?'Reconnecting…':'Connecting…'
+  if(connected)readCallStats(p,m)
+  if(status)status.textContent=self?'':connected?p.route||'Connected':state?.failed?(relayServers.length>1?'Connection failed':'Direct connection failed'):state?.busy||state?.attempt||state?.disconnected?'Reconnecting…':'Connecting…'
  }
  const help=$('#networkHelp')
  if(help){
