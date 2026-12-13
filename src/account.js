@@ -56,7 +56,7 @@ async function openKey(handle,password,create,check=null){
 async function personalFetch(path,opts){
  if(!profile)return fetch(path,opts)
  const {id,key,offset}=profile,stamp=String(Date.now()+offset),nonce=crypto.randomUUID()
- const msg=JSON.stringify(['Daybloom v1',id,stamp,nonce,opts.method||'GET',path,opts.body||''])
+ const msg=JSON.stringify(['Daybloom v1',id,stamp,nonce,opts.method||'GET',path,opts.headers?.['X-File-Hash']||opts.body||''])
  const signature=b64(await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},key,bytes(msg)))
  return fetch(path,{...opts,headers:{...opts.headers,'X-Bloom-ID':id,'X-Bloom-Time':stamp,'X-Bloom-Nonce':nonce,'X-Bloom-Signature':signature}})
 }

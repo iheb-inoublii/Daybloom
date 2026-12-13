@@ -14,19 +14,19 @@ function studio(){
  <div class="row heading wrapline"><div><h2>${esc(r.title)}</h2><small>${r.admin?'You’re the admin':'Study room'} · ${r.locked?'Locked':'Open by code'} · Expires ${new Date(r.expires).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</small></div>
  <div class="flex">${btn('roomCopy',esc(r.code)+icon('copy',16),'soft','Copy room code')}${btn('roomLeave',r.admin?'End room':'Leave','outline')}</div></div>
  ${roomError?'<p class="danger">'+esc(roomError)+'</p>':''}
- <div class="stage">${scene(r.theme)}<div class="stageContent"><span class="chip">${live?'In progress':r.end?'Round complete':r.mins===25?'Focus':'Break'}</span><div id="sharedTime"></div>
+ <div class="stage">${r.cover?customCover():scene(r.theme)}<div class="stageContent"><span class="chip">${live?'In progress':r.end?'Round complete':r.mins===25?'Focus':'Break'}</span><div id="sharedTime"></div>
  ${r.admin?`<div class="flex wrapline">${r.end?btn('roomReset',icon('rotate-ccw',16)+'Reset','outline'):''}${!live?[25,5,15].map(m=>btn('roomStart:'+m,m===25?'Focus · 25m':'Break · '+m+'m',m===25?'primary':'outline')).join(''):''}</div>`:'<small>The admin runs the timer</small>'}</div></div>
  ${finished?(data['round'+r.end]?'<p>Round saved in Progress.</p>':btn('roomLog','I studied this round · Log 25 min','soft gap')):''}
- <div class="row wrapline gap"><div class="flex">${icon('headphones')}<b>${music[r.music]}</b>${r.music?btn('roomListen',soundtrack?'Mute':'Listen','soft'):''}</div>
+ <div class="row wrapline gap"><div class="flex">${icon('headphones')}${roomSound(r)}</div>
  ${r.admin?btn('roomShare',icon('screen-share')+(stream?'Stop sharing':'Share screen'),stream?'outline':'primary'):r.share?btn('roomWatch',watching?'Stop watching':'Watch screen','primary'):''}</div>
  ${r.share||stream?'<p>Only share with people you trust. Direct video connections can reveal your network address to the other participant.</p>':''}
  ${stream||watching?'<div class="screen"><video id="screen" autoplay muted playsinline controls></video><p id="connectionNote">'+esc(connectionNote)+'</p></div>':''}
  </section>
  ${callPanel(r)}
  <div class="notelist">${guestList(r)}
- <section class="card">${title('Room atmosphere')}<p>Background · ${themes[r.theme]}</p>
- <div class="themes">${themes.map((name,i)=>r.admin?btn('roomTheme:'+i,scene(i),r.theme===i?'current':'',name):i===r.theme?scene(i):'').join('')}</div>
- ${r.admin?'<p>Soundtrack</p><div class="flex wrapline">'+music.map((name,i)=>btn('roomMusic:'+i,name,r.music===i?'soft':'outline')).join('')+'</div><p>Each person chooses whether to listen.</p>':'<p>The admin chooses the scene and soundtrack. Tap Listen to enable sound on your device.</p>'}
+ <section class="card">${title('Room atmosphere')}<p>Background · ${r.cover?'Uploaded photo':themes[r.theme]} ${r.cover&&roomUrls.cover?.error?btn('photoRetry','Retry photo','link'):''}</p>
+ <div class="themes">${themes.map((name,i)=>r.admin?btn('roomTheme:'+i,scene(i),!r.cover&&r.theme===i?'current':'',name):!r.cover&&i===r.theme?scene(i):'').join('')}</div>
+ ${r.admin?btn('mediaUpload:cover',icon('upload',16)+'Upload photo','outline gap')+'<p>Soundtrack</p><div class="flex wrapline">'+music.map((name,i)=>btn('roomMusic:'+i,name,!r.track&&r.music===i?'soft':'outline')).join('')+btn('mediaUpload:track',icon('music',16)+'Upload MP3','outline')+'</div><p>Each person chooses whether to listen.</p>':'<p>The admin chooses the scene and soundtrack. Tap Listen to enable sound on your device.</p>'}
  </section></div>`
 }
 async function requestRoom(op,details={},code=room?.code){
@@ -43,6 +43,8 @@ function showRoom(r,force=false){
  if(signedOut)return
  let old=room;room=r;roomClock=r.now-Date.now();lastSync=Date.now();roomError=''
  sessionStorage.setItem(roomKey,r.code)
+ refreshMedia()
+ if(soundtrack&&r.track)listen(0)
  if(soundtrack&&soundtrack.id!==r.music)listen(r.music)
  if(!r.admin&&watching&&r.share!==connectedShare)endStream()
  if(r.admin&&stream&&r.share!==connectedShare)endStream()
@@ -58,7 +60,7 @@ function showRoom(r,force=false){
  }
 }
 function clearRoom(){
- stopCall(false);chatDraft='';invitations=[];inboxFetched=0;room=null;sessionStorage.removeItem(roomKey);endStream();listen(0);lastPaint='';roomError='';render()
+ stopCall(false);chatDraft='';invitations=[];inboxFetched=0;room=null;refreshMedia();sessionStorage.removeItem(roomKey);endStream();listen(0);lastPaint='';roomError='';render()
 }
 async function resumeRoom(){
  let code=sessionStorage.getItem(roomKey)
@@ -177,6 +179,7 @@ function endStream(){
  old?.getTracks().forEach(t=>t.stop())
 }
 function quietRoom(){
+ stopTrackPlayer()
  stopCall()
  if(!signedOut&&(stream||watching))requestRoom(stream?'share':'unwatch',{value:false}).catch(()=>{})
  endStream()

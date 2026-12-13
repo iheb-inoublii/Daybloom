@@ -11,7 +11,7 @@ const clock=n=>pad(Math.floor(n/60))+':'+pad(n%60),minutes=s=>+s.slice(0,2)*60 +
 const duration=m=>m>=60?Math.floor(m/60)+'h'+(m%60?' '+m%60+'m':''):m+' min'
 const dateLabel=d=>d===day()?'Today':d===shift(day(),1)?'Tomorrow':fmt(d,{month:'short',day:'numeric',year:'numeric'})
 const cats={German:['languages','purple'],Career:['briefcase-business','blue'],Study:['graduation-cap','gold'],Health:['heart-pulse','mint'],Fitness:['dumbbell','pink'],Personal:['leaf','teal'],Work:['laptop','blue']}
-const nav={'My day':'sun','Planner':'calendar-days','Focus':'timer','Notes & quiz':'notebook-pen',Habits:'sprout','Phone break':'smartphone-off','Study rooms':'users',Fitness:'dumbbell',Progress:'chart-no-axes-column',Reminders:'bell'}
+const nav={'My day':'sun','Planner':'calendar-days','Focus':'timer','Notes & quiz':'notebook-pen',Habits:'sprout','Phone break':'smartphone-off','Study rooms':'users',Friends:'messages-square',Fitness:'dumbbell',Progress:'chart-no-axes-column',Reminders:'bell'}
 const uid=()=>crypto.randomUUID(), file=location.protocol==='file:',modal=$('#modal')
 let data={},pending={},page='My day',date=day(),today=date,filter='All',tab='Workouts',range=7,busy=false,ready=false,online=true,quiz,exercise='',localTimer,toastId,draftSubmit,alerted=new Set(),alerts=[],menu=false
 const find=id=>data[id]||{}, all=k=>Object.values(data).filter(x=>x.kind===k),tasks=d=>all('task').filter(t=>t.date===d).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99')||Number(b.high)-Number(a.high))
@@ -40,6 +40,7 @@ async function sync(){
  if(file||busy||!account||signedOut)return
  busy=true
  let sent=Object.values(pending).slice(0,100)
+ while(sent.length>1&&JSON.stringify(sent).length>600000)sent=sent.slice(0,Math.ceil(sent.length/2))
  try{
  const res=await personalFetch('/api/data',sent.length?{method:'POST',headers:{'Content-Type':'application/json','X-Daybloom':account},body:JSON.stringify(sent),signal:AbortSignal.timeout(12000)}:{headers:{'X-Daybloom':account},cache:'no-store',signal:AbortSignal.timeout(12000)})
  if(res.status===401){lockAccount();return}
@@ -66,17 +67,17 @@ function score(){
  while(active.has(d)){streak++;d=shift(d,-1)}
  return {total,level:Math.floor(total/100)+1,streak}
 }
-function goto(p){if(p==='Study rooms'&&!room)inboxFetched=0;if(page==='Study rooms'&&p!==page)quietRoom();page=p;date=day();filter='All';menu=false;window.scrollTo(0,0);render()}
+function goto(p){if(p==='Friends')socialAt=0;if(p==='Study rooms'&&!room)inboxFetched=0;if(page==='Study rooms'&&p!==page)quietRoom();page=p;date=day();filter='All';menu=false;window.scrollTo(0,0);render()}
 function render(){
  if(!ready||!data.prefs)return
  let chatActive=page==='Study rooms'&&room&&document.activeElement?.closest?.('#chatForm')
  let {total,level,streak}=score(),home=page==='My day'
- let action=({Habits:['habit','Add habit'],Progress:['reflect','Check in'],'My day':['task','Add task'],Planner:['task','Add task'],Fitness:tab==='Workouts'?['set','Log exercise']:['weight','Log weight'],Reminders:['reminder','Add reminder'],'Notes & quiz':['note','New note']})[page]
- let pages={Habits:habits,'Phone break':phonePage,'Study rooms':studio,'My day':dashboard,Planner:planner,Focus:focusPage,'Notes & quiz':notes,Fitness:fitness,Progress:stats,Reminders:reminderPage}
+ let action=({Habits:['habit','Add habit'],Progress:['reflect','Check in'],'My day':['task','Add task'],Planner:['task','Add task'],Fitness:tab==='Body weight'?['weight','Log weight']:tab==='Workouts'?['gymAdd','Log sets']:null,Reminders:['reminder','Add reminder'],'Notes & quiz':['note','New note']})[page]
+ let pages={Habits:habits,'Phone break':phonePage,'Study rooms':studio,Friends:friendsPage,'My day':dashboard,Planner:planner,Focus:focusPage,'Notes & quiz':notes,Fitness:fitness,Progress:stats,Reminders:reminderPage}
  $('#app').innerHTML=`
  ${menu?'<div class="shade" data-action="menu"></div>':''}
  <aside class="${menu?'visible':''}"><div class="brand">${logo}Daybloom</div>
- <nav>${Object.entries(nav).map(([k,i])=>btn('go:'+k,icon(i,21)+k+(k==='Focus'?'<small class="live"></small>':''),page===k?'active':'')).join('')}</nav>
+ <nav>${Object.entries(nav).map(([k,i])=>btn('go:'+k,icon(i,21)+k+(k==='Friends'?'<span id="friendBadge">'+friendBadge()+'</span>':'')+(k==='Focus'?'<small class="live"></small>':''),page===k?'active':'')).join('')}</nav>
  <div class="bottom">
  ${btn('rewards',`<div class="row"><i class="medal">${icon('trophy',22)}</i><div><b>Level ${level}</b><small>${total%100} / 100 XP</small></div>${icon('chevron-right',17)}</div>${progress(total%100)}`,'reward')}
  ${btn('settings',icon('circle-user-round')+esc(data.prefs.name||'Account'),'settings')}</div></aside>
@@ -331,11 +332,12 @@ function graph(points,unit){
  <div class="row"><small>${fmt(points[0].d)}</small><small>${fmt(points.at(-1).d)}</small></div></div>`
 }
 function fitness(){
+ if(tab!=='Body weight')return gymPage()
  let lift=tab==='Workouts',list=all(lift?'set':'weight').sort((a,b)=>b.date.localeCompare(a.date)),names=[...new Set(list.map(s=>s.name))]
  if(lift&&!names.includes(exercise))exercise=names[0]||''
  let entries=list.filter(s=>!lift||s.name===exercise)
  let points=[...new Set(entries.map(s=>s.date))].reverse().map(d=>({d,v:Math.max(...entries.filter(x=>x.date===d).map(x=>x.kg))})).slice(-30)
- return tabs('fitness',['Workouts','Body weight'],tab)+`<section class="card gap">${title(lift?'Heaviest lift by day':'Daily weight',points.length?'<strong>'+points.at(-1).v+' kg</strong>':'')}
+ return tabs('fitness',['Workouts','History','Body weight'],tab)+`<section class="card gap">${title(lift?'Heaviest lift by day':'Daily weight',points.length?'<strong>'+points.at(-1).v+' kg</strong>':'')}
  ${lift&&names.length?select('Exercise','exercise',names,exercise):''}${graph(points,'kg')}</section>
  <section class="card gap">${title(lift?'Workout history':'Weigh-ins')}${list.map(x=>'<div class="line"><small>'+dateLabel(x.date)+'</small><b>'+(lift?esc(x.name):'')+'</b><span>'+x.kg+' kg'+(lift?' · '+x.sets+' × '+x.reps+' reps':'')+'</span>'+ib(x.kind+':'+x.id,'pencil','Edit entry')+'</div>').join('')||btn(lift?'set':'weight',icon('plus')+'Log '+(lift?'exercise':'weight'),'link')}</section>`
 }
@@ -367,6 +369,11 @@ document.addEventListener('change',e=>{
 document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-action]');if(!b)return
  const [a,id]=b.dataset.action.split(':'),x=find(id),t=timer()
+ if(a.startsWith('gym'))return gymAction(a,id,b)
+ if(a.startsWith('friend'))return friendAction(a,id)
+ if(a==='mediaUpload')return roomUpload(id)
+ if(a==='mp3Play')return localListen()
+ if(a==='photoRetry')return loadMedia('cover').catch(e=>toast(e.message))
  if(a==='forgot')return passwordHelp()
  if(a==='recoveryEmail')return recoverySettings().catch(e=>toast(e.message))
  if(await extraAction(a,id,x,b))return

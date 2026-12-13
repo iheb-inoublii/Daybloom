@@ -22,7 +22,7 @@ function roomTools(m){
 }
 function guestList(r){
  return `<section class="card">${title('People · '+r.members.length+'/8',r.admin?btn('roomLock',icon(r.locked?'lock':'lock-keyhole-open',16)+(r.locked?'Unlock':'Lock'),'soft'):'')}
- ${r.admin?btn('roomInvite',icon('user-plus',16)+'Invite by username','soft'):''}
+ ${r.admin?btn('roomInvite',icon('user-plus',16)+'Invite a friend','soft'):''}
  ${r.members.map(m=>'<div class="memberLine"><div class="flex"><i class="initial">'+esc(m.alias.slice(0,1).toUpperCase())+'</i><b>'+esc(m.alias)+(m.tag===r.me?' (you)':'')+'</b><small>'+(m.host?'Admin · ':'')+(m.call?'In call':m.active?'Here':'Away')+'</small></div>'+roomTools(m)+'</div>').join('')}
  ${r.admin?r.bans.map(m=>'<div class="line">'+esc(m.alias)+btn('roomRestore:'+m.tag,'Allow back','soft')+'</div>').join(''):''}
  <p>${r.admin?'Lock to restrict entry to invited accounts. Allowing a device never turns it on.':'Join the call to see or hear others. You control when your camera and microphone turn on.'}</p></section>`
@@ -194,7 +194,7 @@ async function groupAction(a,id){
   return true
  }
  if(a==='roomInvite'){
-  dialog('Invite to this room',field('Daybloom username','handle','','text','required maxlength=28 autofocus placeholder="username"')+'<p>They’ll see your invitation under Study rooms. Invited users may join even when the room is locked. For ChatGPT accounts, share the room code instead.</p>',v=>{
+  dialog('Invite to this room',field('Username or friend code','handle','','text','required maxlength=29 list="roomFriends" autofocus placeholder="@username or #code"')+'<datalist id="roomFriends">'+activeFriends().map(x=>'<option value="'+esc(friendLabel(x.label))+'"></option>').join('')+'</datalist>'+'<p>They’ll see your invitation under Study rooms. Invited users may join even when the room is locked. You can find your friend code or username on the Friends page.</p>',v=>{
    requestRoom('invite',{handle:v.handle}).then(()=>toast('Invitation sent in Daybloom')).catch(e=>toast(e.message))
   },'Invite')
   return true

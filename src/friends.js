@@ -1,0 +1,110 @@
+let circle={label:'',contacts:[],messages:[],thread:''},chatThread='',circleError='',socialAt=0,socialSeq=0,socialPosting=false
+const drafts=new Map()
+const friendLabel=t=>t?.startsWith('#')?t:'@'+(t||'')
+const currentFriend=()=>circle.contacts.find(c=>c.thread===chatThread&&c.state==='active')
+const activeFriends=()=>circle.contacts.filter(c=>c.state==='active')
+function friendBadge(){
+ let count=sum(circle.contacts,x=>x.unread+Number(x.state==='incoming'))
+ return count?'<span class="socialCount">'+count+'</span>':''
+}
+function friendIdentity(f){
+ let active=f.state==='active'
+ return '<span class="friendFace">'+esc(f.label.replace('#','').slice(0,1).toUpperCase())+(active&&f.online?'<i></i>':'')+'</span><span class="friendName"><b>'+esc(friendLabel(f.label))+'</b><small>'+(active?(f.online?'Online':'Offline'):({incoming:'Wants to connect',sent:'Request sent',blocked:'Blocked'})[f.state])+'</small></span>'
+}
+function friendList(){
+ const active=activeFriends(),others=circle.contacts.filter(c=>c.state!=='active')
+ return title('Friends','<small>'+active.filter(f=>f.online).length+' online · '+active.length+' total</small>')+
+ active.map(f=>btn('friendOpen:'+f.thread,friendIdentity(f)+(f.unread?'<span class="socialCount">'+f.unread+'</span>':icon('message-circle',18)),'friendRow '+(f.thread===chatThread?'reading':''),'Message '+friendLabel(f.label))).join('')+
+ (active.length?'':'<p>Share your username or code with someone you study with. Once you both connect, you can chat here.</p>')+
+ (others.length?'<h2 class="gap">Requests & privacy</h2>'+others.map(f=>'<div class="requestLine"><div class="flex">'+friendIdentity(f)+'</div><div class="flex">'+
+ (f.state==='incoming'?btn('friendAccept:'+f.thread,'Accept','soft')+btn('friendBlock:'+f.thread,'Block','link'):'')+btn('friendRemove:'+f.thread,f.state==='blocked'?'Unblock':f.state==='sent'?'Cancel':'Decline','outline')+'</div></div>').join(''):'')
+}
+function friendMessages(){
+ return (circle.thread===chatThread?circle.messages:[]).map(m=>'<div class="bubble '+(m.mine?'own':'')+'"><div>'+esc(m.message)+'</div><small>'+new Date(m.sent).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})+'</small></div>').join('')||empty('message-circle',circle.thread===chatThread?'Say hello':'Opening chat…')
+}
+function friendPanel(){
+ const f=currentFriend()
+ if(!f)return empty('messages-square','Direct messages','Select a friend to open your conversation.')
+ return '<div class="row"><div class="flex">'+friendIdentity(f)+'</div>'+ib('friendOptions:'+f.thread,'ellipsis','Friend options')+'</div><div id="dmLog" role="log">'+friendMessages()+'</div><form id="dmForm" class="flex"><input name="dm" maxlength="1000" required aria-label="Private message" placeholder="Write a message…" autocomplete="off" value="'+esc(drafts.get(f.thread))+'"><button class="primary" aria-label="Send private message">'+icon('send-horizontal',18)+'</button></form><small>Only you and this friend can view the conversation. Showing the latest 100 messages.</small>'
+}
+function friendsPage(){
+ return '<section class="card friendIntro"><div><small>Share your '+(circle.label.startsWith('#')?'friend code':'username')+'</small><div class="flex"><h2>'+esc(circle.label?friendLabel(circle.label):'Connecting…')+'</h2>'+ib('friendCopy','copy','Copy my friend ID')+'</div></div>'+btn('friendAdd',icon('user-plus',18)+'Add friend','primary')+'</section><p>Only accepted friends can message you and see when you’re online. Status updates while Daybloom is open.</p><div id="socialStatus" role="status">'+esc(circleError)+'</div><div class="friendGrid"><section id="friendsList" class="card">'+friendList()+'</section><section id="conversation" class="card">'+friendPanel()+'</section></div>'
+}
+function paintSocial(old){
+ const navCount=$('#friendBadge')
+ if(navCount)navCount.innerHTML=friendBadge()
+ const feedback=$('#socialStatus')
+ if(!feedback||page!=='Friends')return
+ feedback.textContent=circleError
+ if(old.label!==circle.label){render();return}
+ if(JSON.stringify(old.contacts)!==JSON.stringify(circle.contacts))$('#friendsList').innerHTML=friendList()
+ const log=$('#dmLog'),f=currentFriend()
+ if(!log||!f||old.thread!==chatThread||old.contacts.find(c=>c.thread===chatThread)?.online!==f.online){
+  const active=document.activeElement?.closest?.('#dmForm')
+  $('#conversation').innerHTML=friendPanel()
+  if(active)$('#dmForm input')?.focus?.({preventScroll:true})
+  const list=$('#dmLog');if(list)list.scrollTop=list.scrollHeight
+ }else if(JSON.stringify(old.messages)!==JSON.stringify(circle.messages)){
+  let tail=log.scrollHeight-log.scrollTop-log.clientHeight<60
+  log.innerHTML=friendMessages()
+  if(tail||circle.messages.at(-1)?.mine)log.scrollTop=log.scrollHeight
+ }
+}
+async function contactApi(op='',details={},thread=''){
+ const r=await personalFetch('/api/friends'+(thread?'/'+thread:''),{headers:{'X-Daybloom':account,'Content-Type':'application/json'},cache:'no-store',signal:AbortSignal.timeout(12000),...op?{method:'POST',body:JSON.stringify({op,...details})}:{}})
+ const result=await r.json()
+ if(!r.ok)throw Error(result.error||'Try again.')
+ return result
+}
+async function refreshSocial(op='',details={}){
+ if(file||!ready||!data.prefs||signedOut||!account||socialPosting)return false
+ if(op)socialPosting=true
+ const seq=++socialSeq,when=page==='Friends'?chatThread:''
+ socialAt=Date.now()
+ try{
+  const fresh=await contactApi(op,details,when)
+  if(seq!==socialSeq||signedOut)return false
+  let old=circle;circle=fresh;circleError=''
+  if(!currentFriend())chatThread=''
+  paintSocial(old)
+  return true
+ }catch(e){
+  if(op)toast(e.message)
+  else if(seq===socialSeq){circleError='Reconnecting… Online status may be out of date.';if($('#socialStatus'))$('#socialStatus').textContent=circleError}
+  return false
+ }finally{if(op)socialPosting=false}
+}
+setInterval(()=>{if(!document.hidden&&Date.now()-socialAt>(page==='Friends'?chatThread?2500:6000:22500))refreshSocial()},1000)
+async function friendAction(a,id){
+ const f=circle.contacts.find(x=>x.thread===id)
+ if(a==='friendCopy'&&circle.label){try{await navigator.clipboard.writeText(friendLabel(circle.label));toast('Copied')}catch{toast(friendLabel(circle.label))}}
+ if(a==='friendAdd')dialog('Add a friend',field('Daybloom username or friend code','label','','text','required autofocus maxlength=29 placeholder="@username or #code"')+'<p>Ask your friend for the ID at the top of their Friends page.</p>',v=>{
+  const form=modal.querySelector('form')
+  refreshSocial('request',v).then(ok=>{if(ok){if(modal.querySelector('form')===form)modal.close();toast('Friend request sent')}})
+  return false
+ },'Send request')
+ if(!f)return
+ if(a==='friendOpen'){
+  chatThread=id;render();$('#conversation')?.scrollIntoView?.({block:'nearest'});await refreshSocial()
+  const log=$('#dmLog');if(log)log.scrollTop=log.scrollHeight
+ }
+ if(a==='friendOptions')dialog('Manage '+esc(friendLabel(f.label)),btn('friendRemove:'+id,'Remove friend','outline')+' '+btn('friendBlock:'+id,'Block','outline danger'))
+ if(a==='friendAccept')await refreshSocial('accept',{label:f.label})
+ if(a==='friendRemove'||a==='friendBlock'){
+  const block=a==='friendBlock',act=()=>refreshSocial(block?'block':'remove',{label:f.label})
+  if(f.state==='active'||block)dialog((block?'Block ':'Remove ')+esc(friendLabel(f.label))+'?','<p>This clears your shared message history for both of you and stops sharing online status.'+(block?' They won’t be able to send another request unless you unblock them.':'')+'</p>',()=>{act()},block?'Block':'Remove')
+  else await act()
+ }
+}
+document.addEventListener('input',e=>{if(e.target.name==='dm')drafts.set(chatThread,e.target.value)})
+document.addEventListener('submit',async e=>{
+ if(e.target.id!=='dmForm')return
+ e.preventDefault()
+ const f=currentFriend(),input=e.target.querySelector('input'),body=input.value
+ if(!f||!body.trim()||socialPosting)return
+ if(await refreshSocial('send',{label:f.label,text:body})&&drafts.get(f.thread)===body){
+  drafts.delete(f.thread)
+  if(chatThread===f.thread&&$('#dmForm input'))$('#dmForm input').value=''
+ }
+})
+

@@ -8,10 +8,10 @@ function randomCode(){
  const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
  return Array.from(crypto.getRandomValues(new Uint8Array(10)),x=>chars[x%32]).join('')
 }
-async function rooms(req,db,key){
+async function rooms(req,db,key,upload=null){
  if(req.method!=='POST')return fail('POST required',405)
  let b
- try{b=await req.json()}catch{return fail('Invalid request')}
+ try{b=upload||await req.json()}catch{return fail('Invalid request')}
  if(!b||JSON.stringify(b).length>26000)return fail('Invalid room request')
  let {op,code}=b,now=Date.now()
  const clean=(v,n)=>typeof v==='string'?v.replace(/[\u0000-\u001f]/g,'').trim().slice(0,n):''
@@ -28,7 +28,7 @@ async function rooms(req,db,key){
   code=randomCode()
   let r={host:key,title:clean(b.title,60),theme:0,music:0,end:0,mins:25,share:'',locked:false,members:[{id:key,alias,tag:crypto.randomUUID(),seen:now}]}
   await db.batch([sql('DELETE FROM room_signals WHERE expires<=?',now),sql('DELETE FROM room_invitations WHERE expires<=?',now),sql('DELETE FROM study_rooms WHERE expires <= ?',now),sql('INSERT INTO study_rooms VALUES(?,?,0,?)',code,now+86400000,JSON.stringify(r))])
-  return json({code})
+  const created=json({code});created.headers.set('X-Room-Cleanup','1');return created
  }
  if(typeof code!=='string'||!/^[A-Z2-9]{10}$/.test(code))return fail('Enter a 10-character code')
  for(let n=0;n<6;n++){
@@ -50,12 +50,12 @@ async function rooms(req,db,key){
   if(op==='invite'){
    if(!admin)return fail('Only the admin can invite people',403)
    const handle=clean(b.handle,40).toLowerCase()
-   if(!handleOK(handle))return fail('Enter a Daybloom username')
+   if(!handle)return fail('Enter a Daybloom username or friend code')
    if(r.share)return fail('Stop screen sharing before adding someone.')
    if(!await allowed(db,'invite:'+key,24,3600000))return fail('Invitation limit reached. Try later.',429)
-   const row=(await sql('SELECT uid FROM bloom_profiles WHERE handle=?',handle).all()).results[0]
+   const row=await circleFind(db,handle)
    if(!row)return fail('No Daybloom account with this username.')
-   const member=await fingerprint('bloom:'+row.uid)
+   const member=row.id
    if(r.members.some(m=>m.id===member))return fail('Already a room member.')
    if(r.bans.some(m=>m.id===member))return fail('Allow this person back before inviting them.')
    await sql('INSERT OR REPLACE INTO room_invitations VALUES(?,?,?,?,?)',code,member,r.title,who.alias,record.expires).run()
@@ -96,8 +96,10 @@ async function rooms(req,db,key){
 
    if(op==='leave'||op==='close'){
     await db.batch([sql('DELETE FROM study_rooms WHERE code=?',code),sql('DELETE FROM room_invitations WHERE code=?',code),sql('DELETE FROM room_signals WHERE code=?',code)])
-    return json({closed:true})
-   }else if(op==='remove'&&target){
+    await sql('UPDATE room_files SET expires=0 WHERE path GLOB ?', '/api/files/'+code+'/*').run()
+    const closed=json({closed:true});closed.headers.set('X-Room-Cleanup','1');return closed
+   }else if(upload)r[upload.kind]={id:upload.id}
+   else if(op==='remove'&&target){
     r.bans.push({id:target.id,tag:target.tag,alias:target.alias})
     r.members=r.members.filter(m=>m!==target)
    }else if(op==='restore')r.bans=r.bans.filter(m=>m.tag!==b.tag)
@@ -106,8 +108,8 @@ async function rooms(req,db,key){
     if(b.value)target[b.device]=false
    }else if(op==='erase')r.chat=r.chat.filter(msg=>msg.id!==b.tag)
    else if(op==='lock'&&!r.share)r.locked=!!b.value
-   else if(op==='theme'&&[0,1,2,3].includes(b.value))r.theme=b.value
-   else if(op==='music'&&[0,1,2,3].includes(b.value))r.music=b.value
+   else if(op==='theme'&&[0,1,2,3].includes(b.value)){r.theme=b.value;delete r.cover}
+   else if(op==='music'&&[0,1,2,3].includes(b.value)){r.music=b.value;delete r.track}
    else if(op==='start'&&[5,15,25].includes(b.value)){r.mins=b.value;r.end=now+b.value*60000}
    else if(op==='reset')r.end=0
    else if(op==='share'){
@@ -126,7 +128,7 @@ async function rooms(req,db,key){
   let signals=[]
   if(who.call)signals=(await sql('SELECT src,description FROM room_signals WHERE code=? AND dest=? AND expires>?',code,who.call,now).all()).results.filter(x=>r.members.some(m=>m.call===x.src))
   const host=r.members.find(m=>m.id===r.host)
-  return json({code,admin,signals,chat:r.chat,bans:admin?r.bans.map(m=>({tag:m.tag,alias:m.alias})):[],me:who.tag,now,expires:record.expires,title:r.title,theme:r.theme,music:r.music,end:r.end,mins:r.mins,locked:r.locked,share:now-host.seen<60000?r.share:'',
+  return json({code,admin,signals,chat:r.chat,bans:admin?r.bans.map(m=>({tag:m.tag,alias:m.alias})):[],me:who.tag,now,expires:record.expires,title:r.title,cover:r.cover,track:r.track,theme:r.theme,music:r.music,end:r.end,mins:r.mins,locked:r.locked,share:now-host.seen<60000?r.share:'',
    members:r.members.map(m=>({tag:m.tag,alias:m.alias,call:now-m.seen<60000?m.call:null,mic:!!m.mic,cam:!!m.cam,micLocked:!!m.micLocked,camLocked:!!m.camLocked,host:m===host,active:now-m.seen<60000,...admin||m===who?{watch:m.watch,answer:admin?m.answer:undefined,offer:m===who?m.offer:undefined}:{}}))})
  }
  return fail('Room busy. Please retry.',409)

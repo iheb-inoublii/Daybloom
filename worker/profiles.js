@@ -62,7 +62,7 @@ async function profileOwner(req,db,u){
  if(!id||!signature||signature.length>100||!/^\d{13}$/.test(stamp)||Math.abs(Date.now()-Number(stamp))>120000||![id,nonce].every(s=>typeof s==='string'&&/^[a-f0-9-]{36}$/.test(s)))return null
  const row=(await db.prepare('SELECT pub FROM bloom_profiles WHERE uid=?').bind(id).all()).results[0]
  if(!row)return null
- const body=req.method==='POST'?await req.clone().text():''
+ const body=req.method==='POST'?(u.pathname.startsWith('/api/files/')?req.headers.get('X-File-Hash'):await req.clone().text()):''
  const msg=JSON.stringify(['Daybloom v1',id,stamp,nonce,req.method,u.pathname,body])
  try{
  const pubkey=await crypto.subtle.importKey('raw',unpack64(row.pub),pkAlgo,false,['verify'])

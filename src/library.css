@@ -1,0 +1,47 @@
+.gymLayout,.friendGrid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:start;gap:var(--gap)}
+.gymRegions,.gymSelects,.friendIntro,.requestLine,.liftLine,.friendRow,.firstSet,.gymNumbers{display:flex;align-items:center;gap:10px}
+.gymRegions{flex-wrap:wrap;gap:5px;margin-bottom:16px}
+.gymRegions button{padding:8px 11px;color:#57586e;font-size:.875rem;border-radius:20px;background:#f5f5fa}
+.gymRegions .selected{background:#332b5e;color:white}
+.gymSelects{align-items:flex-start;gap:8px}.gymSelects label{flex:1;margin:11px 0}.gymSelects select,#gymRange{font-size:.875rem;min-height:40px;padding-left:9px;padding-right:25px;background-position:right 7px center}
+.gymCount{margin:5px 0 11px}.gymCount small,.exerciseRow small,.liftLine small,.gymNumbers small,.friendName small,.friendIntro small,.gymKicker{font-size:.875rem}
+.exerciseScroll{max-height:600px;overflow:auto;scrollbar-width:thin;padding:3px 6px 3px 2px}
+.exerciseRow{justify-content:flex-start;gap:13px;width:100%;text-align:left;padding:9px;border-radius:14px;border:1px solid transparent;margin-bottom:4px;line-height:1.45}
+.exerciseRow b,.exerciseRow small,.liftLine small,.liftLine b,.friendName b,.friendName small{display:block}
+.exerciseRow b{font-size:.96rem;margin-bottom:3px}.exerciseRow:hover,.friendRow:hover,.friendRow.reading{background:#f6f5ff}
+.exerciseRow.chosen{border-color:#b4a0ff;background:#f2efff;color:#5432bd}.exerciseRow>svg{margin-left:auto;color:#bc780d}
+.gymPic{position:relative;display:grid;place-items:center;flex:none;width:66px;height:64px;background:#f6f5fb;color:var(--purple);border-radius:11px;overflow:hidden}
+.gymPic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:white}
+.liftLast,.gymKicker,.gymTrend+p b{color:#5d42bd}.sourceLine{display:block;margin-top:12px}.sourceLine a{color:inherit}
+.gymDetail h2{font-size:1.38rem}.gymDetail>.row:first-child{margin:-5px 0 5px}
+.starred svg{fill:#ffce5a;stroke:#ad7000}.gymDemo{display:flex;gap:8px;margin:17px 0 4px}
+.gymDemo .gymPic{flex:1;height:auto;min-height:120px;aspect-ratio:1.28;max-height:260px}
+.gymDemo img{object-fit:contain}
+.logSets{width:100%;margin-top:12px}
+.gymNumbers{margin:21px 0;justify-content:space-between;padding:18px 14px;border-radius:14px;background:linear-gradient(115deg,#f3efff,#f4f7ff)}
+.gymNumbers strong{display:block;font-size:1.125rem;letter-spacing:-.03em}.gymNumbers>div{flex:1;text-align:center}
+.gymTrend{margin:18px 0 14px}.gymTrend h2,.gymDetail .heading h2{font-size:1.15rem}#gymRange{width:110px}
+.firstSet{align-items:flex-start;padding:21px 6px;color:var(--purple);gap:14px}.firstSet p{margin:4px 0}
+.liftLine{padding:12px 0;border-top:1px solid var(--line);font-size:.94rem}.liftLine>div{display:grid;gap:4px;justify-items:start}.liftLine>span{margin-left:auto;white-space:nowrap;color:var(--muted)}.liftLine button{text-align:left}
+.setRow{align-items:end}.setRow .ib{margin-bottom:5px}.gymDetail,.gymLibrary,#conversation{scroll-margin:20px}
+.friendIntro,.requestLine{justify-content:space-between;flex-wrap:wrap}.friendIntro{background:linear-gradient(115deg,#eeeaff,#f4f7ff);border-color:#dfdafa}.friendIntro .ib{color:var(--purple)}
+.friendGrid{grid-template-columns:minmax(300px,.8fr) minmax(0,1.3fr)}
+.friendRow,.requestLine{padding:13px 10px;width:100%;text-align:left;justify-content:flex-start}.requestLine{border-top:1px solid var(--line);margin-top:12px;justify-content:space-between}
+.friendName{flex:1;min-width:0}.friendName b{font-size:1rem}
+.friendFace{border-radius:50%;background:#e8e4ff;color:#5237b9;font-size:1.1rem;font-weight:750;width:42px;height:42px;display:grid;place-items:center;position:relative;flex-shrink:0}
+.friendFace i{position:absolute;bottom:0;right:0;border-radius:50%;border:2px solid white;background:#19ac80;width:13px;height:13px}
+#friendBadge{margin-left:auto}.socialCount{display:inline-block;min-width:22px;border-radius:12px;text-align:center;font-size:.8rem;background:var(--purple);color:white;padding:2px 6px}
+#dmLog{height:clamp(240px,48vh,580px);overflow:auto;display:flex;flex-direction:column;gap:9px;padding:14px 4px;margin:14px 0;border-block:1px solid var(--line)}
+#dmLog .bubble{flex-shrink:0;max-width:85%;align-self:start;font-size:.98rem}
+#dmLog .own{align-self:end}#dmLog small{display:block;margin-top:5px}
+#dmForm{padding:0 0 12px}#dmForm input{flex:1}#dmForm button{padding:0 14px}
+#socialStatus:not(:empty){padding:12px;color:#ac402e}
+.stage>.scenery.myScene{width:100%;left:0;background:#e6dfff}.myScene img{width:100%;height:100%;object-fit:cover}
+.myScene:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#f0ecffe6,transparent 83%)}
+#trackLevel{width:98px;padding:0;accent-color:var(--purple);min-height:24px}
+.studio>.gap>.flex{flex-wrap:wrap}
+@media(min-width:1011px) and (max-width:1180px){nav button{padding:0 10px;gap:8px}}
+@media(max-height:900px){nav{gap:4px;margin:25px 0 22px}nav button{height:41px}}
+@media(max-width:800px){.gymLayout,.friendGrid{grid-template-columns:100%}.exerciseScroll{max-height:338px}.gymSelects select{font-size:.875rem}.gymDetail{scroll-margin-top:10px}.gymDetail .gymDemo .gymPic{max-height:180px}.friendIntro{padding:16px}#dmLog{height:41vh}}
+@media(max-width:540px){.gymRegions button{padding:7px 10px;font-size:.855rem}.gymRegions{gap:6px}.gymSelects{flex-wrap:wrap;gap:0 10px}.gymSelects label{flex:1 1 43%;margin:7px 0}.gymSelects label:last-child{flex-direction:row;align-items:center}.gymSelects label:last-child select{flex:1}.gymDetail h2{font-size:1.15rem}.gymNumbers{padding:14px 7px;gap:4px}.gymNumbers strong{font-size:1rem}.gymNumbers small{font-size:.8rem}.exerciseRow{padding:7px;gap:9px}.gymPic{width:54px;height:54px}.friendIntro .primary{padding:0 10px}.gymLayout .tabs button,main .tabs[data-gym] button{padding:0 9px}main:has(.gymLayout) .tabs button,.wrap>.tabs:has([data-action="fitness:History"]) button{padding:0 9px}.setRow input{padding:7px}.setRow label{font-size:.81rem}.setRow{gap:6px}.setRow .ib{width:23px}.liftLine{font-size:.875rem;gap:5px}}
+
