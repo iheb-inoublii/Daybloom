@@ -80,6 +80,7 @@ async function community(req,env,owner,key){
  return fail('Action unavailable')
 }
 function servePlus(path){
+ if(path==='/thorsten-1.js')return new Response(unpack64(ASSET[path]),{headers:{'Content-Type':'text/javascript;charset=utf-8','Cache-Control':'public,max-age=86400','Content-Security-Policy':"default-src 'none'; script-src 'wasm-unsafe-eval'; connect-src blob: https://cdn.jsdelivr.net https://huggingface.co https://*.hf.co https://*.huggingface.co"}})
  if(path==='/german-v1.js'){
  const body=new Response(Uint8Array.from(atob(ASSET[path]),c=>c.charCodeAt(0))).body.pipeThrough(new DecompressionStream('gzip'))
  return new Response(body,{headers:{'Content-Type':'text/javascript;charset=utf-8','Cache-Control':'public,max-age=604800','Content-Security-Policy':"default-src 'none'"}})

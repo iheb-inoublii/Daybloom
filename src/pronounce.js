@@ -2,6 +2,7 @@ const builtinGerman={name:'Daybloom German',voiceURI:'daybloom:de',lang:'de-DE',
 let speechWorker,speechSource,speechTimeout
 function stopGerman(){
  clearTimeout(speechTimeout)
+ if(typeof naturalSpeak==='function'){clearTimeout(neuralWait);if(neuralWorker)neuralIdle=setTimeout(releaseVoice,180000)}
  if(speechSource){try{speechSource.stop()}catch{}speechSource=null}
  window.speechSynthesis?.cancel()
 }
@@ -44,6 +45,7 @@ function speakWord(word,chosen){
  const ticket=++speechTicket
  stopGerman()
  const voices=germanVoices(),key=chosen?voiceKey(chosen):localStorage.germanVoice
+ if(key==='daybloom:thorsten')return naturalSpeak(word,ticket)
  const voice=voices.find(v=>voiceKey(v)===key)||voices[0]
  if(!voice||key===builtinGerman.voiceURI)return builtInSpeak(word,ticket)
  try{
