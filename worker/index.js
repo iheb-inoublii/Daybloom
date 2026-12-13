@@ -1,6 +1,11 @@
 export default {
  async fetch(req,env){
   const u=new URL(req.url)
+  if(u.pathname==='/favicon.ico' && (req.method==='GET'||req.method==='HEAD')){
+   return new Response(req.method==='HEAD'?null:Uint8Array.from(atob(FAVICON),c=>c.charCodeAt(0)),{
+    headers:{'Content-Type':'image/x-icon','Cache-Control':'public, max-age=86400','X-Content-Type-Options':'nosniff'}
+   })
+  }
   let owner=req.headers.get('oai-authenticated-user-id')
   if(u.pathname.startsWith('/api/')){
     const upload=u.pathname.startsWith('/api/files/')
