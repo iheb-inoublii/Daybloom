@@ -7,7 +7,7 @@ const ib=(a,i,t,c='',s=19)=>btn(a,icon(i,s),'ib '+c,t)
 const pad=n=>String(n).padStart(2,'0'), day=(d=new Date())=>[d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join('-')
 const shift=(date,n)=>{let d=new Date(date+'T12:00');d.setDate(d.getDate()+n);return day(d)}
 const fmt=(date,opts={month:'short',day:'numeric'})=>new Date(date+'T12:00').toLocaleDateString('en-US',opts)
-const clock=n=>pad(Math.floor(n/60))+':'+pad(n%60),minutes=s=>+s.slice(0,2)*60 + +s.slice(3)
+const clock=n=>pad(Math.floor(n/60))+':'+pad(n%60),minutes=s=>+s.slice(0,2)*60 + +s.slice(3,5)
 const duration=m=>m>=60?Math.floor(m/60)+'h'+(m%60?' '+m%60+'m':''):m+' min'
 const dateLabel=d=>d===day()?'Today':d===shift(day(),1)?'Tomorrow':fmt(d,{month:'short',day:'numeric',year:'numeric'})
 const cats={German:['languages','purple'],Career:['briefcase-business','blue'],Study:['graduation-cap','gold'],Health:['heart-pulse','mint'],Fitness:['dumbbell','pink'],Personal:['leaf','teal'],Work:['laptop','blue']}
@@ -97,12 +97,12 @@ function dashboard(){
  <div class="filters">${['All','To do','Done'].map((f,i)=>btn('filter:'+f,f+' <small>'+[list.length,list.length-done,done][i]+'</small>',filter===f?'chosen':'')).join('')}</div>
  ${taskRows(list.filter(t=>filter==='All'||Boolean(t.done)===(filter==='Done')))}
  ${btn('task',icon('plus',18)+'Add task','link add')}</section>
- <div class="stack">${focusCard()}${reminderCard()}</div></div>`
+ <div class="stack">${focusCard()}${reminderCard()}${studyPrompt()}</div></div>`
 }
 function taskRows(list){
  return list.map(t=>`<div class="task ${t.done?'done':''}">
  ${btn('done:'+t.id,t.done?icon('check',15):'','check',t.done?'Mark incomplete':'Complete '+t.name)}
- ${btn('task:'+t.id,`<b>${esc(t.name)}${t.high?' <span class="important">★</span>':''}</b><div class="meta">${chip(t.cat)}<span>${icon('clock',14)}${t.time?t.time+' · ':''}${duration(t.min)}</span></div>`,'taskname')}
+ ${btn('task:'+t.id,`<b>${esc(t.name)}${t.high?' <span class="important">★</span>':''}</b><div class="meta">${chip(t.cat)}<span>${icon('clock',14)}${page==='Planner'&&t.date!==date?fmt(t.date)+' · ':''}${t.time?t.time+' · ':''}${duration(t.min)}</span></div>`,'taskname')}
  ${t.done?'':ib('focus:'+t.id,'play','Focus on '+t.name,'round',15)}${ib('task:'+t.id,'ellipsis','Task options','muted',20)}</div>`).join('')||empty('list-checks',filter==='Done'?'No completed tasks yet':filter==='To do'?'All caught up!':'A clear schedule','')
 }
 function planner(){
@@ -216,6 +216,11 @@ function tick(){
  if(!r.example&&Date.parse(r.when)<=Date.now()&&!alerted.has(key)){alerted.add(key);notify('Reminder · '+r.name)}
  }
 }
+function studyPrompt(){
+ const due=all('note').flatMap(cards).filter(c=>c.due<=Date.now())
+ if(!due.length)return ''
+ return '<section class="card row wrapline"><div><h2>'+icon('brain',20)+'Study review</h2><p>'+due.length+' '+(due.length===1?'card':'cards')+' due</p></div>'+btn('quiz:due','Quiz me','soft')+'</section>'
+}
 function reminderCard(){
  let list=reminders().slice(0,3)
  return `<section class="card reminders">${title(icon('bell',20)+'Reminders',ib('reminder','plus','Add reminder','outline',17))}
@@ -265,8 +270,8 @@ function cards(note){
  })
 }
 function notes(){
- let list=all('note').reverse(),due=list.flatMap(cards).filter(c=>c.due<=Date.now())
- return `<section class="card row wrapline"><div><h2>${icon('brain')}Review queue</h2><p>${due.length} cards ready to review</p></div>${due.length?btn('quiz:due','Review due cards','primary'):''}</section><div class="notelist">
+ let list=all('note').reverse(),setAll=list.flatMap(cards),due=setAll.filter(c=>c.due<=Date.now()),next=Math.min(...setAll.map(c=>c.due))
+ return `<section class="card row wrapline"><div><h2>${icon('brain')}Review queue</h2><p>${due.length?due.length+(due.length===1?' card':' cards')+' ready to review':setAll.length?'Next review · '+new Date(next).toLocaleString([], {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}):'Create a note to start reviewing.'}</p></div>${due.length?btn('quiz:due','Review due cards','primary'):''}</section><div class="notelist">
  ${list.map(n=>{let set=cards(n);return `<section class="card">${title(chip(n.cat),ib('note:'+n.id,'pencil','Edit note'))}<h2>${esc(n.name)}</h2><div class="note">${esc(n.body)}</div><p>${set.filter(c=>c.level>=3).length} / ${set.length} memorized</p>
  <div class="row">${btn('note:'+n.id,'Open note','link')}${btn('quiz:'+n.id,icon('brain')+'Quiz me','soft')}</div></section>`}).join('')||empty('book-open','Write a note to make your first quiz.')}</div>`
 }
