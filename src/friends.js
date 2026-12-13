@@ -20,7 +20,7 @@ function friendList(){
  (f.state==='incoming'?btn('friendAccept:'+f.thread,'Accept','soft')+btn('friendBlock:'+f.thread,'Block','link'):'')+btn('friendRemove:'+f.thread,f.state==='blocked'?'Unblock':f.state==='sent'?'Cancel':'Decline','outline')+'</div></div>').join(''):'')
 }
 function friendMessages(){
- return (circle.thread===chatThread?circle.messages:[]).map(m=>'<div class="bubble '+(m.mine?'own':'')+'" '+(!m.mine&&m.unread?'data-unseen="'+m.seq+'"':'')+'><div>'+esc(m.message)+'</div>'+attachmentLink(m.attachment)+'<small>'+new Date(m.sent).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})+'</small>'+(m.mine?receipt(!m.unread):'')+'</div>').join('')||empty('message-circle',circle.thread===chatThread?'Say hello':'Opening chat…')
+ return (circle.thread===chatThread?circle.messages:[]).map(m=>'<div class="bubble '+(m.mine?'own':'')+'" '+(!m.mine&&m.unread?'data-unseen="'+m.seq+'"':'')+'><div>'+esc(m.message)+'</div>'+attachmentLink(m.attachment)+messageExtras(m,false)+'<small>'+new Date(m.sent).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})+'</small>'+(m.mine?receipt(!m.unread):'')+'</div>').join('')||empty('message-circle',circle.thread===chatThread?'Say hello':'Opening chat…')
 }
 function friendPanel(){
  const f=currentFriend()
@@ -89,7 +89,7 @@ async function friendAction(a,id){
   chatThread=id;render();$('#conversation')?.scrollIntoView?.({block:'nearest'});await refreshSocial()
   const log=$('#dmLog');if(log)log.scrollTop=log.scrollHeight
  }
- if(a==='friendOptions')dialog('Manage '+esc(friendLabel(f.label)),btn('friendRemove:'+id,'Remove friend','outline')+' '+btn('friendBlock:'+id,'Block','outline danger'))
+ if(a==='friendOptions')dialog('Manage '+esc(friendLabel(f.label)),strip(tool('Profile:'+id,'user','Profile'),tool('ReportUser:'+id,'shield-check','Report'))+btn('friendRemove:'+id,'Remove friend','outline')+' '+btn('friendBlock:'+id,'Block','outline danger'))
  if(a==='friendAccept')await refreshSocial('accept',{label:f.label})
  if(a==='friendRemove'||a==='friendBlock'){
   const block=a==='friendBlock',act=()=>refreshSocial(block?'block':'remove',{label:f.label})

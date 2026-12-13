@@ -141,7 +141,8 @@ function logMovement(x,s){
  dialog(s?'Edit entry':'Log sets','<h2>'+esc(x.name)+'</h2>'+(last?'<p>Last time · '+last.kg+' kg × '+last.reps+' reps · '+dateLabel(last.date)+'</p>':'')+field('Date','date',s?.date||day(),'date','required max="'+day()+'"')+'<div id="setGroup">'+setFields(0,s||last||{kg:x.gear==='Bodyweight'?0:''})+'</div>'+(s?'':btn('gymRow',icon('plus',16)+'Add another weight or rep count','link'))+'<p>For bodyweight sets, enter 0 kg or just the extra weight.</p>'+field('Notes (optional)','note',s?.note,'text','maxlength=250 placeholder="Grip, technique, effort…"'),v=>{
   const rows=Object.keys(v).filter(k=>/^kg\d+$/.test(k)).map((k,i)=>({kind:'set',id:s?.id||uid(),name:x.name,date:v.date,at:s?.at||Date.now()+i,kg:+v[k],reps:+v['reps'+k.slice(2)],sets:+v['sets'+k.slice(2)],note:v.note}))
   if(!rows.length||v.date>day())return false
-  exercise=x.name;change(...rows);toast(!s&&last&&rows.some(r=>r.kg>best)?'New weight record!':'Saved · '+sum(rows,r=>r.sets)+' sets')
+  if(!s&&prefs().autoRest)restUntil=Date.now()+1000*(prefs().rest||90)
+  exercise=x.name;change(...rows);restClock();toast(!s&&last&&rows.some(r=>r.kg>best)?'New weight record!':'Saved · '+sum(rows,r=>r.sets)+' sets')
  },s?'Update entry':'Save sets',s?.id)
 }
 function gymReset(){gymFilters={region:'All',muscle:'All muscles',gear:'All equipment',search:'',view:'All exercises'};gymLimit=18}

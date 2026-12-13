@@ -1,0 +1,155 @@
+let boardOpen=false,ink='purple',relayServers=[{urls:'stun:stun.cloudflare.com:3478'}],cardState='',swStarted=false
+async function communityAPI(op,values={}){
+ const r=await personalFetch('/api/community',{method:'POST',headers:{'X-Daybloom':account,'Content-Type':'application/json'},body:JSON.stringify({op,...values})})
+ const v=await r.json()
+ if(!r.ok)throw Error(v.error||'Try again later.')
+ return v
+}
+async function loadRelay(){
+ relayServers=[relayServers[0],...await communityAPI('relay').catch(()=>[])]
+}
+function weekly(){
+ const days=lastDays(1+(new Date().getDay()+6)%7)
+ return {week:days[0],minutes:sum(days,studied)}
+}
+async function publishCard(force=false){
+ const p=prefs()
+ if(file||!force&&!p.rank&&!p.publish)return
+ const body={...p.publish?{photo:p.photo,name:p.name,bio:p.bio}:{},...p.rank?weekly():{}}
+ const key=account+JSON.stringify(body)
+ if(!force&&key===cardState)return
+ cardState=key
+ try{await communityAPI('card',body)}catch{cardState='';if(force)toast('Sharing settings did not sync. Save preferences again.')}
+}
+function afterPlus(){
+ if(!document.documentElement)return
+ if(!swStarted&&navigator.serviceWorker){swStarted=true;navigator.serviceWorker.register('/sw.js').catch(()=>{})}
+ publishCard()
+ if(boardOpen&&page==='Study rooms'&&room)mountBoard()
+}
+function boardPanel(r){
+ return boardOpen?pane('Shared whiteboard',strip(...['purple','green','black','red'].map(k=>btn('moreInk:'+k,k,'soft')),r.admin?tool('Erase','trash-2','Clear'):'')+'<canvas id="board" aria-label="Draw together" width="1200" height="720"></canvas><small>Draw with a finger or mouse. The last 120 strokes are saved.</small>'):''
+}
+function drawBoard(extra){
+ const el=$('#board')
+ if(!el||!room)return
+ const ctx=el.getContext('2d')
+ ctx.clearRect(0,0,1200,720);ctx.lineWidth=4;ctx.lineCap='round';ctx.lineJoin='round'
+ for(let {points,ink} of (room.board||[]).concat(extra||[])){
+ ctx.strokeStyle={purple:'#6848ce',green:'#12826a',red:'#dd345a',black:'#222237'}[ink]
+ ctx.beginPath()
+ for(let i=0;i<points.length;i+=2)ctx.lineTo(points[i]*1.2,points[i+1]*.72)
+ ctx.stroke()
+ }
+}
+function mountBoard(){
+ drawBoard()
+ let el=$('#board'),points
+ if(!el)return
+ const unit=v=>Math.max(0,Math.min(1000,Math.round(v*1000)))
+ el.onpointermove=e=>{
+ if(!points||!el.hasPointerCapture(e.pointerId)||points.length>=800)return
+ const r=el.getBoundingClientRect()
+ points.push(unit((e.clientX-r.left)/r.width),unit((e.clientY-r.top)/r.height));drawBoard({points,ink})
+ }
+ el.onpointerdown=e=>{if(points)return;points=[];el.setPointerCapture(e.pointerId);el.onpointermove(e)}
+ el.onpointercancel=()=>{points=null;drawBoard()}
+ el.onpointerup=e=>{
+ if(!points||!el.hasPointerCapture(e.pointerId))return
+ el.onpointermove(e);command('board',{points,ink}).catch(e=>{toast(e.message);drawBoard()});points=null
+ }
+}
+async function accountCenter(){
+ const {list,copies,verified,mfa}=await communityAPI('settings')
+ dialog('Security & backups','<h2>Signed-in devices</h2>'+ (list.map(x=>listRow(x.label+(x.current?' · This device':''),'Expires '+new Date(x.expires).toLocaleDateString(),x.current?'':btn('moreRevoke:'+x.id,'Sign out','soft'))).join('')||blank('Device controls are available for Daybloom password accounts.'))+
+ (verified&&mailEnabled?tool('Mfa:'+(mfa?'off':'on'),'lock',mfa?'Disable login codes':'Enable email login codes'):blank('Login codes require a verified email and an active email service.'))+
+ '<h2>Daily backups</h2>'+blank('The first sync with changes each day saves a copy of your personal records. Up to seven copies are kept.')+copies.map(c=>listRow(c.day,'JSON',ib('moreCopy:'+c.day,'download','Download backup'))).join(''))
+}
+function messageExtras(m,group){
+ const n=group?m.hearts?.length:Number(!!m.info?.author)+Number(!!m.info?.recipient)
+ return '<div class="msgExtra"><small>'+((group?m.edited:m.info?.edited)?'Edited ':'')+(n?'❤️ '+n:'')+'</small>'+(/^Voice-note\.(webm|m4a)$/.test(m.attachment?.name)?ib('morePlay:'+m.attachment.id,'play','Play voice note'):'')+ib('moreMessage:'+(group?m.id:m.seq),'ellipsis','Message options')+'</div>'
+}
+function optionsForMessage(id,op){
+ const group=page==='Study rooms',f=currentFriend()
+ const m=group?room.chat.find(x=>x.id===id):circle.messages.find(x=>x.seq===+id)
+ if(!m||!group&&!f)return toast('Reopen this conversation.')
+ const mine=group?m.tag===room.me:m.mine,body=group?m.text:m.message
+ const send=(action,text)=>group?command('messageAction',{seq:id,action,text}):refreshSocial('messageAction',{seq:+id,thread:f.thread,label:f.label,action,text})
+ if(op==='Message')return dialog('Message',strip(tool('Reply:'+id,'message-circle','Reply'),tool('Heart:'+id,'heart-pulse','Toggle ❤️'),mine?tool('EditMsg:'+id,'pencil','Edit'):'',mine||group&&room.admin?tool('DeleteMsg:'+id,'trash-2','Delete'):'' ))
+ if(op==='Reply'){
+ modal.close();let input=$(group?'#chatForm input':'#dmForm input')
+ input.value='“'+(body||m.attachment?.name||'').slice(0,120)+'” '+input.value;input.dispatchEvent(new Event('input',{bubbles:true}));input.focus();return
+ }
+ if(op==='Heart'){modal.close();return send('react')}
+ const edit=op==='EditMsg'
+ mailStep(edit?'Edit message':'Delete this message?',edit?field('Message','text',body,'text','required maxlength='+(group?600:1000)):blank('This removes the message for everyone.'),async(v,current)=>{await send(edit?'edit':'delete',v.text);if(current())modal.close()},edit?'Save':'Delete')
+}
+async function voiceNote(scope){
+ if(!window.MediaRecorder||!navigator.mediaDevices)return toast('Recording is unavailable in this browser.')
+ if(scope==='room'&&selfMember()?.micLocked)return toast('Microphone locked by admin.')
+ const thread=scope==='room'?room.code:chatThread
+ const stream=await navigator.mediaDevices.getUserMedia({audio:true}),stop=()=>stream.getTracks().forEach(t=>t.stop())
+ if(thread!==(scope==='room'?room?.code:chatThread)||page!==(scope==='room'?'Study rooms':'Friends'))return stop()
+ try{
+ const rec=new MediaRecorder(stream),chunks=[]
+ dialog('Recording voice note',blank('Up to two minutes. Stop to preview before sending.'),()=>{finish();return false},'Stop recording')
+ const form=modal.querySelector('form')
+ const finish=()=>{if(rec.state==='recording')rec.stop();stop()}
+ modal.addEventListener('close',finish,{once:true})
+ const timeout=setTimeout(finish,120000)
+ rec.ondataavailable=e=>chunks.push(e.data)
+ rec.onstop=async()=>{
+ clearTimeout(timeout);stop()
+ if(!modal.open||!form.isConnected||thread!==(scope==='room'?room?.code:chatThread))return
+ const file=new File(chunks,['Voice-note',rec.mimeType.includes('mp4')?'m4a':'webm'].join('.'),{type:rec.mimeType})
+ await messageAction('msgAttach',scope)
+ const input=$('#msgFile')
+ if(!input)return
+ const dt=new DataTransfer();dt.items.add(file);input.files=dt.files
+ const player=document.createElement('audio');player.controls=true;player.src=URL.createObjectURL(file)
+ input.after(player);modal.addEventListener('close',()=>URL.revokeObjectURL(player.src),{once:true})
+ }
+ rec.start()
+ }catch(e){stop();throw e}
+}
+async function communityAction(a,id){
+ const f=circle.contacts.find(x=>x.thread===id)
+ switch(a){
+ case 'Account':return accountCenter()
+ case 'Copy':return download('Daybloom-'+id+'.json',JSON.stringify(await communityAPI('copy',{day:id})),'application/json')
+ case 'Revoke':await communityAPI('revoke',{id});return accountCenter()
+ case 'Mfa':{
+ const result=await recoveryCall('mfa')
+ return codePage('login','your verified address',result.id,async(check,current)=>{await recoveryCall('mfa',{enable:id==='on',check});if(current())await accountCenter()})
+ }
+ case 'Ranking':{
+ const mine=weekly(),entries=(await communityAPI('directory')).filter(x=>x.week===mine.week&&x.minutes!=null)
+ entries.push({...mine,label:'You'})
+ dialog('Weekly study challenge',blank('Reach 5 hours from Monday through Sunday. Only friends who opt in are listed.')+entries.sort((a,b)=>b.minutes-a.minutes).map(x=>listRow(x.label==='You'?'You':friendLabel(x.label),duration(x.minutes))+progress(Math.min(100,x.minutes/3))).join('')+blank(prefs().rank?'Friends can see your weekly minutes.':'Only you can see your minutes.')+tool('Customize','settings','Sharing preferences'));return
+ }
+ case 'Profile':{
+ const x=(await communityAPI('directory')).find(x=>x.label===f.label)
+ dialog(esc(friendLabel(f.label)),(x?.photo?'<img class="miniPhoto" src="'+esc(x.photo)+'">':'')+listRow(x?.name||'',x?.bio||'No bio shared.'));return
+ }
+ case 'ReportUser':return mailStep('Report account',field('What happened?','details','','text','required maxlength=1000'),async(v,current)=>{await communityAPI('report',{label:f.label,details:v.details});if(current())modal.close();toast('Report saved for review')},'Report')
+ case 'Blocker':return dialog('Desktop website blocker',blank('Download and unzip the extension. Open Extensions in Brave or Chrome, turn on Developer mode, select Load unpacked and choose the extracted folder. Open the extension and choose sites for a 25-minute break. On phones use the built-in Screen Time or Digital Wellbeing controls.')+'<a href="/blocker.zip" download>Download extension</a>')
+ case 'Groups':return dialog('Saved groups',all('group').map(x=>listRow(x.name,x.code,btn('moreJoin:'+x.code,'Join','soft')+ib('moreForget:'+x.id,'trash-2','Remove shortcut'))).join('')||blank('Open a room and choose Keep group to save it here.'))
+ case 'Forget':change(remove(id));return communityAction('Groups')
+ case 'Join':return roomForm(false,id)
+ case 'Group':if(room.admin&&!room.permanent)await command('permanent');change({kind:'group',id:'group'+room.code,code:room.code,name:room.title});return toast(room.permanent?'Group saved':'Shortcut saved until the room expires')
+ case 'Lobby':quietRoom();return clearRoom()
+ case 'Board':boardOpen=!boardOpen;return render()
+ case 'Ink':ink=id;return toast('Ink · '+id)
+ case 'Erase':return command('board',{clear:true})
+ case 'Message':case 'Heart':case 'Reply':case 'EditMsg':case 'DeleteMsg':return optionsForMessage(id,a)
+ case 'Voice':return voiceNote(id)
+ case 'Play':{
+ const r=await personalFetch(messagePath(page==='Study rooms'?room.code:chatThread,id),{headers:{'X-Daybloom':account}})
+ if(!r.ok)throw Error('Voice note unavailable.')
+ const url=URL.createObjectURL(await r.blob())
+ dialog('Voice note','<audio controls autoplay src="'+url+'"></audio>')
+ modal.addEventListener('close',()=>URL.revokeObjectURL(url),{once:true});return
+ }
+ }
+}
+

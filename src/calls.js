@@ -28,7 +28,7 @@ function guestList(r){
  <p>${r.admin?'Lock to restrict entry to invited accounts. Allowing a device never turns it on.':'Join the call to see or hear others. You control when your camera and microphone turn on.'}</p></section>`
 }
 function chatHtml(r){
- return r.chat.map(m=>`<div class="bubble ${m.tag===r.me?'own':''}" ${m.tag!==r.me&&!m.readers?.includes(r.me)?'data-unseen="'+m.id+'"':''}><div class="flex"><b>${esc(m.name)}${m.host?' · Admin':''}</b><small>${new Date(m.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</small>${r.admin?ib('roomErase:'+m.id,'x','Remove message','',14):''}</div><div>${esc(m.text)}</div>${attachmentLink(m.attachment)}${m.tag===r.me?receipt(m.readers?.length,true):''}</div>`).join('')||empty('messages-square','Start the conversation','You can type without joining the call.')
+ return r.chat.map(m=>`<div class="bubble ${m.tag===r.me?'own':''}" ${m.tag!==r.me&&!m.readers?.includes(r.me)?'data-unseen="'+m.id+'"':''}><div class="flex"><b>${esc(m.name)}${m.host?' · Admin':''}</b><small>${new Date(m.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</small>${r.admin?ib('roomErase:'+m.id,'x','Remove message','',14):''}</div><div>${esc(m.text)}</div>${attachmentLink(m.attachment)}${messageExtras(m,true)}${m.tag===r.me?receipt(m.readers?.length,true):''}</div>`).join('')||empty('messages-square','Start the conversation','You can type without joining the call.')
 }
 function callPanel(r){
  const me=selfMember(),joined=onCall(),members=r.members.filter(m=>m.call)
@@ -118,7 +118,7 @@ async function establish(m,description){
   return
  }
  if(!offers&&!description)return
- const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.cloudflare.com:3478'}]})
+ const pc=new RTCPeerConnection({iceServers:relayServers})
  p={pc,video:new MediaStream(),audio:new Audio(),senders:{}}
  links.set(id,p)
  p.audio.muted=true;p.audio.autoplay=true
@@ -179,6 +179,7 @@ async function groupAction(a,id){
   if(!window.RTCPeerConnection)return toast('Video calling is unavailable in this browser.')
   roomBusy=true
   try{
+   await loadRelay()
    let r=await requestRoom('call',{value:true})
    activeCall=r.members.find(m=>m.tag===r.me).call
    showRoom(r,true)

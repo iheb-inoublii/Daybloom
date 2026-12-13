@@ -51,6 +51,20 @@ async function friendsApi(req,db,owner,key,path,env){
   }else if(op==='seen'&&edge.state==='active'&&b.thread===edge.thread&&Number.isSafeInteger(b.seq)){
    thread=edge.thread
    await sql('UPDATE circle_chat SET unread=0 WHERE thread=? AND sender<>? AND unread=1 AND seq<=? AND EXISTS (SELECT 1 FROM circle_chat WHERE thread=? AND seq=? AND sender<>?)',thread,key,b.seq,thread,b.seq,key).run()
+  }else if(op==='messageAction'&&edge.state==='active'&&b.thread===edge.thread&&Number.isSafeInteger(b.seq)){
+   thread=edge.thread
+   let msg=await one('SELECT sender,details,attachment FROM circle_chat WHERE thread=? AND seq=?',thread,b.seq)
+   if(!msg)return fail('Message unavailable')
+   const info=JSON.parse(msg.details||'{}'),mine=msg.sender===key
+   if(b.action==='delete'&&mine){
+    await sql('DELETE FROM circle_chat WHERE thread=? AND seq=? AND sender=?',thread,b.seq,key).run()
+    if(msg.attachment)await sql('UPDATE room_files SET expires=0 WHERE path=?','/api/files/'+thread+'/message/'+JSON.parse(msg.attachment).id).run()
+   }else if(b.action==='react'){
+    const k=mine?'author':'recipient'
+    await sql("UPDATE circle_chat SET details=json_set(coalesce(details,'{}'),?,?) WHERE thread=? AND seq=?",'$.'+k,info[k]?'':'❤️',thread,b.seq).run()
+   }else if(b.action==='edit'&&mine&&typeof b.text==='string'&&b.text.trim()&&b.text.length<=1000){
+    await sql("UPDATE circle_chat SET message=?,unread=1,details=json_set(coalesce(details,'{}'),'$.edited',1) WHERE thread=? AND seq=? AND sender=?",b.text.trim(),thread,b.seq,key).run()
+   }else return fail('Action unavailable',403)
   }else if(op==='send'&&edge.state==='active'){
    const msg=typeof b.text==='string'?b.text.trim():''
    if(!msg||msg.length>1000)return fail('Write a message up to 1,000 characters.')
@@ -68,8 +82,8 @@ async function friendsApi(req,db,owner,key,path,env){
  const opened=contacts.find(x=>x.thread===thread&&x.state==='active')
  let messages=[]
  if(opened){
-  messages=(await sql('SELECT seq,sender=? AS mine,message,sent,unread,attachment FROM circle_chat WHERE thread=? ORDER BY seq DESC LIMIT 100',key,thread).all()).results.reverse()
-  for(const m of messages)if(m.attachment)m.attachment=JSON.parse(m.attachment)
+  messages=(await sql('SELECT seq,sender=? AS mine,message,sent,unread,attachment,details FROM circle_chat WHERE thread=? ORDER BY seq DESC LIMIT 100',key,thread).all()).results.reverse()
+  for(const m of messages){if(m.attachment)m.attachment=JSON.parse(m.attachment);m.info=JSON.parse(m.details||'{}');delete m.details}
  }
  return json({label:me.label,contacts,messages,thread:opened?.thread||''})
 }

@@ -1,0 +1,71 @@
+async function startDevice(req,db,uid,rest={}){
+ const token=crypto.randomUUID(),expires=Date.now()+2592000000
+ const agent=req.headers.get('user-agent')||''
+ const label=/iPhone|iPad/.test(agent)?'iOS':/Android/.test(agent)?'Android':/Windows/.test(agent)?'Windows':/Mac/.test(agent)?'Mac':'Browser'
+ await db.prepare('INSERT INTO devices VALUES(?,?,?,?)').bind(await fingerprint(token),uid,label,expires).run()
+ return json({uid,now:Date.now(),token,...rest})
+}
+async function backup(env,key,records){
+ if(!env.BUCKET)return
+ const day=new Date().toISOString().slice(0,10),path='backup/'+key+'/'
+ const sql=(q,...args)=>env.DB.prepare(q).bind(...args)
+ const added=await sql('INSERT OR IGNORE INTO activity_copies VALUES(?,?)',key,day).run()
+ if(!added.meta.changes)return
+ try{
+ await env.BUCKET.put(path+day,JSON.stringify(records))
+ }catch(e){await sql('DELETE FROM activity_copies WHERE owner=? AND day=?',key,day).run();throw e}
+ const old=(await sql('SELECT day FROM activity_copies WHERE owner=? ORDER BY day DESC LIMIT 10 OFFSET 7',key).all()).results
+ for(const x of old){await env.BUCKET.delete([path+x.day]);await sql('DELETE FROM activity_copies WHERE owner=? AND day=?',key,x.day).run()}
+}
+async function community(req,env,owner,key){
+ if(req.method!=='POST')return fail('POST required',405)
+ const b=await req.json().catch(()=>null)
+ if(!b||JSON.stringify(b).length>48000)return fail('Invalid request')
+ const db=env.DB,sql=(q,...args)=>db.prepare(q).bind(...args),one=async(...q)=>(await sql(...q).all()).results[0]
+ const uid=owner.startsWith('bloom:')?owner.slice(6):null,now=Date.now(),current=await fingerprint(req.headers.get('X-Device')||'')
+ if(b.op==='settings'){
+ const list=uid?(await sql('SELECT * FROM devices WHERE account=? AND expires>? ORDER BY expires DESC',uid,now).all()).results.map(d=>({label:d.label,expires:d.expires,id:d.token,current:d.token===current})):[]
+ const copies=(await sql('SELECT day FROM activity_copies WHERE owner=? ORDER BY day DESC LIMIT 7',key).all()).results
+ const user=uid?await one('SELECT email,mfa FROM bloom_profiles WHERE uid=?',uid):null
+ return json({list,copies,verified:!!user?.email,mfa:!!user?.mfa,relay:!!(env.TURN_SECRET&&env.TURN_URL)})
+ }
+ if(b.op==='revoke'&&uid){
+ await sql('UPDATE devices SET expires=0 WHERE token=? AND account=?',b.id,uid).run()
+ return json({ok:true})
+ }
+ if(b.op==='copy'&&typeof b.day==='string'&&/^\d{4}-\d\d-\d\d$/.test(b.day)){
+ const object=await env.BUCKET.get('backup/'+key+'/'+b.day)
+ if(!object)return fail('Copy unavailable')
+ return new Response(object.body,{headers:{'Content-Type':'application/json','Cache-Control':'private, no-store'}})
+ }
+ if(b.op==='relay'){
+ if(!env.TURN_SECRET||!/^turns?:/.test(env.TURN_URL||''))return json([])
+ const username=Math.floor(now/1000+86400)+':'+crypto.randomUUID()
+ const h=await crypto.subtle.importKey('raw',packText(env.TURN_SECRET),{name:'HMAC',hash:'SHA-1'},false,['sign'])
+ const credential=btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.sign('HMAC',h,packText(username)))))
+ return json([{urls:env.TURN_URL,username,credential}])
+ }
+ if(b.op==='card'){
+ const photo=typeof b.photo==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(b.photo)?b.photo:''
+ const body={photo,bio:String(b.bio||'').slice(0,120),name:String(b.name||'').slice(0,24),week:String(b.week||'').slice(0,10),minutes:Number.isInteger(b.minutes)?Math.min(10080,Math.max(0,b.minutes)):null}
+ await sql('INSERT OR REPLACE INTO member_cards VALUES(?,?)',key,JSON.stringify(body)).run()
+ return json({ok:true})
+ }
+ if(b.op==='directory'){
+ const list=(await sql("SELECT p.label,c.body FROM circle_edges e JOIN circle_people p ON p.id=CASE WHEN e.a=? THEN e.b ELSE e.a END JOIN member_cards c ON c.owner=p.id WHERE (e.a=? OR e.b=?) AND e.state='active' LIMIT 60",key,key,key).all()).results
+ return json(list.map(x=>({label:x.label,...JSON.parse(x.body)})))
+ }
+ if(b.op==='report'&&b.details&&await allowed(db,'reports:'+key,8,3600000)){
+ const person=await circleFind(db,b.label)
+ if(!person)return fail('Unknown account')
+ await sql('INSERT INTO user_reports VALUES(?,?,?,?,?)',crypto.randomUUID(),key,person.id,String(b.details).slice(0,1000),now).run()
+ return json({ok:true})
+ }
+ return fail('Action unavailable')
+}
+function servePlus(path){
+ if(path==='/manifest.webmanifest')return new Response(JSON.stringify({name:'Daybloom',short_name:'Daybloom',start_url:'/',scope:'/',display:'standalone',background_color:'#f8f9fd',theme_color:'#7052e9',icons:[192,512].map(n=>({src:'/app-'+n+'.png',type:'image/png',sizes:n+'x'+n}))}),{headers:{'Content-Type':'application/manifest+json'}})
+ if(!Object.hasOwn(ASSET,path))return
+ const type=path.endsWith('.png')?'image/png':path.endsWith('.zip')?'application/zip':'text/javascript'
+ return new Response(Uint8Array.from(atob(ASSET[path]),c=>c.charCodeAt(0)),{headers:{'Content-Type':type,'Cache-Control':path==='/sw.js'?'no-cache':'public, max-age=3600'}})
+}

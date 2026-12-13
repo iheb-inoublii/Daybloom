@@ -36,7 +36,7 @@ const messageEmoji=['😀','😄','😂','🤣','😉','😊','🥰','😍','�
 const attachmentTypes='.pdf,.docx,.xlsx,.pptx,.txt,.md,.csv,.odt,.ods,.odp,.jpg,.jpeg,.png,.gif,.webp,.mp3,.wav,.m4a,.mp4,.webm,.mov,.zip'
 function messageTools(scope){
  const clip='<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 11 11 21a6 6 0 0 1-8-9L14 2a4 4 0 0 1 6 6L9 18a2 2 0 1 1-3-3l10-9"/></svg>'
- return ib('msgEmoji:'+scope,'smile','Add emoji','msgTool')+btn('msgAttach:'+scope,clip,'ib msgTool','Attach file')
+ return ib('moreVoice:'+scope,'mic','Record voice note','msgTool')+ib('msgEmoji:'+scope,'smile','Add emoji','msgTool')+btn('msgAttach:'+scope,clip,'ib msgTool','Attach file')
 }
 function receipt(seen,group=false){
  return '<small class="msgReceipt '+(seen?'viewed':'')+'">'+icon(seen?'check-check':'check',15)+(seen?group?'Seen by '+seen:'Seen':'Sent')+'</small>'

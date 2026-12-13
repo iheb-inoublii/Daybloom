@@ -11,7 +11,7 @@ function studio(){
  let r=room,me=r.members.find(m=>m.tag===r.me),live=!!r.end&&roomLeft()>0
  let finished=r.end&&!live&&r.mins===25
  return `<section class="card studio">
- <div class="row heading wrapline"><div><h2>${esc(r.title)}</h2><small>${r.admin?'You’re the admin':'Study room'} · ${r.locked?'Locked':'Open by code'} · Expires ${new Date(r.expires).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</small></div>
+ <div class="row heading wrapline"><div><h2>${esc(r.title)}</h2><small>${r.admin?'You’re the admin':'Study room'} · ${r.locked?'Locked':'Open by code'} · ${r.permanent?'Saved group':'Expires '+new Date(r.expires).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</small></div>
  <div class="flex">${btn('roomCopy',esc(r.code)+icon('copy',16),'soft','Copy room code')}${btn('roomLeave',r.admin?'End room':'Leave','outline')}</div></div>
  ${roomError?'<p class="danger">'+esc(roomError)+'</p>':''}
  <div class="stage">${r.cover?customCover():scene(r.theme)}<div class="stageContent"><span class="chip">${live?'In progress':r.end?'Round complete':r.mins===25?'Focus':'Break'}</span><div id="sharedTime"></div>
@@ -23,6 +23,7 @@ function studio(){
  ${stream||watching?'<div class="screen"><video id="screen" autoplay muted playsinline controls></video><p id="connectionNote">'+esc(connectionNote)+'</p></div>':''}
  </section>
  ${callPanel(r)}
+ ${boardPanel(r)}
  <div class="notelist">${guestList(r)}
  <section class="card">${title('Room atmosphere')}<p>Background · ${r.cover?'Uploaded photo':themes[r.theme]} ${r.cover&&roomUrls.cover?.error?btn('photoRetry','Retry photo','link'):''}</p>
  <div class="themes">${themes.map((name,i)=>r.admin?btn('roomTheme:'+i,scene(i),!r.cover&&r.theme===i?'current':'',name):!r.cover&&i===r.theme?scene(i):'').join('')}</div>
@@ -49,9 +50,11 @@ function showRoom(r,force=false){
  if(!r.admin&&watching&&r.share!==connectedShare)endStream()
  if(r.admin&&stream&&r.share!==connectedShare)endStream()
  syncCall()
+ if(!old?.members?.some(m=>m.call)&&r.members.some(m=>m.call)&&!activeCall)notify('Call started in '+r.title)
+ if(boardOpen&&page==='Study rooms'&&JSON.stringify(old?.board)!==JSON.stringify(r.board))drawBoard()
  paintDock()
  if(page==='Study rooms'){
- let digest=JSON.stringify({...r,signals:null,chat:null,now:0,done:roomLeft()===0})
+ let digest=JSON.stringify({...r,signals:null,chat:null,board:null,now:0,done:roomLeft()===0})
  if(!force&&lastPaint===digest&&JSON.stringify(old?.chat)!==JSON.stringify(r.chat)){
   let list=$('#messages')
   if(list){let tail=list.scrollHeight-list.scrollTop-list.clientHeight<45;list.innerHTML=chatHtml(r);if(tail)list.scrollTop=list.scrollHeight}
@@ -61,7 +64,7 @@ function showRoom(r,force=false){
  }
 }
 function clearRoom(){
- stopCall(false);chatDraft='';invitations=[];inboxFetched=0;room=null;refreshMedia();sessionStorage.removeItem(roomKey);endStream();listen(0);lastPaint='';roomError='';render()
+ boardOpen=false;stopCall(false);chatDraft='';invitations=[];inboxFetched=0;room=null;refreshMedia();sessionStorage.removeItem(roomKey);endStream();listen(0);lastPaint='';roomError='';render()
 }
 async function resumeRoom(){
  let code=sessionStorage.getItem(roomKey)
@@ -93,7 +96,7 @@ async function command(op,details={}){
  let r=await requestRoom(op,details)
  if(r.closed){clearRoom();toast('Room closed');return}
  if(op==='share'&&details.value)connectedShare=r.share
- showRoom(r,true)
+ showRoom(r,op!=='board')
  }finally{roomBusy=false}
 }
 function roomForm(create,code=''){
@@ -212,7 +215,7 @@ function handleConnections(){
  }
 }
 async function connectPeer(m){
- let pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.cloudflare.com:3478'}]}),host=room.admin,code=room.code
+ let pc=new RTCPeerConnection({iceServers:relayServers}),host=room.admin,code=room.code
  peers.set(m.watch,pc)
  pc.onconnectionstatechange=()=>{if(pc.connectionState==='failed')connectionNote='Direct connection unavailable. Try another network.'}
  if(host)stream.getTracks().forEach(t=>pc.addTrack(t,stream))

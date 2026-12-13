@@ -1,13 +1,13 @@
 const mailReady=env=>!!(env.RESEND_API_KEY&&env.DAYBLOOM_FROM)
 const normalizeEmail=s=>typeof s==='string'?s.trim().toLowerCase():''
-async function issueMail(req,env,profileId=''){
+async function issueMail(req,env,profileId='',loginEmail=''){
  const db=env.DB
  const sql=(q,...args)=>db.prepare(q).bind(...args)
  if(req.method!=='POST'||!mailReady(env))return fail('Email delivery is not configured yet.',503)
- const b=await req.json().catch(()=>null)
+ const b=loginEmail?{purpose:'login',email:loginEmail}:await req.json().catch(()=>null)
  if(!b||JSON.stringify(b).length>1200)return fail('Invalid request')
  const {purpose}=b,email=normalizeEmail(b.email),handle=b.handle
- if(!['signup','reset','attach'].includes(purpose)||(purpose==='attach')!==!!profileId)return fail('Invalid verification request')
+ if(!loginEmail&&(!['signup','reset','attach'].includes(purpose)||(purpose==='attach')!==!!profileId))return fail('Invalid verification request')
  if(email.length>254||!/^[a-z0-9._%+~-]+@[a-z0-9.-]+\.[a-z]{2,63}$/.test(email))return fail('Enter a valid email address.')
  if(purpose==='signup'&&!handleOK(handle))return fail('Choose a valid username.')
  const ip=req.headers.get('cf-connecting-ip')||req.headers.get('x-real-ip')||'shared'
@@ -16,7 +16,7 @@ async function issueMail(req,env,profileId=''){
  const id=crypto.randomUUID()
  const subject=purpose==='reset'?existing?.uid:purpose==='signup'?handle:profileId
  if(purpose==='reset'&&!existing)return json({id})
- if(purpose!=='reset'&&existing)return fail('This address is already in use. Try signing in.',409)
+ if(!loginEmail&&purpose!=='reset'&&existing)return fail('This address is already in use. Try signing in.',409)
  if(purpose==='attach'&&!(await sql('SELECT uid FROM bloom_profiles WHERE uid=? AND email IS NULL',profileId).all()).results.length)return fail('This account already has an email.')
  if(purpose==='signup'&&(await sql('SELECT uid FROM bloom_profiles WHERE handle=?',handle).all()).results.length)return fail('That username is taken.',409)
  const code=String(crypto.getRandomValues(new Uint32Array(1))[0]%100000000).padStart(8,'0')
@@ -24,7 +24,7 @@ async function issueMail(req,env,profileId=''){
  const now=Date.now()
  await db.batch([sql('DELETE FROM email_codes WHERE expires<=? OR (purpose=? AND address=?)',now,purpose,email),
  sql('INSERT INTO email_codes VALUES(?,?,?,?,?,?,5)',id,purpose,email,subject,digest,now+600000)])
- const action=purpose==='reset'?'reset your password':purpose==='attach'?'add a recovery email':'verify your email'
+ const action=loginEmail?'sign in':purpose==='reset'?'reset your password':purpose==='attach'?'add a recovery email':'verify your email'
  let res
  try{res=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({
   from:env.DAYBLOOM_FROM,to:[email],subject:purpose==='reset'?'Reset your Daybloom password':'Verify your Daybloom email',
@@ -54,6 +54,15 @@ async function recoveryAPI(req,env,owner,path){
  if(!owner.startsWith('bloom:'))return fail('Use your original sign-in provider.',403)
  const uid=owner.slice(6)
  if(path==='/api/recovery/send')return issueMail(req,env,uid)
+ if(path==='/api/recovery/mfa'&&req.method==='POST'&&mailReady(env)){
+ const input=await req.json()
+ const row=(await env.DB.prepare('SELECT email FROM bloom_profiles WHERE uid=?').bind(uid).all()).results[0]
+ if(!row?.email)return fail('Verify a recovery email first.')
+ if(!input.check)return issueMail(req,env,uid,row.email)
+ if(!await consumeMail(env,input.check,'login',uid))return invalidCode()
+ await env.DB.prepare('UPDATE bloom_profiles SET mfa=? WHERE uid=?').bind(input.enable?1:0,uid).run()
+ return json({ok:true})
+ }
  if(path==='/api/recovery/status'){
  const result=(await env.DB.prepare('SELECT email FROM bloom_profiles WHERE uid=?').bind(uid).all()).results[0]
  return json({email:result?.email||''})

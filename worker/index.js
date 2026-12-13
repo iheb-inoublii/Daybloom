@@ -6,6 +6,7 @@ export default {
     headers:{'Content-Type':'image/x-icon','Cache-Control':'public, max-age=86400','X-Content-Type-Options':'nosniff'}
    })
   }
+  const asset=servePlus(u.pathname);if(asset)return asset
   let owner=req.headers.get('oai-authenticated-user-id')
   if(u.pathname.startsWith('/api/')){
     const upload=u.pathname.startsWith('/api/files/')
@@ -17,6 +18,7 @@ export default {
     const key=owner?await fingerprint(owner):''
     if(!owner||req.headers.get('X-Daybloom')!==key)return fail('Sign in again',401)
     if(u.pathname.startsWith('/api/recovery/'))return recoveryAPI(req,env,owner,u.pathname)
+    if(u.pathname==='/api/community')return community(req,env,owner,key)
     if(upload)return u.pathname.includes('/message/')?messageFile(req,env,key,u.pathname):roomFile(req,env,key,u.pathname)
     if(u.pathname==='/api/friends'||u.pathname.startsWith('/api/friends/'))return friendsApi(req,env.DB,owner,key,u.pathname,env)
     if(u.pathname==='/api/room'){
@@ -33,10 +35,12 @@ export default {
       await db.batch(rows.map(r=>r.del?db.prepare('DELETE FROM records WHERE owner=? AND id=?').bind(owner,r.id):db.prepare('INSERT OR REPLACE INTO records(owner,id,body) VALUES(?,?,?)').bind(owner,r.id,JSON.stringify(r))))
     }else if(req.method!=='GET')return new Response('',{status:405})
     const rows=await db.prepare('SELECT body FROM records WHERE owner=?').bind(owner).all()
-    return Response.json(rows.results.map(r=>JSON.parse(r.body)),{headers:{'Cache-Control':'no-store'}})
+    const records=rows.results.map(r=>JSON.parse(r.body))
+    if(req.method==='POST')await backup(env,key,records).catch(()=>{})
+    return Response.json(records,{headers:{'Cache-Control':'no-store'}})
   }
   const nonce=crypto.randomUUID().replaceAll('-','')
   const key=owner?await fingerprint(owner):''
-  return new Response(HTML.replace('<script>', '<script nonce="'+nonce+'">').replace('/*ACCOUNT*/',JSON.stringify(key)).replace('/*MAIL*/',String(mailReady(env))),{headers:{'content-type':'text/html;charset=utf-8','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer',"Content-Security-Policy":"default-src 'self'; connect-src 'self'; script-src 'nonce-"+nonce+"'; style-src 'self' 'unsafe-inline'; font-src data:; img-src 'self' data: blob: https://raw.githubusercontent.com; media-src 'self' blob:; base-uri 'none'; form-action 'self'; object-src 'none'"}})
+  return new Response(HTML.replace('<script>', '<script nonce="'+nonce+'">').replace('/*ACCOUNT*/',JSON.stringify(key)).replace('/*MAIL*/',String(mailReady(env))),{headers:{'content-type':'text/html;charset=utf-8','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer',"Content-Security-Policy":"default-src 'self'; connect-src 'self'; worker-src 'self' blob:; script-src 'self' 'nonce-"+nonce+"'; style-src 'self' 'unsafe-inline'; font-src data:; img-src 'self' data: blob: https://raw.githubusercontent.com; media-src 'self' blob:; base-uri 'none'; form-action 'self'; object-src 'none'"}})
  }
 }

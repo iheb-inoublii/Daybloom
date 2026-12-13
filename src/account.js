@@ -68,18 +68,23 @@ async function openKey(handle,password,create,check=null){
   user=await accountCall(check?.grant?'reset':'register',{handle,salt,proof,sealed,pub,check,grant:check?.grant})
  }else{
   user=await accountCall('unlock',{handle,proof})
+  if(user.challenge){
+   const code=await new Promise(resolve=>{dialog('Check your email',field('8-digit sign-in code','code','','text','required autofocus inputmode="numeric" pattern="[0-9]{8}"'),v=>resolve(v.code),'Verify');modal.addEventListener('close',()=>resolve(null),{once:true})})
+   if(!code)throw Error('Sign-in cancelled.')
+   user=await accountCall('unlock',{handle,proof,check:{code,id:user.challenge}})
+  }
   const sealed=bin(user.sealed)
   privateBytes=await crypto.subtle.decrypt({name:'AES-GCM',iv:sealed.slice(0,12),additionalData:bytes(handle)},enc,sealed.slice(12))
  }
  const key=await crypto.subtle.importKey('pkcs8',privateBytes,curve,false,['sign'])
- return {key,handle,id:user.uid,offset:user.now-Date.now(),expires:Date.now()+30*86400000}
+ return {key,handle,token:user.token,id:user.uid,offset:user.now-Date.now(),expires:Date.now()+30*86400000}
 }
 async function personalFetch(path,opts){
  if(!profile)return fetch(path,opts)
  const {id,key,offset}=profile,stamp=String(Date.now()+offset),nonce=crypto.randomUUID()
  const msg=JSON.stringify(['Daybloom v1',id,stamp,nonce,opts.method||'GET',path,opts.headers?.['X-File-Hash']||opts.body||''])
  const signature=b64(await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},key,bytes(msg)))
- return fetch(path,{...opts,headers:{...opts.headers,'X-Bloom-ID':id,'X-Bloom-Time':stamp,'X-Bloom-Nonce':nonce,'X-Bloom-Signature':signature}})
+ return fetch(path,{...opts,headers:{...opts.headers,...profile.token?{'X-Device':profile.token}:{},'X-Bloom-ID':id,'X-Bloom-Time':stamp,'X-Bloom-Nonce':nonce,'X-Bloom-Signature':signature}})
 }
 function accountPage(create=false,message=''){
  const words=create?['Create your account','Choose a username and password to start a private planner.']:['Welcome back','Sign in to pick up where you left off.']
@@ -173,6 +178,7 @@ document.addEventListener('click',async e=>{
  quietRoom();sessionStorage.removeItem(roomKey)
  if(profile){
   e.preventDefault()
+  if(profile.token)await communityAPI('revoke',{id:await hexHash(profile.token)}).catch(()=>{})
   try{await deviceKey('delete')}catch{if(await deviceKey('get').catch(()=>null)){toast('Unable to sign out. Clear site data on this device.');return}}
   clearMarker();logouts?.postMessage(account);location.replace('/welcome')
  }

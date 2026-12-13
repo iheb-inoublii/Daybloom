@@ -41,7 +41,9 @@ async function profileAPI(req,env,path){
   const uid=changed.results[0]?.subject
   if(!uid)return invalidCode()
   const ok=await db.prepare('UPDATE bloom_profiles SET salt=?,verifier=?,sealed=?,pub=? WHERE uid=? AND handle=?').bind(salt,verifier,sealed,pub,uid,handle).run()
-  return ok.meta.changes?json({uid,now:Date.now()}):invalidCode()
+  if(!ok.meta.changes)return invalidCode()
+  await db.prepare('UPDATE devices SET expires=0 WHERE account=?').bind(uid).run()
+  return startDevice(req,db,uid)
  }
  const uid=crypto.randomUUID()
  let email=null
@@ -51,17 +53,31 @@ async function profileAPI(req,env,path){
  }
  const ok=await db.prepare('INSERT OR IGNORE INTO bloom_profiles(handle,uid,salt,verifier,sealed,pub,created,email) VALUES(?,?,?,?,?,?,?,?)').bind(handle,uid,salt,verifier,sealed,pub,Date.now(),email).run()
  if(!ok.meta.changes)return fail('That username is taken. Please choose another.',409)
- return json({uid,now:Date.now()})
+ return startDevice(req,db,uid)
  }
  if(!await allowed(db,'unlock:'+handle,15,300000))return fail('Try signing in again in five minutes.',429)
- const row=(await db.prepare('SELECT uid,sealed FROM bloom_profiles WHERE handle=? AND verifier=?').bind(handle,verifier).all()).results[0]
- return row?json({...row,now:Date.now()}):fail('Check your username and password.',401)
+ const row=(await db.prepare('SELECT uid,sealed,mfa,email FROM bloom_profiles WHERE handle=? AND verifier=?').bind(handle,verifier).all()).results[0]
+ if(!row)return fail('Check your username and password.',401)
+ if(row.mfa){
+ if(!input.check){
+ const sent=await issueMail(req,env,row.uid,row.email)
+ if(!sent.ok)return sent
+ return json({challenge:(await sent.json()).id})
+ }
+ if(!await consumeMail(env,input.check,'login',row.uid))return invalidCode()
+ }
+ return startDevice(req,db,row.uid,{sealed:row.sealed})
 }
 async function profileOwner(req,db,u){
  const id=req.headers.get('X-Bloom-ID'),stamp=req.headers.get('X-Bloom-Time'),nonce=req.headers.get('X-Bloom-Nonce'),signature=req.headers.get('X-Bloom-Signature')
  if(!id||!signature||signature.length>100||!/^\d{13}$/.test(stamp)||Math.abs(Date.now()-Number(stamp))>120000||![id,nonce].every(s=>typeof s==='string'&&/^[a-f0-9-]{36}$/.test(s)))return null
  const row=(await db.prepare('SELECT pub FROM bloom_profiles WHERE uid=?').bind(id).all()).results[0]
  if(!row)return null
+ const device=req.headers.get('X-Device')
+ if(device){
+ const valid=await db.prepare('SELECT label FROM devices WHERE account=? AND token=? AND expires>?').bind(id,await fingerprint(device),Date.now()).all()
+ if(!valid.results.length)return null
+ }else if((await db.prepare('SELECT label FROM devices WHERE account=? LIMIT 1').bind(id).all()).results.length)return null
  const body=req.method==='POST'?(u.pathname.startsWith('/api/files/')?req.headers.get('X-File-Hash'):await req.clone().text()):''
  const msg=JSON.stringify(['Daybloom v1',id,stamp,nonce,req.method,u.pathname,body])
  try{

@@ -11,7 +11,7 @@ const clock=n=>pad(Math.floor(n/60))+':'+pad(n%60),minutes=s=>+s.slice(0,2)*60 +
 const duration=m=>m>=60?Math.floor(m/60)+'h'+(m%60?' '+m%60+'m':''):m+' min'
 const dateLabel=d=>d===day()?'Today':d===shift(day(),1)?'Tomorrow':fmt(d,{month:'short',day:'numeric',year:'numeric'})
 const cats={German:['languages','purple'],Career:['briefcase-business','blue'],Study:['graduation-cap','gold'],Health:['heart-pulse','mint'],Fitness:['dumbbell','pink'],Personal:['leaf','teal'],Work:['laptop','blue']}
-const nav={'My day':'sun','Planner':'calendar-days','Focus':'timer','Notes & quiz':'notebook-pen',Habits:'sprout','Phone break':'smartphone-off','Study rooms':'users',Friends:'messages-square',Fitness:'dumbbell',Progress:'chart-no-axes-column',Reminders:'bell'}
+const nav={'My day':'sun','Planner':'calendar-days','Focus':'timer','Notes & quiz':'notebook-pen',Habits:'sprout','Phone break':'smartphone-off','Study rooms':'users',Friends:'messages-square',Fitness:'dumbbell',German:'languages',Training:'activity',Career:'briefcase-business',Garden:'sprout',Insights:'chart-column',Progress:'chart-no-axes-column',Reminders:'bell'}
 const uid=()=>crypto.randomUUID(), file=location.protocol==='file:',modal=$('#modal')
 let data={},pending={},page='My day',date=day(),today=date,filter='All',tab='Workouts',range=7,busy=false,ready=false,online=true,quiz,exercise='',localTimer,toastId,draftSubmit,alerted=new Set(),alerts=[],menu=false
 const find=id=>data[id]||{}, all=k=>Object.values(data).filter(x=>x.kind===k),tasks=d=>all('task').filter(t=>t.date===d).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99')||Number(b.high)-Number(a.high))
@@ -62,32 +62,33 @@ async function sync(){
 }
 const xp=x=>['habitDay','detox'].includes(x.kind)?5:x.kind==='task'&&x.done?10:x.kind==='focus'?20:x.kind==='set'||x.kind==='review'&&x.correct?5:x.kind==='weight'?5:0
 function score(){
- const total=sum(Object.values(data),xp),active=new Set(Object.values(data).filter(x=>xp(x)).map(x=>x.finished||x.date))
+ const total=sum(Object.values(data),xp),active=new Set(Object.values(data).filter(x=>xp(x)||x.kind==='restDay').map(x=>x.finished||x.date))
  let streak=0,d=active.has(day())?day():shift(day(),-1)
  while(active.has(d)){streak++;d=shift(d,-1)}
  return {total,level:Math.floor(total/100)+1,streak}
 }
-function goto(p){if(p==='Friends')socialAt=0;if(p==='Study rooms'&&!room)inboxFetched=0;if(page==='Study rooms'&&p!==page)quietRoom(true);page=p;date=day();filter='All';menu=false;window.scrollTo(0,0);render()}
+function goto(p){if(p!=='Focus')document.body?.classList?.remove('immerse');if(modal.open)modal.close();if(p==='Friends')socialAt=0;if(p==='Study rooms'&&!room)inboxFetched=0;if(page==='Study rooms'&&p!==page)quietRoom(true);page=p;date=day();filter='All';menu=false;window.scrollTo(0,0);render()}
 function render(){
  if(!ready||!data.prefs)return
  let chatActive=page==='Study rooms'&&room&&document.activeElement?.closest?.('#chatForm')
  let {total,level,streak}=score(),home=page==='My day'
  let action=({Habits:['habit','Add habit'],Progress:['reflect','Check in'],'My day':['task','Add task'],Planner:['task','Add task'],Fitness:tab==='Body weight'?['weight','Log weight']:tab==='Workouts'?['gymAdd','Log sets']:null,Reminders:['reminder','Add reminder'],'Notes & quiz':['note','New note']})[page]
- let pages={Habits:habits,'Phone break':phonePage,'Study rooms':studio,Friends:friendsPage,'My day':dashboard,Planner:planner,Focus:focusPage,'Notes & quiz':notes,Fitness:fitness,Progress:stats,Reminders:reminderPage}
+ customize()
+ let pages={German:german,Training:trainingHub,Career:career,Garden:garden,Insights:analysisPage,Habits:habits,'Phone break':phonePage,'Study rooms':studio,Friends:friendsPage,'My day':dashboard,Planner:planner,Focus:focusPage,'Notes & quiz':notes,Fitness:fitness,Progress:stats,Reminders:reminderPage}
  $('#app').innerHTML=`
  ${menu?'<div class="shade" data-action="menu"></div>':''}
  <aside class="${menu?'visible':''}"><div class="brand">${logo}Daybloom</div>
  <nav>${Object.entries(nav).map(([k,i])=>btn('go:'+k,icon(i,21)+k+(k==='Friends'?'<span id="friendBadge">'+friendBadge()+'</span>':'')+(k==='Focus'?'<small class="live"></small>':''),page===k?'active':'')).join('')}</nav>
  <div class="bottom">
  ${btn('rewards',`<div class="row"><i class="medal">${icon('trophy',22)}</i><div><b>Level ${level}</b><small>${total%100} / 100 XP</small></div>${icon('chevron-right',17)}</div>${progress(total%100)}`,'reward')}
- ${btn('settings',icon('circle-user-round')+esc(data.prefs.name||'Account'),'settings')}</div></aside>
+ ${btn('settings',(prefs().photo?'<img class="miniPhoto" src="'+esc(prefs().photo)+'">':icon('circle-user-round'))+esc(data.prefs.name||'Account'),'settings')}</div></aside>
  <main><div class="wrap"><header class="row"><div class="flex">${ib('menu','menu','Menu','mobile')}<h1>${page}</h1></div>
  <div class="flex controls">${btn('rewards',`<span class="fire">${icon('flame',21)}</span>${streak} <span class="wide">day${streak===1?'':'s'}</span>`,'streak','Daily streak')}${btn('go:Reminders',icon('bell',21)+(reminders().length?'<i></i>':''),'ib notification','Reminders')}${action?btn(action[0],icon('plus',19)+'<span>'+action[1]+'</span>','primary',action[1]):''}</div></header>
  ${!online?'<div class="banner">Offline · Changes queued on this device. '+btn('retry','Retry')+'</div>':''}
  ${alerts.length?'<div class="banner">'+icon('bell')+esc(alerts[0]) +ib('dismiss','x','Dismiss')+'</div>':''}
- ${pages[page]()}
+ ${additions()}${pages[page]()}${page==='Phone break'?phoneExtra():''}${mobileDock()}
  </div></main>`
- paintTimer();paintExtras();paintDock()
+ paintTimer();paintExtras();paintDock();restClock();afterPlus()
  if(page==='Study rooms'&&room){bindChat();drawTiles();if(chatActive)$('#chatForm input')?.focus?.({preventScroll:true})}
 }
 function dashboard(){
@@ -97,12 +98,12 @@ function dashboard(){
  <div class="date">${icon('calendar-days',17)}${fmt(day(),{weekday:'long',month:'long',day:'numeric',year:'numeric'})}</div>
  <h2>Good ${g}${data.prefs.name?', '+esc(data.prefs.name):''}!</h2>
  <div class="goal"><div class="row"><span>${done} of ${list.length} tasks completed</span><strong>${pct}%</strong></div>${progress(pct)}</div></div></section>
- <div class="grid"><div class="stack"><section class="card taskcard">${title("Today's tasks",btn('plan',icon('wand-sparkles',17)+'Plan my day','soft'))}
+ ${dailyLine()}<div class="grid"><div class="stack"><section class="card taskcard">${title("Today's tasks",btn('plan',icon('wand-sparkles',17)+'Plan my day','soft'))}
  <div class="filters">${['All','To do','Done'].map((f,i)=>btn('filter:'+f,f+' <small>'+[list.length,list.length-done,done][i]+'</small>',filter===f?'chosen':'')).join('')}</div>
  ${taskRows(list.filter(t=>filter==='All'||Boolean(t.done)===(filter==='Done')))}
  ${btn('task',icon('plus',18)+'Add task','link add')}</section>
- ${habitPreview()}</div>
- <div class="stack">${focusCard()}${reminderCard()}${studyPrompt()}</div></div>`
+ ${prefs().hideHabits?'':habitPreview()}</div>
+ <div class="stack">${sideWidgets()}</div></div>`
 }
 function taskRows(list){
  return list.map(t=>`<div class="task ${t.done?'done':''}">
@@ -136,7 +137,7 @@ const category=c=>select('Category','cat',Object.keys(cats),c||'Personal')
 const check=(n,l,val)=>`<label class="inline"><input name="${n}" type="checkbox" ${val?'checked':''}>${l}</label>`
 function taskForm(id){
  let t=find(id)
- dialog(id?'Edit task':'Add task',field('Task','name',t.name,'text','required autofocus maxlength="110" placeholder="What do you want to do?"')+group(category(t.cat),field('Minutes','min',t.min||25,'number','required min=1 max=1440'))+group(field('Date','date',t.date||date,'date'),field('Start time','time',t.time,'time',''))+check('high','High priority',t.high)+check('fixed','Keep this start time when planning',t.fixed)+check('notify','Remind me at the start',t.notify),v=>{
+ dialog(id?'Edit task':'Add task',field('Task','name',t.name,'text','required autofocus maxlength="110" placeholder="What do you want to do?"')+group(category(t.cat),field('Minutes','min',t.min||25,'number','required min=1 max=1440'))+group(field('Date','date',t.date||date,'date'),field('Start time','time',t.time,'time',''))+field('Deadline (optional)','deadline',t.deadline,'date','')+check('high','High priority',t.high)+check('fixed','Keep this start time when planning',t.fixed)+check('notify','Remind me at the start',t.notify),v=>{
  if(v.time&&minutes(v.time)+Number(v.min)>1440){toast('Choose a time that finishes before midnight');return false}
  if((v.fixed||v.notify)&&!v.time){toast('Choose a start time');return false}
  let row={...t,...v,id:id||uid(),kind:'task',min:+v.min,high:!!v.high,fixed:!!v.fixed,notify:!!v.notify,example:false}
@@ -145,7 +146,8 @@ function taskForm(id){
  },id?'Save changes':'Add task',id)
 }
 function taskAlert(t){let id='alert_'+t.id;return t.notify&&t.time&&!t.done?[{id,kind:'reminder',task:t.id,name:t.name,when:t.date+'T'+t.time}]:data[id]?[remove(id)]:[]}
-function plan(){
+function plan(){return betterPlan()}
+function oldPlan(){
  let list=tasks(date).filter(t=>!t.done)
  if(!list.length){taskForm();return}
  let start=date===day()?Math.max(480,Math.ceil(minutes(new Date().toTimeString())/5)*5):540
@@ -208,6 +210,7 @@ function notify(text){
 }
 function tick(){
  if(!ready||!data.prefs)return
+ if(restUntil&&Date.now()>=restUntil){restUntil=0;notify('Rest complete')}
  if(today!==day()){if(date===today)date=day();today=day();render()}
  let t=timer()
  if(t.end&&remaining(t)===0){
@@ -359,7 +362,7 @@ function rewards(){
  dialog('Your rewards','<div class="question">'+icon('trophy',40)+'<h2>Level '+level+' · '+total+' XP</h2>'+progress(total%100)+'<p>'+streak+' day streak · '+(100-total%100)+' XP to level up</p></div><p>Earn 10 XP per completed task, 20 per focus session and 5 for each recalled card, exercise entry daily weigh-in, completed habit or phone break.</p>'+[[10,'sprout','First steps'],[100,'award','Building momentum'],[250,'flame','On fire'],[500,'mountain','Peak performer'],[1000,'gem','Daybloom champion']].map(([n,i,t])=>'<div class="line">'+icon(total>=n?i:'lock')+t+'<small>'+(total>=n?'Unlocked':n+' XP')+'</small></div>').join(''))
 }
 function settings(){
- dialog('Account & settings',profileCard()+field('First name (optional)','name',data.prefs.name,'text','maxlength=24')+'<p>'+(file?'Local copy · Data stays in this browser.':online?'Private workspace · Syncs across your signed-in devices.':'Offline · Changes queued.')+'</p>'+btn('notifications',icon('bell')+'Browser alerts','soft')+'<p>Timers and alerts work best with Daybloom open. Calendar downloads are available in Reminders.</p>'+ (Object.values(data).some(x=>x.example)?btn('clear','Remove starter examples','outline'):'')+'<p>Download a personal copy of all your records.</p>'+btn('export',icon('download',16)+'Export data','outline'),v=>change({...data.prefs,name:v.name}),'Save settings')
+ dialog('Account & settings',profileCard()+quickSettings()+field('First name (optional)','name',data.prefs.name,'text','maxlength=24')+'<p>'+(file?'Local copy · Data stays in this browser.':online?'Private workspace · Syncs across your signed-in devices.':'Offline · Changes queued.')+'</p>'+btn('notifications',icon('bell')+'Browser alerts','soft')+'<p>Timers and alerts work best with Daybloom open. Calendar downloads are available in Reminders.</p>'+ (Object.values(data).some(x=>x.example)?btn('clear','Remove starter examples','outline'):'')+'<p>Download a personal copy of all your records.</p>'+btn('export',icon('download',16)+'Export data','outline'),v=>change({...data.prefs,name:v.name}),'Save settings')
 }
 document.addEventListener('change',e=>{
  if(e.target.name==='studyFocus')change({...timer(),study:e.target.checked})
@@ -372,6 +375,7 @@ document.addEventListener('click',async e=>{
  if(a==='dockSize'){dockSmall=!dockSmall;paintDock();return}
  if(a==='dockBack'){goto('Study rooms');$('.meeting')?.scrollIntoView?.({block:'center'});return}
  if(a.startsWith('msg'))return messageAction(a,id,b)
+ if(a.startsWith('more'))return moreAction(a,id).catch(e=>toast(e.message))
  if(a.startsWith('gym'))return gymAction(a,id,b)
  if(a.startsWith('friend'))return friendAction(a,id)
  if(a==='mediaUpload')return roomUpload(id)
@@ -393,9 +397,9 @@ document.addEventListener('click',async e=>{
  change(row,...taskAlert(row));toast(x.done?'Task reopened':'Task complete! +10 XP')
  }
  if(a==='close')modal.close()
- if(a==='delete')dialog('Delete entry?','<p>'+esc(x.name||x.date)+(x.kind==='habit'?' and its streak history':'')+' will be removed.</p>',()=>{change(remove(id),...all('habitDay').filter(m=>m.habit===id).map(m=>remove(m.id)),...taskAlert({...x,notify:false}));toast('Deleted')},'Delete')
+ if(a==='delete')dialog('Delete entry?','<p>'+esc(x.name||x.date)+(x.kind==='habit'?' and its streak history':'')+' will be removed.</p>',()=>{change(remove(id),...x.kind==='job'?[remove('job_'+id)]:[],...all('habitDay').filter(m=>m.habit===id).map(m=>remove(m.id)),...taskAlert({...x,notify:false}));toast('Deleted')},'Delete')
  if(a==='settings')settings()
- if(a==='rewards')rewards()
+ if(a==='rewards')goto('Garden')
  if(a==='clear')dialog('Remove examples?','<p>This clears untouched example tasks, the sample note and example reminder. Your own entries stay.</p>',()=>change(...Object.values(data).filter(x=>x.example).map(x=>remove(x.id))),'Remove examples')
  if(a==='export')download('daybloom-'+day()+'.json',JSON.stringify(data,null,2),'application/json')
  if(a==='focus'){sound();switchTimer('Focus',id,true)}

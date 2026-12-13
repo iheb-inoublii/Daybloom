@@ -78,7 +78,23 @@ async function rooms(req,db,key,upload=null){
   if(who.call&&now-who.seen>60000){drop(who);write=true}
   if(write)who.seen=now
   if(op==='leave'&& !admin)r.members=r.members.filter(m=>m!==who)
-  else if(op==='message'){
+  else if(op==='board'){
+   if(b.clear&&admin)r.board=[]
+   else if(Array.isArray(b.points)&&b.points.length>=4&&b.points.length<=800&&b.points.length%2===0&&b.points.every(n=>Number.isInteger(n)&&n>=0&&n<=1000)){
+    if(!await allowed(db,'board:'+key,100,60000))return fail('Please pause for a moment.')
+    r.board=[...(r.board||[]),{points:b.points,ink:['purple','green','black','red'].includes(b.ink)?b.ink:'black'}].slice(-120)
+   }else return fail('Invalid drawing')
+  }else if(op==='messageAction'){
+   const msg=r.chat.find(m=>m.id===b.seq)
+   if(!msg)return fail('Message unavailable')
+   const mine=msg.tag===who.tag
+   if(b.action==='delete'&&(mine||admin))r.chat=r.chat.filter(m=>m!==msg)
+   else if(b.action==='react'){
+    const hearts=msg.hearts||[]
+    msg.hearts=hearts.includes(who.tag)?hearts.filter(t=>t!==who.tag):[...hearts,who.tag].slice(-32)
+   }else if(b.action==='edit'&&mine&&clean(b.text,600)){msg.text=clean(b.text,600);msg.edited=true;msg.readers=[]}
+   else return fail('Action unavailable',403)
+  }else if(op==='message'){
    const message=clean(b.text,600)
    if(!message&&!upload?.attachment)return fail('Type a message.')
    if(!await allowed(db,'chat:'+key,20,30000))return fail('Too many messages. Pause for a few seconds.',429)
@@ -106,7 +122,8 @@ async function rooms(req,db,key,upload=null){
     await db.batch([sql('DELETE FROM study_rooms WHERE code=?',code),sql('DELETE FROM room_invitations WHERE code=?',code),sql('DELETE FROM room_signals WHERE code=?',code)])
     await sql('UPDATE room_files SET expires=0 WHERE path GLOB ?', '/api/files/'+code+'/*').run()
     const closed=json({closed:true});closed.headers.set('X-Room-Cleanup','1');return closed
-   }else if(upload)r[upload.kind]={id:upload.id}
+   }else if(op==='permanent'){r.permanent=true;record.expires=253402300799000}
+   else if(upload)r[upload.kind]={id:upload.id}
    else if(op==='remove'&&target){
     r.bans.push({id:target.id,tag:target.tag,alias:target.alias})
     r.members=r.members.filter(m=>m!==target)
@@ -128,7 +145,7 @@ async function rooms(req,db,key,upload=null){
    else return fail('Invalid room command')
   }
   if(write){
-    let out=await sql('UPDATE study_rooms SET revision=revision+1, body=? WHERE code=? AND revision=?',JSON.stringify(r),code,record.revision).run()
+    let out=await sql('UPDATE study_rooms SET revision=revision+1, body=?, expires=? WHERE code=? AND revision=?',JSON.stringify(r),record.expires,code,record.revision).run()
     if(!out.meta.changes)continue
   }
   if(op==='leave')return json({closed:true})
@@ -136,7 +153,7 @@ async function rooms(req,db,key,upload=null){
   let signals=[]
   if(who.call)signals=(await sql('SELECT src,description FROM room_signals WHERE code=? AND dest=? AND expires>?',code,who.call,now).all()).results.filter(x=>r.members.some(m=>m.call===x.src))
   const host=r.members.find(m=>m.id===r.host)
-  return json({code,admin,signals,chat:r.chat,bans:admin?r.bans.map(m=>({tag:m.tag,alias:m.alias})):[],me:who.tag,now,expires:record.expires,title:r.title,cover:r.cover,track:r.track,theme:r.theme,music:r.music,end:r.end,mins:r.mins,locked:r.locked,share:now-host.seen<60000?r.share:'',
+  return json({code,admin,permanent:!!r.permanent,board:r.board||[],signals,chat:r.chat,bans:admin?r.bans.map(m=>({tag:m.tag,alias:m.alias})):[],me:who.tag,now,expires:record.expires,title:r.title,cover:r.cover,track:r.track,theme:r.theme,music:r.music,end:r.end,mins:r.mins,locked:r.locked,share:now-host.seen<60000?r.share:'',
    members:r.members.map(m=>({tag:m.tag,alias:m.alias,call:now-m.seen<60000?m.call:null,mic:!!m.mic,cam:!!m.cam,micLocked:!!m.micLocked,camLocked:!!m.camLocked,host:m===host,active:now-m.seen<60000,...admin||m===who?{watch:m.watch,answer:admin?m.answer:undefined,offer:m===who?m.offer:undefined}:{}}))})
  }
  return fail('Room busy. Please retry.',409)
