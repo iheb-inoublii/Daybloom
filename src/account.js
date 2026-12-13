@@ -30,7 +30,7 @@ async function accountCall(action,details){
  if(!r.ok)throw Error(result.error||'Try again in a moment.')
  return result
 }
-async function openKey(handle,password,create){
+async function openKey(handle,password,create,check=null){
  const salt=create?crypto.randomUUID():(await accountCall('salt',{handle})).salt
  const algo={name:'PBKDF2',hash:'SHA-256',salt:bytes('Daybloom v1/'+handle+'/'+salt),iterations:600000}
  const seed=await crypto.subtle.importKey('raw',bytes(password.normalize('NFC')),'PBKDF2',false,['deriveBits'])
@@ -44,7 +44,7 @@ async function openKey(handle,password,create){
   const pub=b64(await crypto.subtle.exportKey('raw',pair.publicKey)),iv=crypto.getRandomValues(new Uint8Array(12))
   const ciphertext=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:bytes(handle)},enc,privateBytes)
   const sealed=b64([...iv,...new Uint8Array(ciphertext)])
-  user=await accountCall('register',{handle,salt,proof,sealed,pub})
+  user=await accountCall(check?.grant?'reset':'register',{handle,salt,proof,sealed,pub,check,grant:check?.grant})
  }else{
   user=await accountCall('unlock',{handle,proof})
   const sealed=bin(user.sealed)
@@ -68,11 +68,13 @@ function accountPage(create=false,message=''){
  <h2>${words[0]}</h2><p>${words[1]}</p>
  <form id="credentials" method="post" autocomplete="on">
  <label>Username<input name="handle" autocomplete="username" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="Your username" maxlength="28" required></label>
+ ${create&&mailEnabled?emailBox():''}
  <label>Password<div class="passwordBox"><input name="password" type="password" autocomplete="${create?'new-password':'current-password'}" placeholder="${create?'At least 12 characters':'Your password'}" minlength="${create?'12':'1'}" maxlength="256" required>${btn('revealPassword','Show','link')}</div></label>
- ${create?'<label>Confirm password<input type="password" name="confirm" autocomplete="new-password" placeholder="Repeat your password" maxlength="256" required></label><small>Use 3–28 letters, numbers or underscores for your username. Save your password in a password manager. There’s no email reset.</small>':''}
+ ${create?'<label>Confirm password<input type="password" name="confirm" autocomplete="new-password" placeholder="Repeat your password" maxlength="256" required></label><small>Use 3–28 letters, numbers or underscores for your username. '+(mailEnabled?'Check your email for an 8-digit verification code.':'Email recovery is not available yet. Save your password in a password manager.')+'</small>':''}
+ ${create?'':btn('forgot','Forgot password?','link')}
  ${check('remember','Keep me signed in on this device',false)}
  <div class="authError" role="alert">${esc(message)}</div>
- <button type="submit" class="primary">${create?'Create account':'Sign in'}</button>
+ <button type="submit" class="primary">${create?(mailEnabled?'Send verification code':'Create account'):'Sign in'}</button>
  </form>
  <div class="orLine">or</div>
  <a class="auth outline" target="_top" id="siteLogin" href="${signLink}">Continue with ChatGPT</a>
@@ -97,14 +99,16 @@ function accountPage(create=false,message=''){
   if(create&&p.value!==confirm.value){err.textContent='The passwords don’t match.';return}
   authBusy=true;err.textContent='';submit.disabled=true;submit.textContent=create?'Creating account…':'Signing in…'
   try{
-   const opened=await openKey(handle,p.value,create)
+   const checkInfo=create&&mailEnabled?await signupCheck(form.elements.email.value.trim(),handle):null
+   if(create&&mailEnabled&&!checkInfo){submit.disabled=false;submit.textContent='Send verification code';return}
+   const opened=await openKey(handle,p.value,create,checkInfo)
    try{if(remember.checked)await deviceKey('save',opened);else await deviceKey('delete')}
    catch{if(remember.checked)toast('Device storage unavailable. Sign in again next time.')}
    history.replaceState(null,'','/')
    await beginAccount(opened)
   }catch(e){
    err.textContent=e.name==='Error'?e.message:'Could not connect. Check your connection and try again.'
-   submit.disabled=false;submit.textContent=create?'Create account':'Sign in'
+   submit.disabled=false;submit.textContent=create?(mailEnabled?'Send verification code':'Create account'):'Sign in'
   }finally{authBusy=false}
  }
 }
@@ -140,7 +144,7 @@ function signup(){
  entrance('<h1>Make Daybloom yours</h1><p>Signed in with ChatGPT. Use this account to keep your planner, study notes and progress together.</p>'+btn('setup','Create my profile','primary')+'<a class="auth" target="_top" href="'+outLink+'">Use another account</a>')
 }
 function profileCard(){
- return '<div class="accountLine">'+icon('circle-user-round',26)+'<div><b>'+esc(data.prefs.name||'My profile')+'</b><small>'+(profile?'@'+esc(profile.handle):'Signed in with ChatGPT')+'</small></div><a target="_top" href="'+(profile?'/welcome':outLink)+'" id="signout">Sign out</a></div>'
+ return '<div class="accountLine">'+icon('circle-user-round',26)+'<div><b>'+esc(data.prefs.name||'My profile')+'</b><small>'+(profile?'@'+esc(profile.handle):'Signed in with ChatGPT')+'</small></div><a target="_top" href="'+(profile?'/welcome':outLink)+'" id="signout">Sign out</a></div>'+(profile?btn('recoveryEmail','Recovery email','link gap'):'')
 }
 document.addEventListener('click',async e=>{
  if(e.target.id!=='signout')return

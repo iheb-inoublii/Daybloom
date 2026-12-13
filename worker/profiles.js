@@ -10,11 +10,14 @@ async function allowed(db,scope,limit,span){
  if(Math.random()<.03)await db.prepare('DELETE FROM bloom_limits WHERE bucket IN (SELECT bucket FROM bloom_limits WHERE until_ms<? LIMIT 200)').bind(now).run()
  return !!result.meta.changes
 }
-async function profileAPI(req,db,path){
- if(req.method!=='POST'||!['/api/profile/register','/api/profile/salt','/api/profile/unlock'].includes(path))return fail('Invalid request',400)
+async function profileAPI(req,env,path){
+ const db=env.DB
+ if(path==='/api/profile/send')return issueMail(req,env)
+ if(req.method!=='POST'||!['/api/profile/register','/api/profile/reset','/api/profile/confirm','/api/profile/salt','/api/profile/unlock'].includes(path))return fail('Invalid request',400)
  const ip=req.headers.get('cf-connecting-ip')||req.headers.get('x-real-ip')||'shared'
  let input
  try{input=await req.json()}catch{return fail('Invalid request')}
+ if(path.endsWith('/confirm'))return verifyReset(env,input)
  if(!input||!handleOK(input.handle)||JSON.stringify(input).length>3000)return fail('Use 3–28 letters, numbers or underscores. Start with a letter or number.')
  const {handle,salt,proof,sealed,pub}=input
  const registering=path.endsWith('/register')
@@ -25,15 +28,28 @@ async function profileAPI(req,db,path){
  }
  if(typeof proof!=='string'||!/^[a-f0-9]{64}$/.test(proof))return fail('Invalid request')
  const verifier=await fingerprint('daybloom-key-v1:'+proof)
- if(registering){
+ if(registering||path.endsWith('/reset')){
  if(!await allowed(db,'reg:'+ip,20,600000))return fail('Too many registrations. Please try again later.',429)
  if(![salt,sealed,pub].every(s=>typeof s==='string')||!/^[a-f0-9-]{36}$/.test(salt)||sealed.length>600||pub.length>160)return fail('Invalid account data')
  try{
  if(unpack64(sealed).length<120)throw Error()
  await crypto.subtle.importKey('raw',unpack64(pub),pkAlgo,false,['verify'])
  }catch{return fail('Invalid account key. Please retry.')}
+ if(!registering){
+  if(typeof input.grant!=='string')return invalidCode()
+  const changed=await db.prepare("DELETE FROM email_codes WHERE id=? AND purpose='change' AND expires>? RETURNING subject").bind(await fingerprint(input.grant),Date.now()).all()
+  const uid=changed.results[0]?.subject
+  if(!uid)return invalidCode()
+  const ok=await db.prepare('UPDATE bloom_profiles SET salt=?,verifier=?,sealed=?,pub=? WHERE uid=? AND handle=?').bind(salt,verifier,sealed,pub,uid,handle).run()
+  return ok.meta.changes?json({uid,now:Date.now()}):invalidCode()
+ }
  const uid=crypto.randomUUID()
- const ok=await db.prepare('INSERT OR IGNORE INTO bloom_profiles(handle,uid,salt,verifier,sealed,pub,created) VALUES(?,?,?,?,?,?,?)').bind(handle,uid,salt,verifier,sealed,pub,Date.now()).run()
+ let email=null
+ if(mailReady(env)){
+  email=await consumeMail(env,input.check,'signup',handle)
+  if(!email)return invalidCode()
+ }
+ const ok=await db.prepare('INSERT OR IGNORE INTO bloom_profiles(handle,uid,salt,verifier,sealed,pub,created,email) VALUES(?,?,?,?,?,?,?,?)').bind(handle,uid,salt,verifier,sealed,pub,Date.now(),email).run()
  if(!ok.meta.changes)return fail('That username is taken. Please choose another.',409)
  return json({uid,now:Date.now()})
  }

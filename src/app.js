@@ -66,9 +66,10 @@ function score(){
  while(active.has(d)){streak++;d=shift(d,-1)}
  return {total,level:Math.floor(total/100)+1,streak}
 }
-function goto(p){if(page==='Study rooms'&&p!==page)quietRoom();page=p;date=day();filter='All';menu=false;window.scrollTo(0,0);render()}
+function goto(p){if(p==='Study rooms'&&!room)inboxFetched=0;if(page==='Study rooms'&&p!==page)quietRoom();page=p;date=day();filter='All';menu=false;window.scrollTo(0,0);render()}
 function render(){
  if(!ready||!data.prefs)return
+ let chatActive=page==='Study rooms'&&room&&document.activeElement?.closest?.('#chatForm')
  let {total,level,streak}=score(),home=page==='My day'
  let action=({Habits:['habit','Add habit'],Progress:['reflect','Check in'],'My day':['task','Add task'],Planner:['task','Add task'],Fitness:tab==='Workouts'?['set','Log exercise']:['weight','Log weight'],Reminders:['reminder','Add reminder'],'Notes & quiz':['note','New note']})[page]
  let pages={Habits:habits,'Phone break':phonePage,'Study rooms':studio,'My day':dashboard,Planner:planner,Focus:focusPage,'Notes & quiz':notes,Fitness:fitness,Progress:stats,Reminders:reminderPage}
@@ -86,6 +87,7 @@ function render(){
  ${pages[page]()}
  </div></main>`
  paintTimer();paintExtras()
+ if(page==='Study rooms'&&room){bindChat();drawTiles();if(chatActive)$('#chatForm input')?.focus?.({preventScroll:true})}
 }
 function dashboard(){
  let list=tasks(day()),done=list.filter(t=>t.done).length,pct=list.length?Math.round(done/list.length*100):0
@@ -365,6 +367,8 @@ document.addEventListener('change',e=>{
 document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-action]');if(!b)return
  const [a,id]=b.dataset.action.split(':'),x=find(id),t=timer()
+ if(a==='forgot')return passwordHelp()
+ if(a==='recoveryEmail')return recoverySettings().catch(e=>toast(e.message))
  if(await extraAction(a,id,x,b))return
  if(a==='menu'){menu=!menu;render()}
  if(a==='retry')sync()

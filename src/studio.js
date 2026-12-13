@@ -3,11 +3,11 @@ const themes=['Lavender lake','Evergreen','Golden hour','Midnight'],music=['Quie
 const roomLeft=()=>room.end?Math.max(0,Math.ceil((room.end-Date.now()-roomClock)/1000)):room.mins*60
 const scene=(idx)=>'<div class="scenery theme'+idx+'">'+landscape+'</div>'
 function studio(){
- if(!room)return `<div class="roomIntro">${scene(0)}<div><div class="date">${icon('users')}Study together</div><h2>Find your focus together.</h2><p>Share a timer, a soundtrack and a quiet place to work.</p></div></div>
+ if(!room)return `<div class="roomIntro">${scene(0)}<div><div class="date">${icon('users')}Study together</div><h2>Find your focus together.</h2><p>Study face to face, join by audio or just type in chat.</p></div></div>
  <div class="notelist">
  <section class="card roomtile"><i class="tileicon purple">${icon('monitor',26)}</i><h2>Create a room</h2><p>Invite up to seven other people. As admin, you control the timer, music, scenery and screen sharing.</p>${btn('roomCreate',icon('plus',18)+'Create room','primary')}</section>
  <section class="card roomtile"><i class="tileicon mint">${icon('users',26)}</i><h2>Join with a code</h2><p>Use a room code from someone who already has Daybloom access. Your own notes and progress stay private.</p>${btn('roomJoin','Join room','soft')}</section></div>
- <p class="gap">Rooms last up to 24 hours. Anyone with a Daybloom account and the code can join an unlocked room.</p>`
+ <p class="gap">Rooms last up to 24 hours. Anyone with a Daybloom account and the code can join an unlocked room.</p>${lobbyInvites()}`
  let r=room,me=r.members.find(m=>m.tag===r.me),live=!!r.end&&roomLeft()>0
  let finished=r.end&&!live&&r.mins===25
  return `<section class="card studio">
@@ -22,16 +22,15 @@ function studio(){
  ${r.share||stream?'<p>Only share with people you trust. Direct video connections can reveal your network address to the other participant.</p>':''}
  ${stream||watching?'<div class="screen"><video id="screen" autoplay muted playsinline controls></video><p id="connectionNote">'+esc(connectionNote)+'</p></div>':''}
  </section>
- <div class="notelist"><section class="card">${title('People · '+r.members.length+'/8',r.admin?btn('roomLock',icon(r.locked?'lock':'lock-keyhole-open',16)+(r.locked?'Unlock':'Lock'),'soft'):'')}
- ${r.members.map(m=>'<div class="line"><i class="initial">'+esc(m.alias.slice(0,1).toUpperCase())+'</i><b>'+esc(m.alias)+(m===me?' (you)':'')+'</b><small>'+(m.host?'Admin · ':'')+(m.active?'Here':'Away')+'</small>'+(r.admin&&!m.host?ib('roomRemove:'+m.tag,'x','Remove member'):'')+'</div>').join('')}
- <p>${r.admin?'Lock to prevent new members. Screen sharing locks the room automatically.':'Only your room nickname and participation are shared.'}</p></section>
+ ${callPanel(r)}
+ <div class="notelist">${guestList(r)}
  <section class="card">${title('Room atmosphere')}<p>Background · ${themes[r.theme]}</p>
  <div class="themes">${themes.map((name,i)=>r.admin?btn('roomTheme:'+i,scene(i),r.theme===i?'current':'',name):i===r.theme?scene(i):'').join('')}</div>
  ${r.admin?'<p>Soundtrack</p><div class="flex wrapline">'+music.map((name,i)=>btn('roomMusic:'+i,name,r.music===i?'soft':'outline')).join('')+'</div><p>Each person chooses whether to listen.</p>':'<p>The admin chooses the scene and soundtrack. Tap Listen to enable sound on your device.</p>'}
  </section></div>`
 }
 async function requestRoom(op,details={},code=room?.code){
- let res=await personalFetch('/api/room',{method:'POST',headers:{'X-Daybloom':account,'Content-Type':'application/json'},body:JSON.stringify({code,op,...details}),signal:AbortSignal.timeout(12000),keepalive:op==='unwatch'||op==='share'})
+ let res=await personalFetch('/api/room',{method:'POST',headers:{'X-Daybloom':account,'Content-Type':'application/json'},body:JSON.stringify({code,op,...details}),signal:AbortSignal.timeout(12000),keepalive:op==='call'||op==='unwatch'||op==='share'})
  if(res.status===401){lockAccount();throw Error('Sign in again')}
  let result=await res.json()
  if(!res.ok){
@@ -48,13 +47,18 @@ function showRoom(r,force=false){
  if(!r.admin&&watching&&r.share!==connectedShare)endStream()
  if(r.admin&&stream&&r.share!==connectedShare)endStream()
  if(page==='Study rooms'){
- let digest=JSON.stringify({...r,now:0,done:roomLeft()===0})
+ syncCall()
+ let digest=JSON.stringify({...r,signals:null,chat:null,now:0,done:roomLeft()===0})
+ if(!force&&lastPaint===digest&&JSON.stringify(old?.chat)!==JSON.stringify(r.chat)){
+  let list=$('#messages')
+  if(list){let tail=list.scrollHeight-list.scrollTop-list.clientHeight<45;list.innerHTML=chatHtml(r);if(tail)list.scrollTop=list.scrollHeight}
+ }
  if(force||lastPaint!==digest){lastPaint=digest;render()}
  handleConnections()
  }
 }
 function clearRoom(){
- room=null;sessionStorage.removeItem(roomKey);endStream();listen(0);lastPaint='';roomError='';render()
+ stopCall(false);chatDraft='';invitations=[];inboxFetched=0;room=null;sessionStorage.removeItem(roomKey);endStream();listen(0);lastPaint='';roomError='';render()
 }
 async function resumeRoom(){
  let code=sessionStorage.getItem(roomKey)
@@ -74,7 +78,7 @@ async function pollRoom(){
  catch(e){if(room&&room===prev){roomError='Reconnecting…';if(Date.now()-lastSync>18000)quietRoom();render()}}
  finally{roomPoll=false}
 }
-setInterval(()=>{if(room&&Date.now()-lastSync>(room.share?1900:4800))pollRoom()},1000)
+setInterval(()=>{if(room&&Date.now()-lastSync>1600)pollRoom()},1000)
 async function command(op,details={}){
  if(roomBusy)return
  roomBusy=true
@@ -85,28 +89,34 @@ async function command(op,details={}){
  showRoom(r,true)
  }finally{roomBusy=false}
 }
-function roomForm(create){
- dialog(create?'Create a study room':'Join a study room',(create?field('Room name','title','','text','required maxlength=60 autofocus placeholder="Sunday study club"'):field('Room code','code','','text','required maxlength=14 autofocus autocapitalize="characters"'))+field('Your nickname in this room','alias',data.prefs.name,'text','required maxlength=24')+'<p>Others will see this nickname. Share room codes only with people you trust.</p>',v=>{
+function roomForm(create,code=''){
+ dialog(create?'Create a study room':'Join a study room',(create?field('Room name','title','','text','required maxlength=60 autofocus placeholder="Sunday study club"'):field('Room code','code',code,'text','required maxlength=14 autofocus autocapitalize="characters"'))+field('Your nickname in this room','alias',data.prefs.name,'text','required maxlength=24')+'<p>Others will see this nickname. Share room codes only with people you trust.</p>',v=>{
  if(roomBusy)return false
  roomBusy=true
  ;(async()=>{try{
  let r
  if(create){let created=await requestRoom('create',v);sessionStorage.setItem(roomKey,created.code);r=await requestRoom('poll',{},created.code)}
  else r=await requestRoom('join',{alias:v.alias},v.code.toUpperCase().replace(/[- ]/g,''))
- modal.close();showRoom(r,true)
+ modal.close();chatDraft='';showRoom(r,true)
  }catch(e){toast(e.message)}finally{roomBusy=false}})()
  return false
  },create?'Create room':'Join room')
 }
 async function studioAction(a,id){
- if(roomBusy)return
+ if(roomBusy){
+  if(a==='roomHang'){stopCall();render()}
+  else if(a==='roomDevice'&&localDevices[id]){stopTrack(id);render();requestRoom('media',{call:activeCall,device:id,value:false}).catch(()=>{})}
+  else toast('Please wait a moment.')
+  return
+ }
+ if(await groupAction(a,id))return
  if(a==='roomCreate')return roomForm(true)
  if(a==='roomJoin')return roomForm(false)
  if(!room)return
  if(a==='roomCopy'){try{await navigator.clipboard.writeText(room.code);toast('Code copied · Share with your study group')}catch{dialog('Room code',field('Copy this code','code',room.code,'text','readonly'))}}
  if(a==='roomLeave')dialog(room.admin?'End this room for everyone?':'Leave room?','<p>'+(room.admin?'The code will stop working and the room will close.':'You’ll need the code to rejoin.')+'</p>',()=>command('leave').catch(e=>toast(e.message)),room.admin?'End room':'Leave')
  if(a==='roomLock'){if(room.share&&room.locked)return toast('Stop sharing before unlocking');await command('lock',{value:!room.locked})}
- if(a==='roomRemove')dialog('Remove member?','<p>Lock the room to prevent rejoining with this code.</p>',()=>command('remove',{tag:id}).catch(e=>toast(e.message)),'Remove')
+ if(a==='roomRemove')dialog('Remove member?','<p>They will leave the room and call. They can’t rejoin with this account until you allow them back.</p>',()=>command('remove',{tag:id}).catch(e=>toast(e.message)),'Remove')
  if(a==='roomStart'||a==='roomReset'||a==='roomTheme'||a==='roomMusic'){
  if(a==='roomMusic')listen(+id)
  await command(a.slice(4).toLowerCase(),{value:+id})
@@ -115,7 +125,7 @@ async function studioAction(a,id){
  if(a==='roomShare'){
  if(stream){endStream();render();return command('share',{value:false})}
  if(!navigator.mediaDevices?.getDisplayMedia||!window.RTCPeerConnection)return toast('Use a supported desktop browser to share your screen.')
- dialog('Share a tab or window','<p>All current members can watch. Close private tabs and notifications first. Direct connections may reveal your network address. No microphone or camera is used. Sharing locks the room.</p>',()=>startStream().catch(e=>toast(e.message)),'Choose screen')
+ dialog('Share a tab or window','<p>All current members can watch. Close private tabs and notifications first. Direct connections may reveal your network address. Screen capture does not change call audio or camera settings. Sharing locks the room.</p>',()=>startStream().catch(e=>toast(e.message)),'Choose screen')
  }
  if(a==='roomWatch'){
  if(watching){endStream();render();return command('unwatch')}
@@ -167,6 +177,7 @@ function endStream(){
  old?.getTracks().forEach(t=>t.stop())
 }
 function quietRoom(){
+ stopCall()
  if(!signedOut&&(stream||watching))requestRoom(stream?'share':'unwatch',{value:false}).catch(()=>{})
  endStream()
  if(soundtrack)listen(0)

@@ -6,10 +6,11 @@ export default {
     if(!['GET','POST'].includes(req.method))return fail('Method not allowed',405)
     if(req.method==='POST'&&(req.headers.get('content-type')!=='application/json'||(req.headers.has('origin')&&req.headers.get('origin')!==u.origin)))return fail('Forbidden',403)
     if(+(req.headers.get('content-length')||0)>2000000)return fail('Request too large',413)
-    if(u.pathname.startsWith('/api/profile/'))return profileAPI(req,env.DB,u.pathname)
+    if(u.pathname.startsWith('/api/profile/'))return profileAPI(req,env,u.pathname)
     if(req.headers.has('X-Bloom-ID'))owner=await profileOwner(req,env.DB,u)
     const key=owner?await fingerprint(owner):''
     if(!owner||req.headers.get('X-Daybloom')!==key)return fail('Sign in again',401)
+    if(u.pathname.startsWith('/api/recovery/'))return recoveryAPI(req,env,owner,u.pathname)
     if(u.pathname==='/api/room')return rooms(req,env.DB,key)
     if(u.pathname!=='/api/data')return fail('Not found',404)
     const db=env.DB
@@ -24,6 +25,6 @@ export default {
   }
   const nonce=crypto.randomUUID().replaceAll('-','')
   const key=owner?await fingerprint(owner):''
-  return new Response(HTML.replace('<script>', '<script nonce="'+nonce+'">').replace('/*ACCOUNT*/',JSON.stringify(key)),{headers:{'content-type':'text/html;charset=utf-8','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer',"Content-Security-Policy":"default-src 'self'; connect-src 'self'; script-src 'nonce-"+nonce+"'; style-src 'self' 'unsafe-inline'; font-src data:; img-src 'self' data:; media-src 'self' blob:; base-uri 'none'; form-action 'self'; object-src 'none'"}})
+  return new Response(HTML.replace('<script>', '<script nonce="'+nonce+'">').replace('/*ACCOUNT*/',JSON.stringify(key)).replace('/*MAIL*/',String(mailReady(env))),{headers:{'content-type':'text/html;charset=utf-8','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer',"Content-Security-Policy":"default-src 'self'; connect-src 'self'; script-src 'nonce-"+nonce+"'; style-src 'self' 'unsafe-inline'; font-src data:; img-src 'self' data:; media-src 'self' blob:; base-uri 'none'; form-action 'self'; object-src 'none'"}})
  }
 }
