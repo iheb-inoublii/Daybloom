@@ -127,7 +127,7 @@ function jobForm(id){
 const germanWords=()=>all('note').filter(n=>n.cat==='German').flatMap(cards).filter(c=>!c.q.includes('_____'))
 function german(){
  let words=germanWords(),known=words.filter(c=>c.level>=3).length
- return '<div class="stack">'+pane('German practice',metrics([['Vocabulary',words.length],['Memorized',known],['Due today',words.filter(c=>c.due<=Date.now()).length]])+strip(tool('Article','languages','Der, die, das'),tool('Listening','headphones','Listening'),tool('Word','plus','Add word'),tool('VoiceSettings','volume-2','German voice'))+'<small id="voiceProgress" role="status"></small>')+
+ return '<div class="stack">'+pane('German practice',metrics([['Vocabulary',words.length],['Memorized',known],['Due today',words.filter(c=>c.due<=Date.now()).length]])+strip(tool('Article','languages','Der, die, das'),tool('Listening','headphones','Listening'),tool('Word','plus','Add word'),tool('VoiceSettings','volume-2','German voice'))+'<small id="voiceProgress" role="status">'+(preferredGerman(germanVoices())===thorsten?'Thorsten · First playback downloads about 93 MB.':'')+'</small>')+
  pane('My dictionary',blank('German notes with one word = translation per line appear here. Include the article to practice gender.')+'<input id="wordSearch" type="search" aria-label="Search dictionary" placeholder="Search either language">'+
  '<div id="dictionary">'+words.map((w,i)=>listRow(w.q,w.a+(w.level>=3?' · Memorized':''),ib('moreSpeak:'+i,'volume-2','Hear '+w.q)+ib('note:'+w.note,'pencil','Edit note'))).join('')+'</div>',btn('go:Notes & quiz','All notes','soft'))+'</div>'
 }

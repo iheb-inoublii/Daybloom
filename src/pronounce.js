@@ -44,10 +44,9 @@ function builtInSpeak(word,ticket){
 function speakWord(word,chosen){
  const ticket=++speechTicket
  stopGerman()
- const voices=germanVoices(),key=chosen?voiceKey(chosen):localStorage.germanVoice
- if(key==='daybloom:thorsten')return naturalSpeak(word,ticket)
- const voice=voices.find(v=>voiceKey(v)===key)||voices[0]
- if(!voice||key===builtinGerman.voiceURI)return builtInSpeak(word,ticket)
+ const voice=chosen||preferredGerman(germanVoices())
+ if(voice===thorsten)return naturalSpeak(word,ticket)
+ if(voice===builtinGerman)return builtInSpeak(word,ticket)
  try{
  const u=new SpeechSynthesisUtterance(word)
  u.voice=voice;u.lang=voice.lang.replace('_','-');u.rate=.83

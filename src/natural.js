@@ -1,4 +1,10 @@
 const thorsten={name:'Thorsten · Natural',voiceURI:'daybloom:thorsten',lang:'de-DE',localService:true}
+// Give existing and new accounts the same default, with separate overrides on shared devices.
+const voicePreference=()=> 'daybloom.germanVoice.v2.'+account
+function preferredGerman(voices){
+ const key=localStorage[voicePreference()]
+ return key===builtinGerman.voiceURI?builtinGerman:voices.find(v=>voiceKey(v)===key)||thorsten
+}
 let neuralWorker,neuralIdle,neuralWait,neuralProgress=-1
 function voiceStatus(message){
  const box=modal.open?$('#voiceState')||$('#wordHint'):$('#voiceProgress')
@@ -54,12 +60,11 @@ function naturalSpeak(word,ticket){
 }
 function chooseGerman(){
  voiceChoices=[thorsten,...germanVoices(),builtinGerman]
- const key=localStorage.germanVoice
- const current=voiceChoices.some(v=>voiceKey(v)===key)?key:thorsten.voiceURI
+ const current=voiceKey(preferredGerman(voiceChoices))
  const choices=voiceChoices.map((v,i)=>'<option value="'+i+'" '+(voiceKey(v)===current?'selected':'')+'>'+esc(v.name+' · '+v.lang)+'</option>').join('')
  const controls='<label>Pronunciation<select name="voice">'+choices+'</select></label><div id="naturalDetails"><label>Thorsten speed<select name="pace"><option value="1">Normal</option><option value="0.9" '+(localStorage.voicePace==='0.9'?'selected':'')+'>Slow · 90%</option></select></label><p>Thorsten reads on this device. The first use downloads about 93 MB from Hugging Face and jsDelivr. Your browser can reuse the files while cached. Your words stay on this device.</p></div>'
  dialog('German voice',controls+strip(tool('PreviewVoice','volume-2','Play sample'))+'<small id="voiceState" role="status"></small><p>For a smaller download, select Daybloom German.</p><small><a target="_blank" rel="noopener noreferrer" href="https://huggingface.co/rhasspy/piper-voices/blob/main/de/de_DE/thorsten/medium/MODEL_CARD">Piper · Thorsten</a> · <a href="/german-v1.js" download>meSpeak source & license</a></small>',v=>{
- localStorage.germanVoice=voiceKey(voiceChoices[+v.voice]);localStorage.voicePace=v.pace
+ localStorage[voicePreference()]=voiceKey(voiceChoices[+v.voice]);localStorage.voicePace=v.pace
  toast('German voice saved on this device')
  },'Use voice')
  const picker=modal.querySelector('[name=voice]')
