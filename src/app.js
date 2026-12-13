@@ -1,0 +1,415 @@
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)]
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+const icon=(name,size=20)=>'<svg aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">'+(icons[name]||'')+'</svg>'
+const logo='<svg viewBox="0 0 40 40" width="36" height="36">'+Array.from({length:8},(_,i)=>'<ellipse rx="5.6" ry="10" cx="20" cy="10" transform="rotate('+45*i+' 20 20)" fill="#7355ed"/>').join('')+'<circle cx="20" cy="20" r="6" fill="#ffcf60"/></svg>'
+const btn=(a,t,c='',tip='')=>`<button type="button" class="${c}" data-action="${esc(a)}" ${tip?'aria-label="'+esc(tip)+'" title="'+esc(tip)+'"':''}>${t}</button>`
+const ib=(a,i,t,c='',s=19)=>btn(a,icon(i,s),'ib '+c,t)
+const pad=n=>String(n).padStart(2,'0'), day=(d=new Date())=>[d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join('-')
+const shift=(date,n)=>{let d=new Date(date+'T12:00');d.setDate(d.getDate()+n);return day(d)}
+const fmt=(date,opts={month:'short',day:'numeric'})=>new Date(date+'T12:00').toLocaleDateString('en-US',opts)
+const clock=n=>pad(Math.floor(n/60))+':'+pad(n%60),minutes=s=>+s.slice(0,2)*60 + +s.slice(3)
+const duration=m=>m>=60?Math.floor(m/60)+'h'+(m%60?' '+m%60+'m':''):m+' min'
+const dateLabel=d=>d===day()?'Today':d===shift(day(),1)?'Tomorrow':fmt(d,{month:'short',day:'numeric',year:'numeric'})
+const cats={German:['languages','purple'],Career:['briefcase-business','blue'],Study:['graduation-cap','gold'],Health:['heart-pulse','mint'],Fitness:['dumbbell','pink'],Personal:['leaf','teal'],Work:['laptop','blue']}
+const nav={'My day':'sun','Planner':'calendar-days','Focus':'timer','Notes & quiz':'notebook-pen',Fitness:'dumbbell',Progress:'chart-no-axes-column',Reminders:'bell'}
+const uid=()=>crypto.randomUUID(), file=location.protocol==='file:',modal=$('#modal')
+let data={},pending={},page='My day',date=day(),today=date,filter='All',tab='Workouts',range=7,busy=false,ready=false,online=true,quiz,exercise='',localTimer,toastId,draftSubmit,alerted=new Set(),alerts=[],menu=false
+const find=id=>data[id]||{}, all=k=>Object.values(data).filter(x=>x.kind===k),tasks=d=>all('task').filter(t=>t.date===d).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99')||Number(b.high)-Number(a.high))
+const remove=id=>({id,del:true}),sum=(a,map)=>a.reduce((s,x)=>s+map(x),0)
+const reminders=()=>all('reminder').filter(r=>!r.done).sort((a,b)=>a.when.localeCompare(b.when))
+const chip=c=>`<span class="chip ${cats[c][1]}">${icon(cats[c][0],14)}${c}</span>`
+const progress=n=>`<div class="track"><div style="width:${n}%"></div></div>`
+const empty=(i,t,sub='')=>`<div class="empty">${icon(i,30)}<strong>${t}</strong>${sub}</div>`
+const title=(t,right='')=>`<div class="row heading"><h2>${t}</h2>${right}</div>`
+const tabs=(action,options,chosen)=>`<div class="tabs">${options.map(t=>btn(action+':'+t,t,chosen==t?'on':'')).join('')}</div>`
+function toast(t){clearTimeout(toastId);let el=$('#toast');if(modal.open)modal.appendChild(el);el.textContent=t;el.className='show';toastId=setTimeout(()=>el.className='',3500)}
+modal.addEventListener('close',()=>{if(modal.contains($('#toast')))document.body.appendChild($('#toast'))})
+function samples(){
+ const a=[['Review German vocabulary','German',25,'09:00'],['Update my CV','Career',45,'10:00'],['Complete a coding lesson','Study',50,'11:00'],['Go to the gym','Fitness',60,'16:00'],['Evening walk','Health',20,'18:00']]
+ return [{id:'prefs',kind:'prefs'},...a.map(([name,cat,min,time],i)=>({id:'demo'+i,kind:'task',date:day(),name,cat,min,time,example:true,high:false})),
+ {kind:'note',id:'german',name:'German essentials',cat:'German',body:'die Bewerbung = job application\ndas Vorstellungsgespräch = job interview\ndie Erfahrung = experience\ndie Fähigkeit = skill',example:true},
+ {kind:'reminder',id:'example',name:'Review German flashcards',when:day()+'T19:00',example:true}]
+}
+function change(...items){
+ for(let x of items){if(x.del)delete data[x.id];else data[x.id]=x;pending[x.id]=x}
+ try{if(file)localStorage.daybloom=JSON.stringify(data);else localStorage.bloomQueue=JSON.stringify(pending)}catch{toast('Storage unavailable. Keep this tab open.')}
+ if(file)pending={}
+ render();sync()
+}
+async function sync(){
+ if(file||busy)return
+ busy=true
+ let sent=Object.values(pending).slice(0,100)
+ try{
+ const res=await fetch('/api/data',sent.length?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(sent),signal:AbortSignal.timeout(12000)}:{cache:'no-store',signal:AbortSignal.timeout(12000)})
+ if(!res.ok)throw Error()
+ let rows=await res.json(),prev=JSON.stringify(data)
+ sent.forEach(x=>{if(pending[x.id]===x)delete pending[x.id]})
+ data=Object.fromEntries(rows.map(x=>[x.id,x]))
+ for(let x of Object.values(pending)){if(x.del)delete data[x.id];else data[x.id]=x}
+ localStorage.bloomQueue=JSON.stringify(pending)
+ let refresh=!ready||!online||prev!==JSON.stringify(data)
+ online=ready=true
+ if(!data.prefs)change(...samples())
+ else if(refresh)render()
+ }catch{
+ online=false
+ if(!ready)$('#app').innerHTML=empty('cloud-off','Could not load Daybloom. Check your connection or sign in again.',btn('retry','Retry','primary'))
+ else render()
+ }finally{busy=false;if(online&&Object.keys(pending).length)sync()}
+}
+const xp=x=>x.kind==='task'&&x.done?10:x.kind==='focus'?20:x.kind==='set'||x.kind==='review'&&x.correct?5:x.kind==='weight'?5:0
+function score(){
+ const total=sum(Object.values(data),xp),active=new Set(Object.values(data).filter(x=>xp(x)).map(x=>x.finished||x.date))
+ let streak=0,d=active.has(day())?day():shift(day(),-1)
+ while(active.has(d)){streak++;d=shift(d,-1)}
+ return {total,level:Math.floor(total/100)+1,streak}
+}
+function goto(p){page=p;date=day();filter='All';menu=false;window.scrollTo(0,0);render()}
+function render(){
+ if(!ready)return
+ let {total,level,streak}=score(),home=page==='My day'
+ let action=({'My day':['task','Add task'],Planner:['task','Add task'],Fitness:tab==='Workouts'?['set','Log exercise']:['weight','Log weight'],Reminders:['reminder','Add reminder'],'Notes & quiz':['note','New note']})[page]
+ let pages={'My day':dashboard,Planner:planner,Focus:focusPage,'Notes & quiz':notes,Fitness:fitness,Progress:stats,Reminders:reminderPage}
+ $('#app').innerHTML=`
+ ${menu?'<div class="shade" data-action="menu"></div>':''}
+ <aside class="${menu?'visible':''}"><div class="brand">${logo}Daybloom</div>
+ <nav>${Object.entries(nav).map(([k,i])=>btn('go:'+k,icon(i,21)+k+(k==='Focus'?'<small class="live"></small>':''),page===k?'active':'')).join('')}</nav>
+ <div class="bottom">
+ ${btn('rewards',`<div class="row"><i class="medal">${icon('trophy',22)}</i><div><b>Level ${level}</b><small>${total%100} / 100 XP</small></div>${icon('chevron-right',17)}</div>${progress(total%100)}`,'reward')}
+ ${btn('settings',icon('settings')+'Settings','settings')}</div></aside>
+ <main><div class="wrap"><header class="row"><div class="flex">${ib('menu','menu','Menu','mobile')}<h1>${page}</h1></div>
+ <div class="flex controls">${btn('rewards',`<span class="fire">${icon('flame',21)}</span>${streak} <span class="wide">day${streak===1?'':'s'}</span>`,'streak','Daily streak')}${btn('go:Reminders',icon('bell',21)+(reminders().length?'<i></i>':''),'ib notification','Reminders')}${action?btn(action[0],icon('plus',19)+'<span>'+action[1]+'</span>','primary',action[1]):''}</div></header>
+ ${!online?'<div class="banner">Offline · Changes queued on this device. '+btn('retry','Retry')+'</div>':''}
+ ${alerts.length?'<div class="banner">'+icon('bell')+esc(alerts[0]) +ib('dismiss','x','Dismiss')+'</div>':''}
+ ${pages[page]()}
+ </div></main>`
+ paintTimer()
+}
+function dashboard(){
+ let list=tasks(day()),done=list.filter(t=>t.done).length,pct=list.length?Math.round(done/list.length*100):0
+ let h=new Date().getHours(),g=h<12?'morning':h<18?'afternoon':'evening'
+ return `<section class="hero">${landscape}<div class="hello">
+ <div class="date">${icon('calendar-days',17)}${fmt(day(),{weekday:'long',month:'long',day:'numeric',year:'numeric'})}</div>
+ <h2>Good ${g}${data.prefs.name?', '+esc(data.prefs.name):''}!</h2>
+ <div class="goal"><div class="row"><span>${done} of ${list.length} tasks completed</span><strong>${pct}%</strong></div>${progress(pct)}</div></div></section>
+ <div class="grid"><section class="card taskcard">${title("Today's tasks",btn('plan',icon('wand-sparkles',17)+'Plan my day','soft'))}
+ <div class="filters">${['All','To do','Done'].map((f,i)=>btn('filter:'+f,f+' <small>'+[list.length,list.length-done,done][i]+'</small>',filter===f?'chosen':'')).join('')}</div>
+ ${taskRows(list.filter(t=>filter==='All'||Boolean(t.done)===(filter==='Done')))}
+ ${btn('task',icon('plus',18)+'Add task','link add')}</section>
+ <div class="stack">${focusCard()}${reminderCard()}</div></div>`
+}
+function taskRows(list){
+ return list.map(t=>`<div class="task ${t.done?'done':''}">
+ ${btn('done:'+t.id,t.done?icon('check',15):'','check',t.done?'Mark incomplete':'Complete '+t.name)}
+ ${btn('task:'+t.id,`<b>${esc(t.name)}${t.high?' <span class="important">★</span>':''}</b><div class="meta">${chip(t.cat)}<span>${icon('clock',14)}${t.time?t.time+' · ':''}${duration(t.min)}</span></div>`,'taskname')}
+ ${t.done?'':ib('focus:'+t.id,'play','Focus on '+t.name,'round',15)}${ib('task:'+t.id,'ellipsis','Task options','muted',20)}</div>`).join('')||empty('list-checks',filter==='Done'?'No completed tasks yet':filter==='To do'?'All caught up!':'A clear schedule','')
+}
+function planner(){
+ const start=shift(date,-((new Date(date+'T12:00').getDay()+6)%7))
+ return `<section class="card">${title(fmt(date,{month:'long',year:'numeric'}),'<div class="flex">'+ib('week:-7','chevron-left','Previous week')+btn('today','Today','soft')+ib('week:7','chevron-right','Next week')+'</div>')}
+ <div class="week">${Array.from({length:7},(_,i)=>{let d=shift(start,i);return btn('date:'+d,fmt(d,{weekday:'short'})+'<b>'+Number(d.slice(8))+'</b><i class="'+(tasks(d).length?'dot':'')+'"></i>',date===d?'selected':'')}).join('')}</div>
+ <div class="row heading"><input aria-label="Choose date" type="date" id="daypick" value="${date}">${btn('plan',icon('wand-sparkles',17)+'Plan my day','soft')}</div>
+ ${taskRows(tasks(date))}${btn('task',icon('plus')+'Add task','link add')}</section>
+ <section class="card gap">${title('Unfinished from earlier days')}${taskRows(all('task').filter(t=>!t.done&&t.date<date).sort((a,b)=>b.date.localeCompare(a.date)))}</section>`
+}
+function dialog(t,content,submit,save='Save',id=''){
+ if(modal.contains($('#toast')))document.body.appendChild($('#toast'))
+ modal.innerHTML=`<form><div class="row heading"><h2>${t}</h2>${ib('close','x','Close')}</div>${content}
+ ${submit?`<footer>${id?ib('delete:'+id,'trash-2','Delete','danger'):''}<button class="primary" type="submit">${save}</button></footer>`:''}</form>`
+ draftSubmit=submit
+ if(!modal.open)modal.showModal()
+ modal.scrollTop=0
+}
+modal.onsubmit=e=>{e.preventDefault();if(!draftSubmit)return;let v=Object.fromEntries(new FormData(e.target));for(let k in v)v[k]=v[k].trim()
+ for(let el of e.target.querySelectorAll('[required]'))if(!v[el.name]){el.focus();toast('Fill out '+el.name);return}
+ if(draftSubmit(v)!==false)modal.close()}
+const field=(label,name,val='',type='text',extra='required')=>`<label>${label}<input type="${type}" name="${name}" value="${esc(val)}" ${extra}></label>`
+const select=(label,name,list,val)=>`<label>${label}<select name="${name}">${list.map(k=>'<option '+(k===val?'selected':'')+'>'+esc(k)+'</option>').join('')}</select></label>`
+const group=(...a)=>'<div class="group">'+a.join('')+'</div>'
+const category=c=>select('Category','cat',Object.keys(cats),c||'Personal')
+const check=(n,l,val)=>`<label class="inline"><input name="${n}" type="checkbox" ${val?'checked':''}>${l}</label>`
+function taskForm(id){
+ let t=find(id)
+ dialog(id?'Edit task':'Add task',field('Task','name',t.name,'text','required autofocus maxlength="110" placeholder="What do you want to do?"')+group(category(t.cat),field('Minutes','min',t.min||25,'number','required min=1 max=1440'))+group(field('Date','date',t.date||date,'date'),field('Start time','time',t.time,'time',''))+check('high','High priority',t.high)+check('fixed','Keep this start time when planning',t.fixed)+check('notify','Remind me at the start',t.notify),v=>{
+ if(v.time&&minutes(v.time)+Number(v.min)>1440){toast('Choose a time that finishes before midnight');return false}
+ if((v.fixed||v.notify)&&!v.time){toast('Choose a start time');return false}
+ let row={...t,...v,id:id||uid(),kind:'task',min:+v.min,high:!!v.high,fixed:!!v.fixed,notify:!!v.notify,example:false}
+ if(page==='Planner')date=row.date
+ filter='All';change(row,...taskAlert(row));toast('Task saved for '+dateLabel(row.date))
+ },id?'Save changes':'Add task',id)
+}
+function taskAlert(t){let id='alert_'+t.id;return t.notify&&t.time&&!t.done?[{id,kind:'reminder',task:t.id,name:t.name,when:t.date+'T'+t.time}]:data[id]?[remove(id)]:[]}
+function plan(){
+ let list=tasks(date).filter(t=>!t.done)
+ if(!list.length){taskForm();return}
+ let start=date===day()?Math.max(480,Math.ceil(minutes(new Date().toTimeString())/5)*5):540
+ dialog('Plan my day','<p>Schedule open tasks by priority, keeping fixed appointments in place. Review your timeline before saving.</p>'+group(field('Start at','start',clock(Math.min(1439,start)),'time'),field('Break (minutes)','gap',5,'number','required min=0 max=180')),({start,gap})=>{
+ let fixed=list.filter(t=>t.fixed),cursor=minutes(start),rows=[]
+ if(fixed.some((f,i)=>i>0&&minutes(f.time)<minutes(fixed[i-1].time)+fixed[i-1].min)){toast('Fixed tasks overlap. Adjust their times first.');return false}
+ for(let t of list.filter(t=>!t.fixed).sort((a,b)=>+b.high-+a.high)){
+ for(let f of fixed){let x=minutes(f.time);if(cursor+t.min+(+gap)>x&&cursor<x+f.min+(+gap))cursor=x+f.min+(+gap)}
+ if(cursor+t.min>1440){toast('Tasks run past midnight. Choose an earlier start or move a task.');return false}
+ rows.push({...t,time:clock(cursor)});cursor+=t.min+(+gap)
+ }
+ dialog('Your schedule',[...fixed,...rows].sort((a,b)=>a.time.localeCompare(b.time)).map(t=>'<div class="line"><strong>'+t.time+'</strong> '+esc(t.name)+' · '+duration(t.min)+(t.fixed?' (fixed)':'')+'</div>').join('')+btn('plan','Adjust times','link'),()=>{change(...rows,...rows.flatMap(taskAlert));toast('Schedule saved')},'Apply schedule')
+ return false
+ },'Preview schedule')
+}
+const modes={'Focus':25,'Short break':5,'Long break':15}
+const timer=()=>data.timer||{kind:'timer',id:'timer',mode:'Focus',left:1500,round:0}
+const remaining=t=>t.end?Math.max(0,Math.ceil((t.end-Date.now())/1000)):t.left
+function focusCard(){
+ let t=timer(),going=t.end||t.left<modes[t.mode]*60
+ return `<section class="card focuscard">${title(icon('timer',22)+'Focus timer',page==='Focus'?btn('go:My day','My day','link'):ib('go:Focus','expand','Open focus mode','muted',17))}
+ ${tabs('mode',Object.keys(modes),t.mode)}
+ <div class="digits"></div>
+ <div class="rounds">${[0,1,2,3].map(i=>'<i class="'+(i<t.round?'filled':'')+'"></i>').join('')}</div>
+ ${page==='Focus'||t.task?btn('pick',icon('list-checks',17)+esc(find(t.task).name||'Choose a task')+icon('chevron-down',15),'pick'):''}
+ <div class="timerbuttons">${btn('toggle',icon(t.end?'pause':'play',17)+(t.end?'Pause':going?'Resume':t.mode==='Focus'?'Start focus':'Start break'),'primary')}${ib('reset','rotate-ccw','Reset timer','outline')}${t.mode==='Focus'?'':ib('mode:Focus','skip-forward','Skip break','outline')}</div></section>`
+}
+function focusPage(){
+ let list=all('focus').filter(x=>x.date===day()).sort((a,b)=>b.at-a.at)
+ return `<div class="zen">${focusCard()}<section class="card gap">${title("Today's sessions",'<b>'+duration(list.length*25)+'</b>')}
+ ${list.map(x=>'<div class="line">'+icon('circle-check')+esc(x.name)+'<small>'+new Date(x.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+'</small></div>').join('')||empty('headphones','Ready when you are','Take a 5-minute break after each focus session and 15 minutes after four.')}</section></div>`
+}
+function paintTimer(){
+ let t=timer(),left=remaining(t),time=clock(left)
+ if($('.digits'))$('.digits').textContent=time
+ if($('.live'))$('.live').textContent=t.end?time:''
+ document.title=(t.end?time+' · ':'')+'Daybloom · '+page
+}
+function switchTimer(mode,task,start=false){
+ let t=timer()
+ function apply(){
+ change({...t,mode,round:t.round===4&&mode==='Focus'?0:t.round,left:modes[mode]*60,task,end:start?Date.now()+modes[mode]*60000:0})
+ if(start){goto('Focus');toast('Focus session started')}
+ }
+ if((t.end||t.left<modes[t.mode]*60)&&remaining(t)>0)dialog('Reset current timer?','<p>This ends the current session without logging it.</p>',apply,'Continue')
+ else apply()
+}
+function sound(){
+ try{
+ if(!localTimer)localTimer=new AudioContext()
+ localTimer.resume()
+ }catch{}
+}
+function notify(text){
+ try{
+ if('Notification'in window&&Notification.permission==='granted')new Notification('Daybloom',{body:text})
+ }catch{}
+ try{for(let [i,h] of [523,659,784].entries()){let a=localTimer,o=a.createOscillator(),g=a.createGain(),start=a.currentTime+i*.14;o.frequency.value=h;o.connect(g);g.connect(a.destination);g.gain.setValueAtTime(.12,start);g.gain.exponentialRampToValueAtTime(.001,start+.5);o.start(start);o.stop(start+.5)}}catch{}
+ alerts.push(text);render()
+}
+function tick(){
+ if(!ready)return
+ if(today!==day()){if(date===today)date=day();today=day();render()}
+ let t=timer()
+ if(t.end&&remaining(t)===0){
+ let focus=t.mode==='Focus',round=focus?t.round+1:t.round===4?0:t.round,mode=focus?(round===4?'Long break':'Short break'):'Focus'
+ change({...t,round,mode,left:modes[mode]*60,end:0},...focus?[{id:'session'+t.end,kind:'focus',date:day(new Date(t.end-1)),at:t.end,cat:find(t.task).cat||'Personal',name:find(t.task).name||'Focus session'}]:[])
+ notify(focus?'Session complete! +20 XP · Time for a '+modes[mode]+' minute break.':'Break complete. Ready to focus?')
+ }
+ paintTimer()
+ for(let r of reminders()){
+ let key=r.id+r.when
+ if(!r.example&&Date.parse(r.when)<=Date.now()&&!alerted.has(key)){alerted.add(key);notify('Reminder · '+r.name)}
+ }
+}
+function reminderCard(){
+ let list=reminders().slice(0,3)
+ return `<section class="card reminders">${title(icon('bell',20)+'Reminders',ib('reminder','plus','Add reminder','outline',17))}
+ ${list.map(r=>reminderLine(r,true)).join('')||btn('reminder','Set your first reminder','link')}
+ ${reminders().length>3?btn('go:Reminders','View all','link'):''}</section>`
+}
+function reminderLine(r,compact=false){
+ let d=r.when.slice(0,10),due=Date.parse(r.when)<=Date.now()&&!r.done
+ return `<div class="line reminder">${btn('rdone:'+r.id,r.done?icon('check',15):'','check',r.done?'Reopen reminder':'Complete reminder')}
+ ${btn('reminder:'+r.id,'<b>'+esc(r.name)+'</b><small class="'+(due?'danger':'')+'">'+dateLabel(d)+' · '+r.when.slice(11)+(r.example?' · Example':due?' · Due':'')+(r.deadline?' · Deadline '+dateLabel(r.deadline):'')+'</small>','taskname')}
+ ${compact?'':ib('ics:'+r.id,'calendar-plus','Download calendar alert','outline')}</div>`
+}
+function reminderPage(){
+ let done=all('reminder').filter(r=>r.done)
+ return `<section class="card">${title('Upcoming',btn('notifications',icon('bell',16)+'Alerts','soft'))}
+ <p>Daybloom checks for reminders while open. Download a calendar alert and import it into your calendar for a reminder when the app is closed.</p>
+ ${reminders().map(r=>reminderLine(r)).join('')||empty('calendar-check','You’re all caught up')}</section>
+ ${done.length?'<section class="card gap">'+title('Completed')+done.map(r=>reminderLine(r)).join('')+'</section>':''}`
+}
+function reminderForm(id){
+ let r=find(id)
+ if(r.task&&data[r.task])return taskForm(r.task)
+ dialog(id?'Edit reminder':'Add reminder',field('Milestone or event','name',r.name,'text','required autofocus maxlength=120 placeholder="Register for my German exam"')+field('Remind me on','when',r.when||shift(day(),1)+'T09:00','datetime-local')+field('Deadline (optional)','deadline',r.deadline,'date','')+(id?btn('ics:'+id,icon('calendar-plus')+'Download saved calendar alert','link'):'')+'<p>Use your device’s local time. For alerts while closed, import the saved reminder from Reminders into your calendar.</p>',v=>{
+ if(v.deadline&&v.deadline<v.when.slice(0,10)){toast('Choose a reminder on or before the deadline');return false}
+ change({...v,id:id||uid(),kind:'reminder'});toast('Reminder saved')
+ },'Save reminder',id)
+}
+function download(name,content,type){
+ let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+}
+function ics(r){
+ let stamp=d=>d.toISOString().replace(/[-:]/g,'').slice(0,15)+'Z'
+ let clean=s=>s.replace(/[\\,;]/g,c=>'\\'+c).replace(/[\r\n]/g,' ')
+ download('Daybloom.ics',['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Daybloom//Planner//EN','BEGIN:VEVENT','UID:'+r.id+'@daybloom','DTSTAMP:'+stamp(new Date()),'DTSTART:'+stamp(new Date(r.when)),'DURATION:PT15M','SUMMARY:'+clean(r.name),r.deadline?'DESCRIPTION:Deadline '+r.deadline:'DESCRIPTION:Daybloom','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+clean(r.name),'TRIGGER:PT0S','END:VALARM','END:VEVENT','END:VCALENDAR',''].join('\r\n'),'text/calendar')
+}
+function cards(note){
+ let lines=note.body.split(/\n+|(?<=[.!?])\s+(?=[A-ZÄÖÜ])/).map(x=>x.trim()).filter(Boolean)
+ return lines.map((s,i)=>{
+ let m=s.match(/^(.+?)\s*(?:=|:| — | - |→)\s*(.+)$/)
+ let q,a
+ if(m){q=m[1].trim();a=m[2].trim()}
+ else{let words=s.match(/[\p{L}\p{N}ß-]+/gu)||[];let w=words.sort((a,b)=>b.length-a.length)[0]
+ if(!w||words.length<2){q='Recall item '+(i+1)+' from '+note.name;a=s}
+ else{q=s.replace(w,'_____');a=w}}
+ let key=note.id+'|'+i+'|'+q+'|'+a,record=note.memory?.[key]
+ return {q,a,key,due:record?.due||0,level:record?.level||0,note:note.id}
+ })
+}
+function notes(){
+ let list=all('note').reverse(),due=list.flatMap(cards).filter(c=>c.due<=Date.now())
+ return `<section class="card row wrapline"><div><h2>${icon('brain')}Review queue</h2><p>${due.length} cards ready to review</p></div>${due.length?btn('quiz:due','Review due cards','primary'):''}</section><div class="notelist">
+ ${list.map(n=>{let set=cards(n);return `<section class="card">${title(chip(n.cat),ib('note:'+n.id,'pencil','Edit note'))}<h2>${esc(n.name)}</h2><div class="note">${esc(n.body)}</div><p>${set.filter(c=>c.level>=3).length} / ${set.length} memorized</p>
+ <div class="row">${btn('note:'+n.id,'Open note','link')}${btn('quiz:'+n.id,icon('brain')+'Quiz me','soft')}</div></section>`}).join('')||empty('book-open','Write a note to make your first quiz.')}</div>`
+}
+function noteForm(id){
+ let n=find(id)
+ dialog(id?'Study note':'New note',field('Title','name',n.name,'text','required maxlength=90 autofocus')+category(n.cat||'German')+'<label>Notes<textarea required name="body" maxlength="7000" placeholder="der Beruf = profession">'+esc(n.body)+'</textarea></label><p>Write one question = answer per line, or write sentences for fill-in-the-blank questions. German accents and articles count.</p>',v=>{
+ let note={...v,id:id||uid(),kind:'note'}
+ let set=cards(note)
+ if(set.length>150){toast('Keep each note to 150 cards or fewer');return false}
+ note.memory=Object.fromEntries(set.filter(c=>n.memory?.[c.key]).map(c=>[c.key,n.memory[c.key]]))
+ change(note);toast('Note saved · '+set.length+' cards ready')
+ },'Save note',id)
+}
+function showCard(feedback){
+ let c=quiz.queue[0]
+ if(!c){dialog('Review complete!',empty('trophy',quiz.count+' cards recalled','You earned '+quiz.count*5+' XP. Cards return after 1, 3, 7 and 14 days.')+btn('close','Done','primary'));return}
+ let text='<p>'+esc(find(c.note).name)+' · '+quiz.queue.length+' remaining</p><div class="question">'+esc(c.q)+'</div>'
+ if(!feedback){
+ dialog('Quick quiz',text+field('Your answer','answer','','text','autofocus autocomplete="off"')+btn('reveal','Show answer','link'),v=>{
+ let norm=x=>x.toLowerCase().normalize('NFC').trim().replace(/\s+/g,' ')
+ showCard(norm(v.answer)===norm(c.a)?'correct':'wrong');return false
+ },'Check answer')
+ modal.querySelector('input').focus()
+ }else{
+ dialog('Quick quiz',text+'<div class="question '+(feedback==='correct'?'mint':'gold')+'">'+(feedback==='correct'?'Correct!':'Answer')+'<br>'+esc(c.a)+'</div><p>Missed cards return during this quiz. Three successful reviews mark a card as memorized.</p><div class="row">'+btn('grade:no','Ask again','outline')+btn('grade:yes',feedback==='correct'?'Next · +5 XP':'I knew it · +5 XP','primary')+'</div>')
+ }
+}
+function grade(yes){
+ let c=quiz.queue.shift(),n=find(c.note)
+ if(!n.id){modal.close();return}
+ let level=yes?c.level+1:0,due=yes?Date.now()+[1,3,7,14][Math.min(3,level-1)]*86400000:0
+ if(!yes)quiz.queue.push({...c,level:0})
+ change({...n,example:false,memory:{...n.memory,[c.key]:{level,due}}},{id:uid(),kind:'review',correct:yes,date:day()})
+ showCard()
+}
+const numField=(l,n,v,step='1',max=2000)=>field(l,n,v,'number','required min="'+step+'" max="'+max+'" step="'+step+'"')
+function fitForm(kind,id){
+ let x=find(id),lift=kind==='set'
+ dialog(lift?'Exercise log':'Body weight',field('Date','date',x.date||day(),'date','required max="'+day()+'"')+(lift?field('Exercise','name',x.name||exercise,'text','required list="exercises" maxlength=90 placeholder="Bench press" autofocus')+'<datalist id="exercises">'+[...new Set(all('set').map(x=>x.name))].map(s=>'<option>'+esc(s)+'</option>').join('')+'</datalist>'+group(field('Weight (kg)','kg',x.kg,'number','required min=0 step=0.01 max=2000'),numField('Reps','reps',x.reps),numField('Sets','sets',x.sets||1,1,100)):'<p>One entry per day. Saving again updates the measurement.</p>'+numField('Weight (kg)','kg',x.kg,'0.01')),v=>{
+ let row={...v,kind,id:lift?id||uid():'kg'+v.date,kg:+v.kg}
+ if(lift){row.name=all('set').find(s=>s.name.toLowerCase()===v.name.toLowerCase())?.name||v.name;exercise=row.name;row.reps=+v.reps;row.sets=+v.sets}
+ if(!lift&&id&&id!==row.id&&data[row.id]){toast('That date already has an entry');return false}
+ tab=lift?'Workouts':'Body weight'
+ change(row,...id&&id!==row.id?[remove(id)]:[]);toast('Entry saved')
+ },'Save entry',id)
+}
+function graph(points,unit){
+ if(!points.length)return empty('activity','Your chart will appear here','Log an entry to get started.')
+ let max=Math.max(...points.map(x=>x.v)),min=Math.min(...points.map(x=>x.v)),span=max-min||1
+ let coords=points.map(({v},i)=>[points.length===1?300:12+i*576/(points.length-1),max===min?80:150-(v-min)*132/span])
+ return `<div class="plot"><div class="row"><small>High · ${max} ${unit}</small><small>Low · ${min} ${unit}</small></div>
+ <svg viewBox="0 0 600 170" width="100%" role="img" aria-label="Progress in ${unit}"><path stroke="#eeeaf9" d="M0 16H600M0 82H600M0 149H600"/><polyline points="${coords.join(' ')}" fill="none" stroke="#7054eb" stroke-width="3"/>${coords.map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" r="5" fill="#7054eb"><title>'+points[i].d+' · '+points[i].v+' '+unit+'</title></circle>').join('')}</svg>
+ <div class="row"><small>${fmt(points[0].d)}</small><small>${fmt(points.at(-1).d)}</small></div></div>`
+}
+function fitness(){
+ let lift=tab==='Workouts',list=all(lift?'set':'weight').sort((a,b)=>b.date.localeCompare(a.date)),names=[...new Set(list.map(s=>s.name))]
+ if(lift&&!names.includes(exercise))exercise=names[0]||''
+ let entries=list.filter(s=>!lift||s.name===exercise)
+ let points=[...new Set(entries.map(s=>s.date))].reverse().map(d=>({d,v:Math.max(...entries.filter(x=>x.date===d).map(x=>x.kg))})).slice(-30)
+ return tabs('fitness',['Workouts','Body weight'],tab)+`<section class="card gap">${title(lift?'Heaviest lift by day':'Daily weight',points.length?'<strong>'+points.at(-1).v+' kg</strong>':'')}
+ ${lift&&names.length?select('Exercise','exercise',names,exercise):''}${graph(points,'kg')}</section>
+ <section class="card gap">${title(lift?'Workout history':'Weigh-ins')}${list.map(x=>'<div class="line"><small>'+dateLabel(x.date)+'</small><b>'+(lift?esc(x.name):'')+'</b><span>'+x.kg+' kg'+(lift?' · '+x.sets+' × '+x.reps+' reps':'')+'</span>'+ib(x.kind+':'+x.id,'pencil','Edit entry')+'</div>').join('')||btn(lift?'set':'weight',icon('plus')+'Log '+(lift?'exercise':'weight'),'link')}</section>`
+}
+function bars(values,days,unit){
+ let max=Math.max(1,...values)
+ return '<div class="bars">'+values.map((v,i)=>'<div title="'+fmt(days[i])+' · '+v+' '+unit+'"><small>'+v+'</small><i style="height:'+Math.max(2,v*128/max)+'px"></i><small>'+fmt(days[i],{weekday:'short'})+'</small></div>').join('')+'</div>'
+}
+function stats(){
+ let days=Array.from({length:range},(_,i)=>shift(day(),i+1-range)),list=Object.values(data).filter(x=>days.includes(x.finished||x.date)),sessions=list.filter(x=>x.kind==='focus'),done=list.filter(x=>x.kind==='task'&&x.done),reviews=list.filter(x=>x.kind==='review')
+ return tabs('range',['7 days','14 days'],range+' days')+`<div class="notelist">
+ <section class="card">${title('Focus minutes',duration(sessions.length*25))}${bars(days.map(d=>sessions.filter(x=>x.date===d).length*25),days,'min')}</section>
+ <section class="card">${title('Tasks completed',done.length)}${bars(days.map(d=>done.filter(x=>x.finished===d).length),days,'tasks')}</section>
+ <section class="card">${title('Focus by category')}${Object.keys(cats).map(c=>{let count=sessions.filter(x=>x.cat===c).length;return count?'<div class="row line">'+chip(c)+duration(count*25)+'</div>'+progress(100*count/sessions.length):''}).join('')||empty('timer','Finish a focus session to see your breakdown.')}</section>
+ <section class="card">${title('Activity')}${[['XP earned',sum(list,xp)],['Quiz answers recalled',reviews.filter(r=>r.correct).length+' / '+reviews.length],['Gym sets',sum(list.filter(x=>x.kind==='set'),x=>x.sets)],['Weigh-ins',list.filter(x=>x.kind==='weight').length]].map(([l,v])=>'<div class="row line">'+l+'<b>'+v+'</b></div>').join('')}</section></div>`
+}
+function rewards(){
+ let {level,streak,total}=score()
+ dialog('Your rewards','<div class="question">'+icon('trophy',40)+'<h2>Level '+level+' · '+total+' XP</h2>'+progress(total%100)+'<p>'+streak+' day streak · '+(100-total%100)+' XP to level up</p></div><p>Earn 10 XP per completed task, 20 per focus session and 5 for each recalled card, exercise entry or daily weigh-in.</p>'+[[10,'sprout','First steps'],[100,'award','Building momentum'],[250,'flame','On fire'],[500,'mountain','Peak performer'],[1000,'gem','Daybloom champion']].map(([n,i,t])=>'<div class="line">'+icon(total>=n?i:'lock')+t+'<small>'+(total>=n?'Unlocked':n+' XP')+'</small></div>').join(''))
+}
+function settings(){
+ dialog('Settings',field('First name (optional)','name',data.prefs.name,'text','maxlength=24')+'<p>'+(file?'Local copy · Data stays in this browser.':online?'Private workspace · Syncs across your signed-in devices.':'Offline · Changes queued.')+'</p>'+btn('notifications',icon('bell')+'Browser alerts','soft')+'<p>Timers and alerts work best with Daybloom open. Calendar downloads are available in Reminders.</p>'+ (Object.values(data).some(x=>x.example)?btn('clear','Remove starter examples','outline'):'')+'<p>Download a personal copy of all your records.</p>'+btn('export',icon('download',16)+'Export data','outline'),v=>change({...data.prefs,name:v.name}),'Save settings')
+}
+document.addEventListener('change',e=>{
+ if(e.target.id==='daypick'&&e.target.value){date=e.target.value;render()}
+ if(e.target.name==='exercise'){exercise=e.target.value;render()}
+})
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('[data-action]');if(!b)return
+ const [a,id]=b.dataset.action.split(':'),x=find(id),t=timer()
+ if(a==='menu'){menu=!menu;render()}
+ if(a==='retry')sync()
+ if(a==='go')goto(id)
+ if(a==='week'){date=shift(date,Number(id));render()}
+ if(a==='today'||a==='date'){date=id||day();render()}
+ if(a==='filter'){filter=id;render()}
+ if(a==='task')taskForm(id)
+ if(a==='plan')plan()
+ if(a==='done'){
+ let row={...x,example:false,done:!x.done,finished:x.done?'':day()}
+ change(row,...taskAlert(row));toast(x.done?'Task reopened':'Task complete! +10 XP')
+ }
+ if(a==='close')modal.close()
+ if(a==='delete')dialog('Delete entry?','<p>'+esc(x.name||x.date)+' will be removed.</p>',()=>{change(remove(id),...taskAlert({...x,notify:false}));toast('Deleted')},'Delete')
+ if(a==='settings')settings()
+ if(a==='rewards')rewards()
+ if(a==='clear')dialog('Remove examples?','<p>This clears untouched example tasks, the sample note and example reminder. Your own entries stay.</p>',()=>change(...Object.values(data).filter(x=>x.example).map(x=>remove(x.id))),'Remove examples')
+ if(a==='export')download('daybloom-'+day()+'.json',JSON.stringify(data,null,2),'application/json')
+ if(a==='focus'){sound();switchTimer('Focus',id,true)}
+ if(a==='mode'&&id!==t.mode||a==='reset')switchTimer(id||t.mode,t.task)
+ if(a==='toggle'){sound();if(t.end&&!remaining(t))return tick();change({...t,left:remaining(t),end:t.end?0:Date.now()+1000*t.left})}
+ if(a==='pick')dialog('Focus on',btn('choose','No task','outline')+tasks(day()).filter(t=>!t.done).map(t=>btn('choose:'+t.id,esc(t.name),'line')).join(''))
+ if(a==='choose'){change({...t,task:id||''});modal.close()}
+ if(a==='dismiss'){alerts.shift();render()}
+ if(a==='reminder')reminderForm(id)
+ if(a==='rdone')change({...x,done:!x.done,example:false})
+ if(a==='ics')ics(x)
+ if(a==='notifications'){
+ try{if(!('Notification'in window))throw Error()
+ let perm=await Notification.requestPermission()
+ alert(perm==='granted'?'Browser alerts enabled while Daybloom is open.':'Allow notifications in browser settings or download a calendar alert.')
+ }catch{alert('Browser notifications are unavailable here. Download a calendar alert from Reminders.')}
+ }
+ if(a==='note')noteForm(id)
+ if(a==='quiz'){
+ let queue=id==='due'?all('note').flatMap(cards).filter(c=>c.due<=Date.now()):cards(x)
+ quiz={queue,count:queue.length};showCard()
+ }
+ if(a==='reveal')showCard('show')
+ if(a==='grade')grade(id==='yes')
+ if(a==='set'||a==='weight')fitForm(a,id)
+ if(a==='fitness'){tab=id;render()}
+ if(a==='range'){range=parseInt(id);render()}
+})
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menu){menu=false;render()}})
+modal.addEventListener('click',e=>{if(e.target===modal)modal.close()})
+if(file){
+ ready=true;data=JSON.parse(localStorage.daybloom||'{}')
+ if(!data.prefs)change(...samples());else render()
+}else{
+ pending=JSON.parse(localStorage.bloomQueue||'{}')
+ $('#app').innerHTML='<div class="loading">'+logo+'Daybloom</div>'
+ sync();setInterval(()=>{if(!document.hidden)sync()},15000)
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()})
+}
+setInterval(tick,500)
+

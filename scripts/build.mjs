@@ -1,0 +1,10 @@
+import fs from 'node:fs'
+const read=f=>fs.readFileSync(f,'utf8')
+const html='<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f8f8fc"><title>Daybloom · Daily planner</title><link rel="icon" href="data:,"><style>@font-face{font-family:Jakarta;font-weight:200 800;font-display:swap;src:url(data:font/woff2;base64,'+fs.readFileSync('src/font.woff2').toString('base64')+')}'+read('src/style.css')+'</style><body><div id="app"></div><dialog id="modal"></dialog><div id="toast" role="status"></div><script>const icons='+read('src/icons.json')+';const landscape='+JSON.stringify(read('src/scene.svg'))+';\n'+read('src/app.js')+'</script></body></html>'
+fs.mkdirSync('dist/server',{recursive:true})
+fs.mkdirSync('dist/.openai',{recursive:true})
+fs.cpSync('drizzle','dist/.openai/drizzle',{recursive:true})
+fs.copyFileSync('.openai/hosting.json','dist/.openai/hosting.json')
+fs.writeFileSync('dist/server/index.js','const HTML='+JSON.stringify(html)+';\n'+read('worker/index.js'))
+if(process.argv[2])fs.writeFileSync(process.argv[2],html)
+
