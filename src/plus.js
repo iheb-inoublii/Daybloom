@@ -189,6 +189,16 @@ async function pdfNote(){
  state.setAttribute('role','status')
  state.textContent='Reading…'
  ;(async()=>{
+ const text=await readStudyPdf(f,el,state)
+ if(!modal.open||el!==$('#pdfFile'))return
+ reviewPdf(f.name.replace(/\.pdf$/i,'').slice(0,90)||'PDF notes',text.slice(0,100000).trim(),text.length>100000)
+ })().catch(e=>{
+ state.textContent=e.name==='PasswordException'?'This PDF is locked. Choose an unlocked copy.':e.name==='InvalidPDFException'?'This file could not be read as a PDF. Choose another copy.':e.message||'Try another PDF.'
+ }).finally(()=>{submit.disabled=el.disabled=false})
+ return false
+ },'Extract text')
+}
+async function readStudyPdf(f,el,state){
  let pdf=await import('/pdf.min.mjs?v=2')
  pdf.GlobalWorkerOptions.workerSrc='/pdf.worker.min.mjs?v=2'
  const loading=pdf.getDocument({data:await f.arrayBuffer(),isEvalSupported:false})
@@ -205,13 +215,7 @@ async function pdfNote(){
  try{await loading.destroy()}catch{console.warn('PDF worker cleanup failed')}
  }
  if(!text.trim())throw Error('No selectable text found. Run OCR on scanned pages, then try again.')
- if(!modal.open||el!==$('#pdfFile'))return
- reviewPdf(f.name.replace(/\.pdf$/i,'').slice(0,90)||'PDF notes',text.slice(0,100000).trim(),text.length>100000)
- })().catch(e=>{
- state.textContent=e.name==='PasswordException'?'This PDF is locked. Choose an unlocked copy.':e.name==='InvalidPDFException'?'This file could not be read as a PDF. Choose another copy.':e.message||'Try another PDF.'
- }).finally(()=>{submit.disabled=el.disabled=false})
- return false
- },'Extract text')
+ return text
 }
 const lastDays=(n,end=day())=>Array.from({length:n},(_,i)=>shift(end,i+1-n))
 function analysisPage(){
@@ -273,7 +277,7 @@ function additions(){
  'My day':[btn('go:Life Missions',icon('target',17)+'Missions','soft'),btn('lifeWidgets','Widgets','soft'),tool('Customize','settings','Personalize'),tool('Routines','repeat-2','Routines')],
  Planner:[btn('lifeCalendar','Export calendar','soft'),btn('go:Life Missions','Missions','soft'),tool('Routines','repeat-2','Routines')],
  German:[btn('lifeTalk:0','Practice an interview','soft')],Focus:[btn('lifeAway','Track interruptions','soft'),tool('Zen','expand','Full screen'),btn('go:Phone break','Phone break','soft')],
- 'Notes & quiz':[tool('PDF','upload','Import PDF'),btn('go:German','German practice','soft')],
+ 'Notes & quiz':[btn('go:Study Center','Study Center','soft'),tool('PDF','upload','Import PDF'),btn('go:German','German practice','soft')],
  Fitness:[btn('lifeMap','Muscle map','soft'),btn('go:Health log','Health log','soft'),btn('go:Training','Programs & measurements','soft'),btn('moreRest',icon('timer',17)+'<span id="restClock">Rest timer</span>','soft')],
  Training:[btn('go:Fitness','Exercise library','soft'),btn('moreRest',icon('timer',17)+'<span id="restClock">Rest timer</span>','soft')],
  Progress:[btn('go:Insights','Monthly report','soft'),btn('go:Garden','My garden','soft')],

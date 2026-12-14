@@ -119,7 +119,7 @@ function applyMission(row){
  }
 }
 function lifeMenu(){
- const groups={'Productivity':['My day','Life Missions','Planner','Focus','Habits','Phone break','Reminders'],'Learning':['Notes & quiz','German','Career'],'Social':['Study rooms','Friends'],'Health':['Fitness','Training','Health log'],'Review':['Progress','Insights','Garden']}
+ const groups={'Productivity':['My day','Life Missions','Planner','Focus','Habits','Phone break','Reminders'],'Learning':['Study Center','Notes & quiz','German','Career'],'Social':['Study rooms','Friends'],'Health':['Fitness','Training','Health log'],'Review':['Progress','Insights','Garden']}
  return Object.entries(groups).map(([k,items])=>'<small>'+k+'</small>'+items.map(l=>btn('go:'+l,icon(nav[l],19)+l+(l==='Friends'?'<span id="friendBadge">'+friendBadge()+'</span>':'')+(l==='Focus'?'<small class="live"></small>':''),page===l?'active':'')).join('')).join('')
 }
 function lifeSearch(){

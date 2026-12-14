@@ -1,0 +1,13 @@
+.scHero{background:linear-gradient(112deg,var(--panel),var(--tint));overflow-wrap:anywhere}
+.scHero .tools,.scHero .metrics{margin-top:16px}
+.scGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
+button.scTile{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-left:5px solid var(--purple);border-radius:18px;padding:22px;display:grid;gap:12px;height:auto;text-align:left;justify-items:start;justify-content:stretch;white-space:normal;overflow-wrap:anywhere}
+.scTile strong{font-size:1.25rem}
+.scTile small{color:var(--purple)}
+.scTile .track{width:100%}
+.scLine{border-top:1px solid var(--line);padding:16px 0;overflow-wrap:anywhere}
+.scLine summary{cursor:pointer;font-weight:600}
+button.scChoice{height:auto;white-space:normal;text-align:left;overflow-wrap:anywhere;justify-content:flex-start}
+.scLine.scSummary{padding:20px;border:1px solid var(--line)}
+.scSummary li{margin-top:10px}
+#scPreview{overflow-wrap:anywhere}
