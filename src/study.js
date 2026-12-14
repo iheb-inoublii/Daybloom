@@ -42,6 +42,7 @@ function picForm(owner,p){
 }
 function picForget(p){
  const key='pic_'+p.version,n=data[p.owner]
+ if(n?.kind==='note'){const rid=recallId({note:p.owner,q:p.q,a:p.caption,pic:p.photo,key});if(data[rid])return [remove(rid)]}
  if(n?.memory?.[key]){const memory={...n.memory};delete memory[key];return [{...n,memory}]}
  return data[key]?[remove(key)]:[]
 }
@@ -76,7 +77,7 @@ function studyCards(c){
   cards.push({q,a,id,chapter:c.id,level:mem.level||0,miss:!!mem.miss,due:!mem.due||mem.due<=day()})
   if(cards.length===120)break
  }
- return imageDeck(c,cards)
+ return imageDeck(c,cards).map(recallCard)
 }
 const studyStats=cards=>{
  let n=cards.filter(x=>x.level>=2).length
@@ -102,7 +103,7 @@ function studyCenter(){
  const hero='<section class="card scHero">'+(head?btn('studyBack',c?'‹ '+esc(s.name):'‹ All subjects','link'):'<small>STUDY LIBRARY</small>')+
  title(head?esc(head.name):'Your subjects',c?btn('studyEdit:'+c.id,'Edit chapter','soft'):add)+
  (s?strip(c?btn('studyPics:'+c.id,'Image answers','soft'):'',btn('studySubject:'+s.id,s.exam?'Exam · '+esc(fmt(s.exam)):'Set exam date','soft'),btn('studyDelete:'+head.id,'Delete','link')):'')+
- (cards.length?metrics([['Cards',cards.length],['Due today',r.due],['Mastered',r.pct+'%']])+strip(btn('studyDue','Review due · '+r.due,'primary'),btn('studyExam','Practice exam','soft'),btn('studyMiss','Missed · '+r.miss,'outline')):'<p>'+(s?'Add a chapter from your notes, a PDF or PowerPoint slides.':'Create a subject, add your course material and plan your revision around an exam.')+'</p>')+'</section>'
+ (cards.length?metrics([['Cards',cards.length],['Due now',r.due],['Mastered',r.pct+'%']])+strip(btn('studyDue','Review due · '+r.due,'primary'),btn('studyExam','Practice exam','soft'),btn('studyMiss','Missed · '+r.miss,'outline'))+recallStats(cards):'<p>'+(s?'Add a chapter from your notes, a PDF or PowerPoint slides.':'Create a subject, add your course material and plan your revision around an exam.')+'</p>')+'</section>'
  const tile=x=>{
   let sub=x.kind==='subject',cs=sub?studyChapters(x.id):[x],deck=cs.flatMap(studyCards),v=studyStats(deck)
   return '<button type="button" class="scTile" data-action="studyOpen:'+x.id+'"><small>'+(sub?(x.exam?'Exam · '+esc(fmt(x.exam)):'Self-paced'):v.due+' due')+'</small><strong>'+esc(x.name)+'</strong><span>'+(sub?cs.length+' chapters · ':'')+deck.length+' cards</span>'+progress(v.pct)+'<small>'+v.pct+'% mastered →</small></button>'
@@ -191,7 +192,8 @@ function studyShuffle(a){
 function studyShow(){
  const r=studyRun,x=r.deck[r.i]
  if(!x){
- dialog('Session complete',metrics([['Correct',r.score],['Missed',r.i-r.score],['Score',Math.round(100*r.score/r.i)+'%']])+strip(r.score<r.i?btn('studyMiss','Review missed','primary'):'',btn('close','Done','soft')))
+ quiz={recap:r.errors}
+ dialog('Session complete',metrics([['Correct',r.score],['Missed',r.i-r.score],['Score',Math.round(100*r.score/r.i)+'%']])+recallRecap(r.errors)+btn('close','Done','soft'))
  return
  }
  const heading=(r.exam?'Practice exam':'Flashcards')+' · '+(r.i+1)+' / '+r.deck.length
@@ -214,8 +216,8 @@ function studyGrade(ok){
  const r=studyRun,x=r.deck[r.i]
  if(r.graded||!data[x.chapter])return
  r.correct=ok;r.graded=true;if(ok)r.score++
- const level=ok?Math.min(x.level+1,5):0
- change({kind:'studyMemory',id:x.id,chapter:x.chapter,level,miss:!ok,due:shift(day(),[0,1,3,7,14,30][level])},{kind:'review',id:uid(),chapter:x.chapter,correct:ok,date:day()})
+ recallSave(x,ok?3:1)
+ if(!ok)r.errors.push(x)
  if(r.exam)studyShow()
  else studyAdvance()
 }
@@ -252,8 +254,9 @@ async function studyAction(a,id){
  if(a==='studyPick')return studyGrade(studyRun.options[+id]===studyRun.deck[studyRun.i].a)
  if(a==='studyRight'||a==='studyWrong')return studyGrade(a==='studyRight')
  const pool=(c?[c]:s?studyChapters(s.id):all('chapter')).flatMap(studyCards),exam=a==='studyExam'
+ if(!exam)return recallStart(pool,a==='studyDue'?'due':a==='studyMiss'?'miss':'all')
  const deck=studyShuffle(pool.filter(x=>a==='studyDue'?x.due:a==='studyMiss'?x.miss:true)).slice(0,exam?10:30)
  if(!deck.length)return toast(a==='studyMiss'?'No missed cards to review.':'All caught up for today.')
- studyRun={pool,deck,exam,i:0,score:0}
+ studyRun={pool,deck,exam,i:0,score:0,errors:[]}
  studyShow()
 }

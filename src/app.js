@@ -308,7 +308,7 @@ function tick(){
  change({...t,round,mode,left:modes[mode]*60,end:0},...focus?[{id:'session'+t.end,kind:'focus',date:day(new Date(t.end-1)),at:t.end,study:t.study??(!t.task||['German','Study'].includes(find(t.task).cat)),cat:find(t.task).cat||'Personal',name:find(t.task).name||'Focus session'}]:[])
  notify(focus?'Session complete! +20 XP · Time for a '+modes[mode]+' minute break.':'Break complete. Ready to focus?',focus?'focus':'break',t.end)
  }
- paintTimer();paintExtras()
+ paintTimer();paintExtras();refreshRecall()
  for(let r of reminders()){
  let key=r.id+r.when
  if(!r.example&&Date.parse(r.when)<=Date.now()&&!alerted.has(key)){alerted.add(key);notify('Reminder · '+r.name,'reminders',Date.parse(r.when))}
@@ -365,11 +365,11 @@ function cards(note,pictures){
  else{q=s.replace(w,'_____');a=w}}
  let key=note.id+'|'+i+'|'+q+'|'+a,record=note.memory?.[key]
  return {q,a,key,due:record?.due||0,level:record?.level||0,note:note.id}
- }),pictures)
+ }),pictures).map(recallCard)
 }
 function notes(){
- let list=all('note').reverse(),setAll=list.flatMap(cards),due=setAll.filter(c=>c.due<=Date.now()),next=Math.min(...setAll.map(c=>c.due))
- return `<section class="card row wrapline"><div><h2>${icon('brain')}Review queue</h2><p>${due.length?due.length+(due.length===1?' card':' cards')+' ready to review':setAll.length?'Next review · '+new Date(next).toLocaleString([], {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}):'Create a note to start reviewing.'}</p></div>${due.length?btn('quiz:due','Review due cards','primary'):''}</section><div class="notelist">
+ let list=all('note').reverse(),setAll=list.flatMap(cards)
+ return recallDashboard(setAll)+`<div class="notelist">
  ${list.map(n=>{let set=cards(n);return `<section class="card">${title(chip(n.cat),ib('note:'+n.id,'pencil','Edit note'))}<h2>${esc(n.name)}</h2><div class="note">${esc(n.body)}</div><p>${set.filter(c=>c.level>=3).length} / ${set.length} memorized</p>
  <div class="row wrapline">${btn('studyPics:'+n.id,'Image answers','soft')}${btn('note:'+n.id,'Open note','link')}${btn('quiz:'+n.id,icon('brain')+'Quiz me','soft')}</div></section>`}).join('')||empty('book-open','Write a note to make your first quiz.')}</div>`
 }
@@ -391,7 +391,7 @@ function noteForm(id){
  const set=cards(note,pics)
  if(set.length>150){toast('Keep each note to 150 cards or fewer');return false}
  note.memory=Object.fromEntries(set.filter(c=>n.memory?.[c.key]).map(c=>[c.key,n.memory[c.key]]))
- change(note,...pics.filter(p=>!initial.some(x=>x.id===p.id&&x.version===p.version&&x.caption===p.caption)),...initial.filter(p=>!pics.some(x=>x.id===p.id)).map(p=>remove(p.id)));toast('Note saved · '+set.length+' cards ready')
+ change(note,...all("noteReview").filter(m=>m.note===owner&&!set.some(c=>c.rid===m.id)).map(m=>remove(m.id)),...pics.filter(p=>!initial.some(x=>x.id===p.id&&x.version===p.version&&x.caption===p.caption)),...initial.filter(p=>!pics.some(x=>x.id===p.id)).map(p=>remove(p.id)));toast('Note saved · '+set.length+' cards ready')
  },'Save note',id)
  const add=$('#addNotePic'),list=$('#notePics'),area=modal.querySelector('textarea')
  if(!add||!area)return
@@ -416,32 +416,6 @@ function noteForm(id){
  initial.forEach(insert)
  add.onclick=()=>insert()
  prompts()
-}
-function showCard(feedback){
- let c=quiz.queue[0]
- if(!c){dialog('Review complete!',empty('trophy',quiz.count+' cards recalled','You earned '+quiz.count*5+' XP. Cards return after 1, 3, 7 and 14 days.')+btn('close','Done','primary'));return}
- let text='<p>'+esc(find(c.note).name)+' · '+quiz.queue.length+' remaining</p><div class="question">'+esc(c.q)+'</div>'
- if(!feedback&&c.pic){
- const choices=picOptions(c,cards(find(c.note)),'studyQuick')
- return dialog('Quick quiz',text+choices+btn('reveal','Show image answer','link'))
- }
- if(!feedback){
- dialog('Quick quiz',text+field('Your answer','answer','','text','autofocus autocomplete="off"')+btn('reveal','Show answer','link'),v=>{
- let norm=x=>x.toLowerCase().normalize('NFC').trim().replace(/\s+/g,' ')
- showCard(norm(v.answer)===norm(c.a)?'correct':'wrong');return false
- },'Check answer')
- modal.querySelector('input').focus()
- }else{
- dialog('Quick quiz',text+'<div class="question '+(feedback==='correct'?'mint':'gold')+'">'+(feedback==='correct'?'Correct!':'Answer')+'<br>'+picAnswer(c)+'</div><p>Missed cards return during this quiz. Three successful reviews mark a card as memorized.</p><div class="row">'+btn('grade:no','Ask again','outline')+btn('grade:yes',feedback==='correct'?'Next · +5 XP':'I knew it · +5 XP','primary')+'</div>')
- }
-}
-function grade(yes){
- let c=quiz.queue.shift(),n=find(c.note)
- if(!n.id){modal.close();return}
- let level=yes?c.level+1:0,due=yes?Date.now()+[1,3,7,14][Math.min(3,level-1)]*86400000:0
- if(!yes)quiz.queue.push({...c,level:0})
- change({...n,example:false,memory:{...n.memory,[c.key]:{level,due}}},{id:uid(),kind:'review',correct:yes,date:day()})
- showCard()
 }
 const numField=(l,n,v,step='1',max=2000)=>field(l,n,v,'number','required min="'+step+'" max="'+max+'" step="'+step+'"')
 function fitForm(kind,id){
@@ -531,7 +505,7 @@ document.addEventListener('click',async e=>{
  toast(completed?'🏆 Mission complete · '+data[x.mission].name:x.done?'Task reopened':'Task complete! +10 XP')
  }
  if(a==='close')modal.close()
- if(a==='delete')dialog('Delete entry?','<p>'+esc(x.name||x.date)+(x.kind==='habit'?' and its streak history':'')+' will be removed.</p>',()=>{change(remove(id),...all('quizPicture').filter(p=>p.owner===id).map(p=>remove(p.id)),...x.kind==='job'?[remove('job_'+id)]:[],...all('habitDay').filter(m=>m.habit===id).map(m=>remove(m.id)),...taskAlert({...x,notify:false}));toast('Deleted')},'Delete')
+ if(a==='delete')dialog('Delete entry?','<p>'+esc(x.name||x.date)+(x.kind==='habit'?' and its streak history':'')+' will be removed.</p>',()=>{change(remove(id),...all('noteReview').filter(m=>m.note===id).map(m=>remove(m.id)),...all('quizPicture').filter(p=>p.owner===id).map(p=>remove(p.id)),...x.kind==='job'?[remove('job_'+id)]:[],...all('habitDay').filter(m=>m.habit===id).map(m=>remove(m.id)),...taskAlert({...x,notify:false}));toast('Deleted')},'Delete')
  if(a==='settings')settings()
  if(a==='rewards')goto('Garden')
  if(a==='clear')dialog('Remove examples?','<p>This clears untouched example tasks, the sample note and example reminder. Your own entries stay.</p>',()=>change(...Object.values(data).filter(x=>x.example).map(x=>remove(x.id))),'Remove examples')
@@ -547,12 +521,9 @@ document.addEventListener('click',async e=>{
  if(a==='ics')ics(x)
  if(a==='notifications')return alertSettings().catch(e=>toast(e.message))
   if(a==='note')noteForm(id)
- if(a==='quiz'){
- let queue=id==='due'?all('note').flatMap(cards).filter(c=>c.due<=Date.now()).sort((a,b)=>a.level-b.level||a.due-b.due):cards(x)
- quiz={queue,count:queue.length};showCard()
- }
- if(a==='reveal')showCard('show')
- if(a==='grade')grade(id==='yes')
+ if(a==='quiz')return recallStart(id==='due'?all('note').flatMap(cards):cards(x),id==='due'?'due':'all')
+ if(a==='reveal')return showCard('show')
+ if(a.startsWith('rc'))return recallAction(a,id)
  if(a==='set'||a==='weight')fitForm(a,id)
  if(a==='fitness'){tab=id;render()}
  if(a==='range'){range=parseInt(id);render()}
