@@ -82,7 +82,7 @@ function recallStats(deck){
 function recallDashboard(deck){
  const due=deck.filter(c=>c.when<=Date.now()),miss=deck.filter(c=>c.miss),fresh=due.filter(c=>!c.when).length
  const next=Math.min(...deck.filter(c=>c.when>Date.now()).map(c=>c.when))
- return '<section class="card rcTop">'+title('Daily review',btn('rcHelp',icon('brain',17)+'How it works','link'))+
+ return '<section class="card rcTop">'+title('Daily review',strip(btn('dayCardsAlerts',icon('bell',15)+'Reminders','soft'),btn('rcHelp',icon('brain',17)+'How it works','link')))+
  (deck.length?metrics([['New',fresh],['Due now',due.length-fresh],['Missed',miss.length]])+strip(btn('quiz:due',due.length?'Review · '+Math.min(30,due.length):'Check due cards','primary'),btn('rcMiss','Retry missed','soft'),btn('rcAll','Study all','outline'))+(isFinite(next)?'<p>Next scheduled review · '+new Date(next).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})+'</p>':'')+recallStats(deck):'<p>Create your first note to start a personalized review schedule.</p>')+'</section>'
 }
 function recallScope(){

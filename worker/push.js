@@ -21,7 +21,7 @@ async function sendWebPush(env,endpoint,origin){
  return res.ok||[404,410].includes(res.status)
 }
 function alertQuery(db,owner,r){
- const due=r.kind==='timer'?r.end:r.kind==='reminder'&&!r.done&&!r.example?r.alertAt:0
+ const due=r.kind==='reviewAlarm'&&!r.off?r.next:r.kind==='timer'?r.end:r.kind==='reminder'&&!r.done&&!r.example?r.alertAt:0
  if(Number.isSafeInteger(due)&&due>Date.now())return db.prepare('INSERT OR REPLACE INTO web_alerts VALUES(?,?,?)').bind(owner,r.id,due)
  return db.prepare('DELETE FROM web_alerts WHERE owner=? AND item=?').bind(owner,r.id)
 }
@@ -65,6 +65,15 @@ async function wakeAlerts(req,env){
  const targets=(await sql('SELECT endpoint FROM web_devices WHERE owner=? AND expires>? LIMIT 6',owner,now).all()).results
  const sent=await Promise.all(targets.map(x=>sendWebPush(env,x.endpoint,new URL(req.url).origin).catch(()=>false)))
  if(sent.length&&!sent.some(Boolean))for(const x of batch)await sql('INSERT OR IGNORE INTO web_alerts VALUES(?,?,?)',owner,x.item,x.due).run()
+ else if(batch.some(x=>x.item==='reviewAlarm')){
+ // Schedule the next group without overwriting a newer client schedule.
+ await sql(`INSERT OR IGNORE INTO web_alerts(owner,item,due)
+ SELECT ?, 'reviewAlarm', MIN(json_extract(body,'$.next')) FROM records
+ WHERE owner=? AND json_extract(body,'$.kind') IN ('studyMemory','noteReview')
+ AND json_type(body,'$.next')='integer' AND json_extract(body,'$.next')>?
+ AND EXISTS(SELECT 1 FROM records WHERE owner=? AND id='reviewAlarm' AND json_extract(body,'$.off')=0)
+ HAVING COUNT(*)>0`,owner,owner,now,owner).run()
+ }
  }
  return json({ok:true})
 }

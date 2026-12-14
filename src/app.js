@@ -31,6 +31,7 @@ function samples(){
  {kind:'reminder',id:'example',name:'Review German flashcards',when:day()+'T19:00',example:true}]
 }
 function change(...items){
+ cardCache=null
  for(let x of items){if(x.kind==='reminder'&&!x.del)x.alertAt=Date.parse(x.when);if(x.del)delete data[x.id];else data[x.id]=x;pending[x.id]=x}
  try{if(file)localStorage.daybloom=JSON.stringify(data);else localStorage[queueKey]=JSON.stringify(pending)}catch{toast('Storage unavailable. Keep this tab open.')}
  if(file)pending={}
@@ -52,6 +53,7 @@ async function sync(){
  for(let x of Object.values(pending)){if(x.del)delete data[x.id];else data[x.id]=x}
  localStorage[queueKey]=JSON.stringify(pending)
  let refresh=!ready||!online||prev!==JSON.stringify(data)
+ if(!refresh&&cardCache)cardCache=data
  online=ready=true
  if(offlineDevice&&(refresh||sent.length))deviceKey("snapshot",data).catch(()=>{offlineDevice=false;toast("Offline copy could not update.")})
  if(!data.prefs){if(!modal.open)signup()}else if(refresh){render();if(!firstLoad){firstLoad=true;resumeRoom()}}
@@ -299,7 +301,7 @@ function notify(text,kind='other',stamp=0){
 }
 function tick(){
  if(!ready||!data.prefs)return
- extraAlarms()
+ extraAlarms();checkCardTime()
  if(restUntil&&Date.now()>=restUntil){restUntil=0;notify('Rest complete')}
  if(today!==day()){if(date===today)date=day();today=day();render()}
  let t=timer()
@@ -313,11 +315,6 @@ function tick(){
  let key=r.id+r.when
  if(!r.example&&Date.parse(r.when)<=Date.now()&&!alerted.has(key)){alerted.add(key);notify('Reminder · '+r.name,'reminders',Date.parse(r.when))}
  }
-}
-function studyPrompt(){
- const due=all('note').flatMap(cards).filter(c=>c.due<=Date.now())
- if(!due.length)return ''
- return '<section class="card row wrapline"><div><h2>'+icon('brain',20)+'Study review</h2><p>'+due.length+' '+(due.length===1?'card':'cards')+' due</p></div>'+btn('quiz:due','Quiz me','soft')+'</section>'
 }
 function reminderCard(){
  let list=reminders().slice(0,3)
@@ -334,7 +331,7 @@ function reminderLine(r,compact=false){
 function reminderPage(){
  let done=all('reminder').filter(r=>r.done)
  return `<section class="card">${title('Upcoming',btn('notifications',icon('bell',16)+'Alerts','soft'))}
- ${alertLabel()}<p>Choose Alerts to set up background reminders on this device. You can also download reminders to your calendar.</p>
+ ${strip(alertLabel(),btn('dayCardsAlerts','Card reminders','soft'))}<p>Choose Alerts to set up background reminders on this device. You can also download reminders to your calendar.</p>
  ${reminders().map(r=>reminderLine(r)).join('')||empty('calendar-check','You’re all caught up')}</section>
  ${done.length?'<section class="card gap">'+title('Completed')+done.map(r=>reminderLine(r)).join('')+'</section>':''}`
 }
@@ -355,9 +352,12 @@ function ics(r){
  download('Daybloom.ics',['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Daybloom//Planner//EN','BEGIN:VEVENT','UID:'+r.id+'@daybloom','DTSTAMP:'+stamp(new Date()),'DTSTART:'+stamp(new Date(r.when)),'DURATION:PT15M','SUMMARY:'+clean(r.name),r.deadline?'DESCRIPTION:Deadline '+r.deadline:'DESCRIPTION:Daybloom','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+clean(r.name),'TRIGGER:PT0S','END:VALARM','END:VEVENT','END:VCALENDAR',''].join('\r\n'),'text/calendar')
 }
 function cards(note,pictures){
- let lines=note.body.split(/\n+|(?<=[.!?])\s+(?=[A-ZÄÖÜ])/).map(x=>x.trim()).filter(Boolean)
+ let lines=note.body.split(/\n+/).flatMap(line=>{
+ if(/\{\{c\d+::/i.test(line))return ankiPairs(line.split('\t')[0],'').map(pair=>pair.join('\t'))
+ return line.includes('\t')?[line]:line.split(/(?<=[.!?])\s+(?=[A-ZÄÖÜ])/)
+ }).map(x=>x.trim()).filter(Boolean)
  return imageDeck(note,lines.map((s,i)=>{
- let m=s.match(/^(.+?)\s*(?:=|:| — | - |→)\s*(.+)$/)
+ let m=s.includes('\t')?s.match(/^([^\t]+)\t(.+)$/):s.match(/^(.+?)\s*(?:=|:| — | - |→)\s*(.+)$/)
  let q,a
  if(m){q=m[1].trim();a=m[2].trim()}
  else{let words=s.match(/[\p{L}\p{N}ß-]+/gu)||[];let w=words.sort((a,b)=>b.length-a.length)[0]
@@ -377,7 +377,7 @@ function noteForm(id){
  const n=find(id),owner=id||uid(),initial=all('quizPicture').filter(p=>p.owner===owner),draft=new Map()
  dialog(id?'Study note':'New note',field('Title','name',n.name,'text','required maxlength=90 autofocus')+category(n.cat||'German')+
  '<div class="row wrapline"><b>Quiz answers</b><button type="button" class="soft" id="addNotePic">+ Image answer</button></div><div id="notePics"></div><datalist id="notePrompts"></datalist>'+
- '<label>Notes (optional with images)<textarea name="body" maxlength="7000" placeholder="der Beruf = profession">'+esc(n.body)+'</textarea></label><small>Write one question = answer per line. Use the same question above to replace a text answer with a picture.</small>',v=>{
+ '<label>Notes (optional with images)<textarea name="body" maxlength="7000" placeholder="der Beruf = profession">'+esc(n.body)+'</textarea></label><small>Use question = answer, tab-separated pairs, or Anki cloze like {{c1::Berlin}}. Use the same question above to replace a text answer with a picture.</small>',v=>{
  const note={...v,id:owner,kind:'note'},pics=[],questions=new Set()
  for(const [row,p] of draft){
  const q=row.querySelector('.picQ').value.trim(),caption=row.querySelector('.picCaption').value.trim()
@@ -523,6 +523,7 @@ document.addEventListener('click',async e=>{
   if(a==='note')noteForm(id)
  if(a==='quiz')return recallStart(id==='due'?all('note').flatMap(cards):cards(x),id==='due'?'due':'all')
  if(a==='reveal')return showCard('show')
+ if(a.startsWith('dayCards'))return dailyAction(a,id)
  if(a.startsWith('rc'))return recallAction(a,id)
  if(a==='set'||a==='weight')fitForm(a,id)
  if(a==='fitness'){tab=id;render()}
