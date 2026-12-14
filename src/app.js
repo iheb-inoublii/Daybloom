@@ -461,7 +461,7 @@ function stats(){
 }
 function rewards(){
  let {level,streak,total}=score()
- dialog('Your rewards','<div class="question">'+icon('trophy',40)+'<h2>Level '+level+' · '+total+' XP</h2>'+progress(total%100)+'<p>'+streak+' day streak · '+(100-total%100)+' XP to level up</p></div><p>Earn 10 XP per completed task, 20 per focus session and 5 for each recalled card, exercise entry daily weigh-in, completed habit or phone break.</p>'+[[10,'sprout','First steps'],[100,'award','Building momentum'],[250,'flame','On fire'],[500,'mountain','Peak performer'],[1000,'gem','Daybloom champion']].map(([n,i,t])=>'<div class="line">'+icon(total>=n?i:'lock')+t+'<small>'+(total>=n?'Unlocked':n+' XP')+'</small></div>').join(''))
+ dialog('Your rewards','<div class="question">'+icon('trophy',40)+'<h2>Level '+level+' · '+total+' XP</h2>'+progress(total%100)+'<p>'+streak+' day streak · '+(100-total%100)+' XP to level up</p></div>'+strip(btn('go:Garden','Visit garden','primary'),btn('groveLedger','XP breakdown','soft'))+'<p>Earn 10 XP per completed task, 20 per focus session and 5 for each recalled card, exercise entry, daily weigh-in, completed habit or phone break.</p>'+[[10,'sprout','First steps'],[100,'award','Building momentum'],[250,'flame','On fire'],[500,'mountain','Peak performer'],[1000,'gem','Daybloom champion']].map(([n,i,t])=>'<div class="line">'+icon(total>=n?i:'lock')+t+'<small>'+(total>=n?'Unlocked':n+' XP')+'</small></div>').join(''))
 }
 function settings(){
  dialog('Account & settings',profileCard()+quickSettings()+field('First name (optional)','name',data.prefs.name,'text','maxlength=24')+'<p>'+(file?'Local copy · Data stays in this browser.':online?'Private workspace · Syncs across your signed-in devices.':'Offline · Changes queued.')+'</p>'+btn('notifications',icon('bell')+'Browser alerts','soft')+'<p>Set up background alerts separately on each device. Calendar downloads are available in Reminders.</p>'+ (Object.values(data).some(x=>x.example)?btn('clear','Remove starter examples','outline'):'')+'<p>Download a personal copy of all your records.</p>'+btn('export',icon('download',16)+'Export data','outline'),v=>change({...data.prefs,name:v.name}),'Save settings')
@@ -523,6 +523,7 @@ document.addEventListener('click',async e=>{
   if(a==='note')noteForm(id)
  if(a==='quiz')return recallStart(id==='due'?all('note').flatMap(cards):cards(x),id==='due'?'due':'all')
  if(a==='reveal')return showCard('show')
+ if(a.startsWith('grove'))return groveAction(a,id)
  if(a.startsWith('dayCards'))return dailyAction(a,id)
  if(a.startsWith('rc'))return recallAction(a,id)
  if(a==='set'||a==='weight')fitForm(a,id)

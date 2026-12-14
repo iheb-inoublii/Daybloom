@@ -264,14 +264,7 @@ function programForm(id){
  },'Save program',id)
 }
 
-const coins=()=>Math.floor(score().total/5)-sum(all('spent'),x=>x.cost)
-function garden(){
- const {total,level,streak}=score(),flowers=Math.min(12,Math.floor(total/40)+1)
- return '<div class="stack">'+pane('Your garden','<div class="garden">'+scene(prefs().scenery||0)+Array.from({length:flowers},(_,i)=>'<div style="left:'+(5+(i*29)%87)+'%;height:'+(36+(i*19)%72)+'px;filter:hue-rotate('+i*34+'deg)">'+logo+'</div>').join('')+'</div>'+
- metrics([['Level',level],['Day streak',streak],['Coins',coins()]])+blank('Grow a flower every 40 XP up to 12 blooms. Earn one coin per 5 XP. Undoing an activity also reverses its earnings.')+strip(...themes.map((n,i)=>btn('moreScene:'+i,n+(i*100>total?' · '+i*100+' XP':''),i===(prefs().scenery||0)?'soft':'outline')))+strip(tool('Badges','award','Badges'),tool('RestDay','moon','Rest today'))+blank('A rest day protects the daily streak without earning XP.'))+
- achievements()+pane('Personal rewards',all('prize').map(x=>listRow(x.name,x.cost+' coins',ib('morePrize:'+x.id,'pencil','Edit reward')+btn('moreBuy:'+x.id,'Redeem','soft'))).join('')||blank('Choose a reward you will enjoy, such as a movie night.'),tool('Prize','plus','Add reward'))+
- pane('Redeemed',all('spent').reverse().slice(0,20).map(x=>listRow(x.name,dateLabel(x.date)+' · '+x.cost+' coins')).join('')||blank('Redeemed rewards will appear here.'))+'</div>'
-}
+const coins=()=>groveMax()
 function additions(){
  const buttons={
  'My day':[btn('go:Life Missions',icon('target',17)+'Missions','soft'),btn('lifeWidgets','Widgets','soft'),tool('Customize','settings','Personalize'),tool('Routines','repeat-2','Routines')],
@@ -342,7 +335,7 @@ async function moreAction(a,id){
  },'Save',id)
  case 'Day':return dialog(dateLabel(id),metrics([['Study',duration(studied(id))],['Focus',duration(all('focus').filter(x=>x.date===id).length*25)],['Gym sets',sum(all('set').filter(x=>x.date===id),x=>x.sets)]])+all('set').filter(x=>x.date===id).map(x=>listRow(x.name,x.kg+' kg · '+x.sets+' × '+x.reps)).join('')+tasks(id).map(t=>listRow(t.name,t.done?'Done':'Open')).join(''))
  case 'Report':return download('Daybloom-'+day()+'.csv',['Date,Study minutes,Focus minutes,Scrolling minutes,Rating,Sets',...lastDays(84).map(d=>[d,studied(d),all('focus').filter(x=>x.date===d).length*25,find('scroll'+d).min,find('day'+d).rating,sum(all('set').filter(x=>x.date===d),x=>x.sets)].join(','))].join('\n'),'text/csv')
- case 'Scene':if(+id*100>score().total)return toast('Earn '+(+id*100)+' XP to unlock.');return change({...p,scenery:+id})
+ case 'Scene':if(groveCosts[+id]>score().total)return toast((groveCosts[+id]-score().total)+' more XP to unlock.');change({...p,scenery:+id});document.querySelector('.gpScene')?.scrollIntoView?.({block:'center'});return toast(groveThemes[+id][0]+' selected')
  case 'Badges':return rewards()
  case 'RestDay':return change(data['rest'+day()]?remove('rest'+day()):{kind:'restDay',date:day(),id:'rest'+day()})
  case 'Prize':return dialog('Personal reward',field('Reward','name',x.name,'text','required maxlength=80')+numField('Coins','cost',x.cost||20),v=>change({kind:'prize',name:v.name,cost:+v.cost,id:id||uid()}),'Save',id)

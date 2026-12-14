@@ -1,0 +1,41 @@
+.gpSplit{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(330px,1fr);gap:20px;align-items:start}
+.gpSplit>*{min-width:0}
+.gpScene{position:relative;overflow:hidden;height:clamp(265px,24vw,390px);border-radius:18px;margin:18px 0}
+.gpSky{display:block;width:100%;height:100%}
+.gpPill{position:absolute;top:14px;left:14px;padding:7px 12px;border-radius:20px;background:#1a2039b8;color:white;font-size:13px;font-weight:650}
+button.gpActor{position:absolute;bottom:6%;left:40%;width:20%;height:52%;padding:0;display:block;background:transparent;border:0;overflow:visible}
+button.gpActor svg{width:100%;height:100%;overflow:visible}
+.gpActor span{position:absolute;color:#ff4579;top:5%;right:5%;font-size:30px;text-shadow:0 2px white;animation:gpLove 1.4s both}
+.gpLine,.gpGoal{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:10px 0;overflow-wrap:anywhere}
+.gpGoal .track{width:100%}
+.gpLine h2{margin:0}
+.gpMain .tools,.gpSplit .tools{margin:16px 0}
+.gpSplit .stack{gap:16px}
+.gpSplit .plusRow>div{min-width:0}
+.gpSplit .plusRow button{flex-shrink:0}
+.gpMain p,.gpSplit p{margin:12px 0 0}
+.gpOwned{color:var(--purple)}
+.gpSwatches,.gpPets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(144px,100%),1fr));gap:10px}
+.gpSwatches button,.gpPets button{display:flex;flex-direction:column;gap:6px;align-items:start;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:15px;height:auto;white-space:normal;overflow-wrap:anywhere;min-width:0;padding:12px}
+.gpSwatches button i{height:42px;width:100%;border-radius:9px}
+.gpPets button{align-items:center}
+.gpPets button svg{height:90px;width:100%}
+.gpPets button b{max-width:100%}
+.gpSwatches .gpSelected,.gpPets .gpSelected{background:var(--tint);box-shadow:inset 0 0 0 2px var(--purple)}
+.gpActor .gpBuddy,.gpEye,.gpWing{transform-box:fill-box;transform-origin:50% 100%}
+.gpEye{transform-origin:center}
+@keyframes gpLove{to{opacity:0;transform:translateY(-46px)}}
+@media(prefers-reduced-motion:no-preference){
+.gpActor .gpBuddy{animation:gpBreath 3s ease-in-out infinite alternate}
+.gpEye{animation:gpBlink 4.5s infinite}
+.gpWing{animation:gpFly 2.4s ease-in-out infinite alternate}
+.gpStar{animation:gpSpark 2s infinite alternate}
+.gpFall{animation:gpFall 2s linear infinite}
+@keyframes gpBreath{to{transform:scale(1.015,.96)}}
+@keyframes gpBlink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.08)}}
+@keyframes gpFly{to{transform:translate(15px,-16px) rotate(24deg)}}
+@keyframes gpSpark{to{opacity:.35}}
+@keyframes gpFall{to{transform:translate(-9px,35px)}}
+}
+@media(max-width:1120px){.gpSplit{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:650px){button.gpActor{width:36%;left:32%;height:44%}.gpSwatches,.gpPets{grid-template-columns:repeat(2,minmax(0,1fr))}.gpSplit .plusRow{flex-wrap:wrap}.gpMain .heading{flex-wrap:wrap}.gpLine small{font-size:12px}.gpScene{height:225px}}
