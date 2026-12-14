@@ -13,7 +13,7 @@ async function roomPassword(value,salt){
  const k=await crypto.subtle.importKey('raw',encoder.encode(value),'PBKDF2',false,['deriveBits'])
  return Array.from(new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',salt:encoder.encode(salt),hash:'SHA-256',iterations:100000},k,256))).join('.')
 }
-async function rooms(req,db,key,upload=null){
+async function rooms(req,db,key,upload=null,push=null){
  if(req.method!=='POST')return fail('POST required',405)
  let b
  try{b=upload||await req.json()}catch{return fail('Invalid request')}
@@ -31,10 +31,15 @@ async function rooms(req,db,key,upload=null){
   const contacts=(await sql('SELECT id,label FROM circle_people WHERE id IN (?,?)',key,other).all()).results
   const members=[key,other].map(id=>({id,alias:contacts.find(x=>x.id===id).label,tag:crypto.randomUUID(),seen:now}))
   members[0].client=b.client
-  const value={direct:pair.thread,host:key,recipient:other,ring:true,members,locked:true,theme:0,music:0,title:'Private call',share:'',mins:25,end:0}
+  const value={reject:crypto.randomUUID(),direct:pair.thread,host:key,recipient:other,ring:true,members,locked:true,theme:0,music:0,title:'Private call',share:'',mins:25,end:0}
   const code=randomCode()
   const written=await sql("INSERT INTO study_rooms SELECT ?,?,0,? WHERE NOT EXISTS (SELECT 1 FROM study_rooms WHERE expires>? AND json_extract(body,'$.direct') IS NOT NULL AND (json_extract(body,'$.host') IN (?,?) OR json_extract(body,'$.recipient') IN (?,?)))",code,now+40000,JSON.stringify(value),now,key,other,key,other).run()
   if(!written.meta.changes)return fail('One of you is already in a call. Try again shortly.',409)
+  if(push?.env?.VAPID_JWK){
+   const work=voicePush(push.env,other,new URL(req.url).origin,{type:'voice',code,expires:now+40000,reject:value.reject}).catch(()=>{})
+   if(push.ctx?.waitUntil)push.ctx.waitUntil(work)
+   else await work
+  }
   return json({code,ringing:true})
  }
  if(op==='publicRooms'){

@@ -1,3 +1,9 @@
+#musicBar{position:sticky;top:8px;z-index:2}
+.miniMusic{display:flex;align-items:center;gap:8px;padding:4px 10px;width:fit-content;max-width:100%;border-radius:18px;border:1px solid var(--line);background:var(--panel);box-shadow:0 4px 15px #16123412;margin:0 0 12px auto}
+.miniMusic button{flex-shrink:0}
+.miniMusic .link{min-width:0;flex-shrink:1}
+.miniMusic span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#musicBar .miniMusic input[type=range]{width:clamp(72px,20vw,132px);height:32px;min-height:0;padding:0;flex-shrink:1;min-width:54px;accent-color:var(--purple)}
 .roomMusicBar{max-width:100%;min-width:0}
 #roomTune{display:flex;flex-wrap:wrap;align-items:center;gap:12px;max-width:100%}
 .roomTuneInfo small{display:block;color:var(--muted);font-size:12px;margin-top:3px}

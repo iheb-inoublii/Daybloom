@@ -71,7 +71,7 @@ function score(){
  while(active.has(d)){streak++;d=shift(d,-1)}
  return {total,level:Math.floor(total/100)+1,streak}
 }
-function goto(p){if(p!=='Focus')document.body?.classList?.remove('immerse');if(modal.open)modal.close();if(p==='Friends')socialAt=0;if(p==='Study rooms'&&!room)inboxFetched=0;if(page==='Study rooms'&&p!==page)quietRoom(true);page=p;if(room)lastSync=Math.min(lastSync,Date.now()-21000);date=day();filter='All';menu=false;window.scrollTo(0,0);render()}
+function goto(p){if(p!=='Focus')document.body?.classList?.remove('immerse');if(modal.open)modal.close();if(p==='Friends')socialAt=0;if(p==='Study rooms'&&!room)inboxFetched=0;if(page==='Study rooms'&&p!==page)quietRoom(true,true);page=p;if(room)lastSync=Math.min(lastSync,Date.now()-21000);date=day();filter='All';menu=false;window.scrollTo(0,0);render()}
 function render(){
  if(!ready||!data.prefs)return
  let openStages=page==='Life Missions'&&document.querySelectorAll?$$('.lifeCard details[open]').map(d=>d.id):[]
@@ -91,10 +91,10 @@ function render(){
  <div class="flex controls">${btn('lifeSearch','<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>','ib notification','Search Daybloom')}${btn('rewards',`<span class="fire">${icon('flame',21)}</span>${streak} <span class="wide">day${streak===1?'':'s'}</span>`,'streak','Daily streak')}${btn('go:Reminders',icon('bell',21)+(reminders().length?'<i></i>':''),'ib notification','Reminders')}${action?btn(action[0],icon('plus',19)+'<span>'+action[1]+'</span>','primary',action[1]):''}</div></header>
  ${!online?'<div class="banner">Offline · Changes queued on this device. '+btn('retry','Retry')+'</div>':''}
  ${alerts.length?'<div class="banner">'+icon('bell')+esc(alerts[0]) +ib('dismiss','x','Dismiss')+'</div>':''}
- ${additions()}${pages[page]()}${page==='Phone break'?phoneExtra():''}${mobileDock()}
+ <div id="musicBar"></div>${additions()}${pages[page]()}${page==='Phone break'?phoneExtra():''}${mobileDock()}
  </div></main>`
  for(const key of openStages){const el=document.getElementById(key);if(el)el.open=true}
- if(page==='Study rooms'&&room)syncSound()
+ if(room){syncSound();paintMusicStrip()}
  paintTimer();paintExtras();paintDock();restClock();afterPlus();moveScene()
  if(page==='Study rooms'&&room){bindChat();drawTiles();if(chatActive)$('#chatForm input')?.focus?.({preventScroll:true})}
 }
@@ -481,6 +481,7 @@ document.addEventListener('click',async e=>{
  const [a,id]=b.dataset.action.split(':'),x=find(id),t=timer()
  if(a.startsWith('phone')&&['phoneAnswer','phoneDial','phoneEnd','phonePreview'].includes(a))return phoneAction(a,id).catch(e=>toast(e.message))
  if(a==='roomHang'&&room?.direct)return endPhone()
+ if(a==='voiceOn'||a==='voiceOff')return editPush(a).catch(e=>toast(e.message))
  if(a==='alarmSettings')return alarmSettings()
  if(a==='alarmPreview')return previewChime(id)
  if(a.startsWith('study'))return studyAction(a,id).catch(e=>toast(e.message))

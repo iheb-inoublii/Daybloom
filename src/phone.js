@@ -1,3 +1,30 @@
+if(typeof navigator!=='undefined'&&navigator.serviceWorker?.addEventListener){
+ navigator.serviceWorker.addEventListener('message',async event=>{
+ if(!event.isTrusted||!event.source||event.source.scriptURL!==location.origin+'/sw.js')return
+ const msg=event.data
+ if(msg?.type==='voiceRefresh'){socialAt=0;return}
+ if(msg?.type!=='voiceClick')return
+ for(let n=0;n<80&&(!ready||!data.prefs||!account);n++)await new Promise(ok=>setTimeout(ok,250))
+ if(!ready||signedOut||!data.prefs)return
+ if(activeCall)return
+ if(!modal.open)goto('Friends')
+ for(let n=0;n<4;n++){
+ if(await refreshSocial())break
+ await new Promise(ok=>setTimeout(ok,400))
+ }
+ if(phoneRing?.incoming&&phoneRing.code===msg.code){
+ if(msg.action==='answer')await phoneAction('phoneAnswer').catch(e=>toast(e.message))
+ else if(msg.action==='decline')await phoneAction('phoneEnd').catch(e=>toast(e.message))
+ }else if(!activeCall)toast('This call has already ended.')
+ })
+}
+function closeCallAlert(code){
+ if(typeof navigator==='undefined'||!navigator.serviceWorker?.getRegistration)return
+ navigator.serviceWorker.getRegistration().then(async reg=>{
+ if(reg?.getNotifications)for(const n of await reg.getNotifications({tag:'phone'}))if(n.data?.code===code)n.close()
+ }).catch(()=>{})
+}
+
 let phoneRing=null,phonePosting=false,phoneCheck=false,phoneOldRoom=''
 let ringBus=null,ringStamp='',ringLast=0,ringStart=0,connectedSince=0
 const phoneIgnored=new Map()
@@ -48,9 +75,10 @@ function phonePanel(){
 }
 function phoneShow(p){
  phoneRing=p;phonePanel();phoneAudio()
- if(p.incoming&&document.hidden&&window.Notification?.permission==='granted')try{new Notification('Incoming Daybloom call',{body:friendLabel(p.label),tag:'phone',silent:true})}catch{}
+ if(p.incoming&&document.hidden&&!localStorage.getItem("voiceEnabled"+account)&&window.Notification?.permission==='granted')try{new Notification('Incoming Daybloom call',{body:friendLabel(p.label),tag:'phone',silent:true})}catch{}
 }
 function phoneReset(text){
+ if(phoneRing?.incoming)closeCallAlert(phoneRing.code)
  if(phoneRing)phoneIgnored.set(phoneRing.code,Date.now()+45000)
  phoneRing=null;phonePanel();phoneAudio()
  if(text)toast(text)

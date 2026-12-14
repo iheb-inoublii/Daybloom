@@ -59,7 +59,7 @@ function showRoom(r,force=false){
  prepareExit(r.code).catch(()=>{})
  if(!r.direct)sessionStorage.setItem(roomKey,r.code)
  refreshMedia()
- syncSound()
+ syncSound();paintMusicStrip()
  if(!r.admin&&watching&&r.share!==connectedShare)endStream()
  if(r.admin&&stream&&r.share!==connectedShare)endStream()
  syncCall()
@@ -107,7 +107,7 @@ async function pollRoom(){
  }}
  finally{roomPoll=false}
 }
-setInterval(()=>{if(room&&Date.now()-lastSync>(activeCall?850:page==='Study rooms'?1600:20000))pollRoom()},1000)
+setInterval(()=>{if(room&&Date.now()-lastSync>(activeCall?850:page==='Study rooms'||followRoom===room.code||trackPlayer?1600:20000))pollRoom()},1000)
 document.addEventListener('visibilitychange',()=>{if(room)pollRoom()})
 async function command(op,details={}){
  if(roomBusy)throw Error('Please wait a moment.')
@@ -183,6 +183,22 @@ function paintRoom(){
  if(v&&source&&v.srcObject!==source){v.srcObject=source;v.muted=!!stream;v.play().catch(()=>{v.muted=true;v.play().catch(()=>{});connectionNote='Use video controls to enable sound.'})}
  if($('#connectionNote'))$('#connectionNote').textContent=connectionNote
 }
+function musicStrip(){
+ if(page==='Study rooms'||!room||room.direct)return ''
+ const playing=room.track?!!trackPlayer:followRoom===room.code&&room.music
+ const layers=mixBus?.levels.some(n=>n>0)
+ if(!playing&&!layers)return ''
+ const resume=!room.track&&soundtrack?.ctx.state!=='running'
+ return '<div class="miniMusic">'+btn('go:Study rooms',icon('headphones',16)+'<span>'+(!playing?'Personal mix':room.track?'Room MP3':music[room.music])+'</span>','link','Return to study room')+
+ (playing?'<input id="'+(room.track?'trackLevel':'ambientLevel')+'" aria-label="Room music volume" type="range" min="0" max="1" step=".05" value="'+(room.track?trackPlayer.volume:roomLevel)+'">'+(resume?ib('roomResumeAudio','play','Resume music'):'')+ib(room.track?'mp3Play':'roomListen','volume-x','Stop room music'):'')+
+ (layers?btn('lifeMix','Mixer','soft'):'')+'</div>'
+}
+function paintMusicStrip(){
+ const host=$('#musicBar')
+ if(!host||page==='Study rooms')return
+ const state=[room?.code,room?.music,room?.track?.id,followRoom,!!trackPlayer,soundtrack?.ctx.state,!!mixBus?.levels.some(x=>x)].join(':')
+ if(host.dataset&&host.dataset.state!==state){host.dataset.state=state;host.innerHTML=musicStrip()}
+}
 let followRoom=''
 function roomAudioHtml(r){
  const following=followRoom===r.code
@@ -196,6 +212,7 @@ function roomAudioHtml(r){
  (following&&r.music?'<input id="ambientLevel" type="range" min="0" max="1" step=".05" aria-label="Soundtrack volume" value="'+roomLevel+'">':'')
 }
 function roomAudioPaint(){
+ paintMusicStrip()
  const slot=$('#roomTune')
  if(slot&&room&&!room.track&&!room.direct&&page==='Study rooms')slot.innerHTML=roomAudioHtml(room)
 }
@@ -209,7 +226,7 @@ function followSound(code){
  sound()
 }
 function syncSound(){
- if(!room||room.direct||room.track||followRoom!==room.code||page!=='Study rooms'||!room.music){
+ if(!room||room.direct||room.track||followRoom!==room.code||!room.music){
  if(soundtrack)listen(0)
  return
  }
@@ -251,7 +268,7 @@ function listen(id){
  }
 }
 document.addEventListener('visibilitychange',()=>{
- if(!document.hidden&&page==='Study rooms'&&room&&followRoom===room.code&&!room.track&&room.music){
+ if(!document.hidden&&room&&followRoom===room.code&&!room.track&&room.music){
  localTimer?.resume().catch(()=>{});syncSound()
  }
 })
@@ -261,13 +278,12 @@ function endStream(){
  let old=stream;stream=received=null;watching=false;connectedShare='';connectionNote=''
  old?.getTracks().forEach(t=>t.stop())
 }
-function quietRoom(keepCall=false){
- stopMix()
- stopTrackPlayer()
+function quietRoom(keepCall=false,keepMusic=false){
+ if(!keepMusic){stopMix();stopTrackPlayer()}
  if(!keepCall)stopCall()
  if(!signedOut&&(stream||watching))requestRoom(stream?'share':'unwatch',{value:false}).catch(()=>{})
  endStream()
- if(soundtrack)listen(0)
+ if(soundtrack&&!keepMusic)listen(0)
 }
 async function startStream(withAudio=false){
  let code=room?.code,capture

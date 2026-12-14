@@ -34,8 +34,8 @@ function mixer(){
  mixBus={ctx,outputs,beat,levels}
  }
  mixBus.ctx.resume()
- dialog('Personal sound mixer',blank('Only you hear these layers. They stop when you leave Study rooms.')+['Rain','Piano','Birdsong','Low synth'].map((s,i)=>'<label>'+s+'<input type="range" min="0" max="1" step=".05" data-layer="'+i+'" value="'+mixBus.levels[i]+'"></label>').join('')+btn('lifeSilence','Stop mixer','outline'))
- for(const el of $$('dialog [data-layer]'))el.oninput=()=>{const i=+el.dataset.layer;mixBus.levels[i]=+el.value;mixBus.outputs[i].gain.setTargetAtTime(+el.value,mixBus.ctx.currentTime,.075)}
+ dialog('Personal sound mixer',blank('Only you hear these layers. They keep playing across sections until you stop the mixer or leave the room.')+['Rain','Piano','Birdsong','Low synth'].map((s,i)=>'<label>'+s+'<input type="range" min="0" max="1" step=".05" data-layer="'+i+'" value="'+mixBus.levels[i]+'"></label>').join('')+btn('lifeSilence','Stop mixer','outline'))
+ for(const el of $$('dialog [data-layer]'))el.oninput=()=>{const i=+el.dataset.layer;mixBus.levels[i]=+el.value;mixBus.outputs[i].gain.setTargetAtTime(+el.value,mixBus.ctx.currentTime,.075);paintMusicStrip()}
 }
 async function studioExtra(a,id){
  if(a==='lifeBrowse'){
@@ -67,7 +67,7 @@ async function studioExtra(a,id){
  return false
  })
  }
- if(a==='lifeSilence'){stopMix();modal.close()}
+ if(a==='lifeSilence'){stopMix();modal.close();paintMusicStrip();return}
  if(a==='lifeMix')mixer()
  if(a==='lifeBlur'){
  const cam=localDevices.cam
