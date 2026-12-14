@@ -67,7 +67,7 @@ async function refreshSocial(op='',details={}){
   if(seq!==socialSeq||signedOut)return false
   let old=circle;circle=fresh;circleError=''
   if(!currentFriend())chatThread=''
-  paintSocial(old);phoneInbox(fresh)
+  paintSocial(old);phoneInbox(fresh);chatUpdates(old)
   return true
  }catch(e){
   if(op&&op!=='seen')toast(e.message)

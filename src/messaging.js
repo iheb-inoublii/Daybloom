@@ -1,5 +1,74 @@
 // The dock remains mounted when a different planner section renders.
 let dockSmall=false,dockState=''
+let chatNoticeTimer,lastInboxView='',lastMessagePing=0
+function unreadChats(){
+ const rows=activeFriends().filter(f=>f.unread).map(f=>({key:f.thread,name:friendLabel(f.label),count:f.unread}))
+ if(room&&!room.direct){
+  const count=(room.chat||[]).filter(m=>m.tag!==room.me&&!m.readers?.includes(room.me)).length
+  if(count)rows.push({key:'room-'+room.code,name:room.title,count})
+ }
+ return rows
+}
+function messageInbox(rows=unreadChats()){
+ return rows.length?'<section class="card">'+title('Unread messages',btn('alarmSettings',icon('volume-2',15)+'Sounds','soft'))+rows.map(r=>btn('openChat:'+r.key,icon('message-circle',18)+'<span>'+esc(r.name)+'</span><b class="socialCount">'+r.count+'</b>','friendRow')).join('')+'</section>':''
+}
+function refreshChatBadge(){
+ const rows=unreadChats(),view=JSON.stringify(rows)
+ if(view===lastInboxView)return
+ lastInboxView=view
+ const bell=$('.inviteBell'),list=$('#chatInbox'),notice=$('#chatNotice')
+ if(bell)bell.outerHTML=inviteBell()
+ if(list)list.innerHTML=messageInbox(rows)
+ if(notice?.dataset?.key&&!rows.some(r=>r.key===notice.dataset.key))notice.hidden=true
+}
+async function openChat(key){
+ const notice=$('#chatNotice')
+ if(notice)notice.hidden=true
+ if(room&&key==='room-'+room.code){
+  goto('Study rooms')
+  const log=$('#messages')
+  if(log){log.scrollTop=log.scrollHeight;log.scrollIntoView({block:'center'})}
+ }else if(activeFriends().some(f=>f.thread===key)){
+  chatThread=key;goto('Friends')
+  await friendAction('friendOpen',key)
+ }else goto('Reminders')
+}
+function incomingChat(key,name){
+ if(!ready||signedOut)return
+ const notice=$('#chatNotice')
+ if(!notice?.dataset)return
+ const ping=Date.now()-lastMessagePing>1300
+ const audible=ping&&chime('messages')
+ if(ping)lastMessagePing=Date.now()
+ const roomChat=key.startsWith('room-')
+ const viewing=roomChat?page==='Study rooms':page==='Friends'&&chatThread===key
+ const log=viewing&&$(roomChat?'#messages':'#dmLog')
+ const rect=log?.getBoundingClientRect?.()
+ if(!document.hidden&&!modal.open&&rect&&rect.bottom>0&&rect.bottom<=innerHeight&&log.scrollHeight-log.scrollTop-log.clientHeight<60)return
+ const text='New message from '+name
+ notice.dataset.key=key
+ notice.innerHTML=btn('openChat:'+key,icon('message-circle',22)+'<span><small>'+(roomChat?'Room message':'New message')+'</small><strong>'+esc(name)+'</strong></span>'+icon('chevron-right',18),'chatJump','Open message from '+name)+ib('closeChatAlert','x','Dismiss message notification')
+ notice.hidden=false
+ clearTimeout(chatNoticeTimer)
+ chatNoticeTimer=setTimeout(()=>notice.hidden=true,7000)
+ if(document.hidden&&window.Notification?.permission==='granted')try{
+  const owner=account
+  const n=new Notification('Daybloom',{body:text,tag:'chat-'+key,silent:!!audible||!alertPrefs.volume||!alertPrefs.messages||!ping})
+  n.onclick=()=>{n.close();window.focus();if(!signedOut&&owner===account)openChat(key)}
+ }catch{}
+}
+function chatUpdates(old){
+ refreshChatBadge()
+ if(!old.label||old.label!==circle.label)return
+ const fresh=activeFriends().find(f=>f.unread&&f.latestUnread>(old.contacts.find(c=>c.thread===f.thread)?.latestUnread||0))
+ if(fresh)incomingChat(fresh.thread,friendLabel(fresh.label))
+}
+function roomUpdates(old,r){
+ refreshChatBadge()
+ if(!old||r.direct||old.code!==r.code)return
+ const last=r.chat?.at(-1)
+ if(last&&last.tag!==r.me&&!last.readers?.includes(r.me)&&!old.chat?.some(m=>m.id===last.id))incomingChat('room-'+r.code,last.name+' · '+r.title)
+}
 function audioHint(){
  const help=$('#audioHelp')
  if(help)help.hidden=!(bridge?.remote&&localTimer?.state!=='running')&&![...links.values()].some(p=>p.blocked&&!p.audio.muted)

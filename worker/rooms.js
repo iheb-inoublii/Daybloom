@@ -206,8 +206,13 @@ async function rooms(req,db,key,upload=null,push=null){
    const mine=msg.tag===who.tag
    if(b.action==='delete'&&(mine||admin))r.chat=r.chat.filter(m=>m!==msg)
    else if(b.action==='react'){
-    const hearts=msg.hearts||[]
-    msg.hearts=hearts.includes(who.tag)?hearts.filter(t=>t!==who.tag):[...hearts,who.tag].slice(-32)
+    const emoji=b.text??'❤️'
+    if(!['❤️','👍','😂','😮','😢','🔥','👏','🎉'].includes(emoji))return fail('Invalid reaction')
+    const reactions=msg.reactions||Object.fromEntries((msg.hearts||[]).map(t=>[t,'❤️']))
+    if(reactions[who.tag]===emoji)delete reactions[who.tag]
+    else reactions[who.tag]=emoji
+    msg.reactions=Object.fromEntries(Object.entries(reactions).slice(-32))
+    msg.hearts=Object.keys(msg.reactions).filter(t=>msg.reactions[t]==='❤️')
    }else if(b.action==='edit'&&mine&&clean(b.text,600)){msg.text=clean(b.text,600);msg.edited=true;msg.readers=[]}
    else return fail('Action unavailable',403)
   }else if(op==='message'){

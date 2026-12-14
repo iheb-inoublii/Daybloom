@@ -212,10 +212,10 @@ function sound(){
  localTimer.resume().catch(()=>{})
  }catch{}
 }
-const alertDefaults={timers:true,reminders:true,other:true,volume:70,tone:'Chimes',repeat:true}
+const alertDefaults={timers:true,messages:true,reminders:true,other:true,volume:70,tone:'Chimes',repeat:true}
 let alertPrefs={...alertDefaults},alertBus=null,lastRoomAlarm=0,lastPhoneAlarm=0
 try{Object.assign(alertPrefs,JSON.parse(localStorage.daybloomSound||'{}'))}catch{}
-const alertLabel=()=>btn('alarmSettings',icon(alertPrefs.volume&&[alertPrefs.timers,alertPrefs.reminders,alertPrefs.other].some(Boolean)?'volume-2':'volume-x',17)+'Sounds','soft')
+const alertLabel=()=>btn('alarmSettings',icon(alertPrefs.volume&&[alertPrefs.timers,alertPrefs.reminders,alertPrefs.messages,alertPrefs.other].some(Boolean)?'volume-2':'volume-x',17)+'Sounds','soft')
 function armAudio(){
  if(alertPrefs.volume&&localTimer?.state!=='running')sound()
 }
@@ -227,14 +227,13 @@ function chime(kind,p=alertPrefs,preview=false){
  try{
  const ctx=localTimer
  if(!ctx||ctx.state==='closed'||(!preview&&ctx.state!=='running'))return false
- const melody={focus:[523,659,784,1047],break:[880,659,523],reminders:[659,988,659],other:[784,988]}[kind]
+ const melody={focus:[523,659,784,1047],break:[880,659,523],reminders:[659,988,659],messages:[740,1109],other:[784,988]}[kind]
  const soft=p.tone==='Gentle',bell=p.tone==='Bell',step=soft ? .29 : .2
  const bus=ctx.createGain()
  bus.gain.value=(p.volume/100)*.36
  bus.connect(ctx.destination)
- alertBus?.disconnect()
- alertBus=bus
- const start=ctx.currentTime+.03,rounds=p.repeat&&key!=='other'?2:1
+ if(kind!=='messages'){alertBus?.disconnect();alertBus=bus}
+ const start=ctx.currentTime+.03,rounds=p.repeat&&key!=='messages'&&key!=='other'?2:1
  for(let r=0;r<rounds;r++)melody.forEach((hz,i)=>{
  const time=start+r*(melody.length*step+.8)+i*step
  const o=ctx.createOscillator(),gain=ctx.createGain()
@@ -254,10 +253,10 @@ function alarmSettings(){
  const p=alertPrefs
  dialog('Alert sounds',select('Sound','tone',['Chimes','Gentle','Bell'],p.tone)+
  '<label><span>Volume · <output id="alarmLevel">'+p.volume+'%</output></span><input name="volume" type="range" min="0" max="100" step="5" value="'+Number(p.volume)+'" style="padding:0;accent-color:var(--purple)"></label>'+
- strip(...['focus','break','reminders'].map((k,i)=>btn('alarmPreview:'+k,icon('play',14)+['Focus','Break','Reminder'][i],'soft')))+
- check('timers','Focus and break timers, including study rooms',p.timers)+check('reminders','Reminders and scheduled tasks',p.reminders)+check('other','Rest timers, phone breaks and call notifications',p.other)+check('calls','Ringing and connected sounds',p.calls!==false)+strip(btn('phonePreview:calling','Ringing','soft'),btn('phonePreview:connected','Connected','soft'))+check('repeat','Play timers and reminders twice',p.repeat)+
+ strip(...['focus','break','reminders','messages'].map((k,i)=>btn('alarmPreview:'+k,icon('play',14)+['Focus','Break','Reminder','Message'][i],'soft')))+
+ check('timers','Focus and break timers, including study rooms',p.timers)+check('reminders','Reminders and scheduled tasks',p.reminders)+check('other','Rest timers, phone breaks and call notifications',p.other)+check('messages','Friend and study room messages',p.messages)+check('calls','Ringing and connected sounds',p.calls!==false)+strip(btn('phonePreview:calling','Ringing','soft'),btn('phonePreview:connected','Connected','soft'))+check('repeat','Play timers and reminders twice',p.repeat)+
  '<small>These sounds play in this browser while Daybloom is open. Interact with the page once after opening it. When the app is closed or asleep, background alerts use your device notification settings.</small>',v=>{
- alertPrefs={tone:v.tone,volume:+v.volume,timers:!!v.timers,reminders:!!v.reminders,other:!!v.other,calls:!!v.calls,repeat:!!v.repeat}
+ alertPrefs={tone:v.tone,volume:+v.volume,timers:!!v.timers,reminders:!!v.reminders,other:!!v.other,messages:!!v.messages,calls:!!v.calls,repeat:!!v.repeat}
  alertBus?.disconnect();silencePhone()
  try{localStorage.daybloomSound=JSON.stringify(alertPrefs);toast('Sound settings saved')}catch{toast('Saved for this tab only')}
  render()
@@ -335,7 +334,7 @@ function reminderLine(r,compact=false){
 }
 function reminderPage(){
  let done=all('reminder').filter(r=>r.done)
- return `<div id="inviteList">${lobbyInvites()}</div><section class="card gap">${title('Upcoming',btn('notifications',icon('bell',16)+'Alerts','soft'))}
+ return `<div id="chatInbox">${messageInbox()}</div><div id="inviteList">${lobbyInvites()}</div><section class="card gap">${title('Upcoming',btn('notifications',icon('bell',16)+'Alerts','soft'))}
  ${strip(alertLabel(),btn('dayCardsAlerts','Card reminders','soft'))}<p>Choose Alerts to set up background reminders on this device. You can also download reminders to your calendar.</p>
  ${reminders().map(r=>reminderLine(r)).join('')||empty('calendar-check','You’re all caught up')}</section>
  ${done.length?'<section class="card gap">'+title('Completed')+done.map(r=>reminderLine(r)).join('')+'</section>':''}`
@@ -489,6 +488,9 @@ document.addEventListener('click',async e=>{
  if(a.startsWith('life'))return lifeAction(a,id).catch(e=>toast(e.message))
  if(a==='dockSize'){dockSmall=!dockSmall;paintDock();return}
  if(a==='dockBack'){goto('Study rooms');$('.meeting')?.scrollIntoView?.({block:'center'});return}
+ if(a==='openChat')return openChat(id)
+ if(a==='closeChatAlert'){$('#chatNotice').hidden=true;return}
+ if(a==='addReaction'||a.startsWith('pickEmoji'))return Promise.resolve(optionsForMessage(id,a)).catch(e=>toast(e.message))
  if(a.startsWith('msg'))return messageAction(a,id,b)
  if(a.startsWith('more'))return moreAction(a,id).catch(e=>toast(e.message))
  if(a.startsWith('gym'))return gymAction(a,id,b)

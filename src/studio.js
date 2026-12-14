@@ -75,6 +75,7 @@ function showRoom(r,force=false){
  if(force||lastPaint!==digest){lastPaint=digest;render()}
  }
  handleConnections()
+ roomUpdates(old,r)
 }
 function clearRoom(){
  const wasPhone=room?.direct
@@ -107,7 +108,7 @@ async function pollRoom(){
  }}
  finally{roomPoll=false}
 }
-setInterval(()=>{if(room&&Date.now()-lastSync>(activeCall?850:stream||watching||page==='Study rooms'||followRoom===room.code||trackPlayer?1600:20000))pollRoom()},1000)
+setInterval(()=>{if(room&&Date.now()-lastSync>(activeCall?850:stream||watching||page==='Study rooms'||followRoom===room.code||trackPlayer?1600:5000))pollRoom()},1000)
 document.addEventListener('visibilitychange',()=>{if(room)pollRoom()})
 async function command(op,details={}){
  if(roomBusy)throw Error('Please wait a moment.')

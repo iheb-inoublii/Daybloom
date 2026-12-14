@@ -60,8 +60,9 @@ async function friendsApi(req,db,owner,key,path,env){
     await sql('DELETE FROM circle_chat WHERE thread=? AND seq=? AND sender=?',thread,b.seq,key).run()
     if(msg.attachment)await sql('UPDATE room_files SET expires=0 WHERE path=?','/api/files/'+thread+'/message/'+JSON.parse(msg.attachment).id).run()
    }else if(b.action==='react'){
-    const k=mine?'author':'recipient'
-    await sql("UPDATE circle_chat SET details=json_set(coalesce(details,'{}'),?,?) WHERE thread=? AND seq=?",'$.'+k,info[k]?'':'❤️',thread,b.seq).run()
+    const k=mine?'author':'recipient',emoji=b.text??'❤️'
+    if(!['❤️','👍','😂','😮','😢','🔥','👏','🎉'].includes(emoji))return fail('Invalid reaction')
+    await sql("UPDATE circle_chat SET details=json_set(coalesce(details,'{}'),?,?) WHERE thread=? AND seq=?",'$.'+k,info[k]===emoji?'':emoji,thread,b.seq).run()
    }else if(b.action==='edit'&&mine&&typeof b.text==='string'&&b.text.trim()&&b.text.length<=1000){
     await sql("UPDATE circle_chat SET message=?,unread=1,details=json_set(coalesce(details,'{}'),'$.edited',1) WHERE thread=? AND seq=? AND sender=?",b.text.trim(),thread,b.seq,key).run()
    }else return fail('Action unavailable',403)
@@ -74,11 +75,12 @@ async function friendsApi(req,db,owner,key,path,env){
   }else return fail('Action unavailable.',403)
  }
  const results=(await sql(`SELECT e.thread,e.state,e.sender=? AS outgoing,p.label,p.seen,
+ (SELECT max(seq) FROM circle_chat m WHERE m.thread=e.thread AND m.sender<>? AND unread=1) AS latestUnread,
  (SELECT count(*) FROM circle_chat m WHERE m.thread=e.thread AND m.sender<>? AND unread=1) AS unread,
  (SELECT max(seq) FROM circle_chat m WHERE m.thread=e.thread) AS recent
  FROM circle_edges e JOIN circle_people p ON p.id=CASE WHEN e.a=? THEN e.b ELSE e.a END
- WHERE (e.a=? OR e.b=?) AND (e.state<>'blocked' OR e.sender=?) ORDER BY recent DESC, p.label`,key,key,key,key,key,key).all()).results
- const contacts=results.map(x=>({thread:x.thread,label:x.label,state:x.state==='pending'?(x.outgoing?'sent':'incoming'):x.state,online:x.state==='active'&&now-x.seen<55000,unread:x.unread}))
+ WHERE (e.a=? OR e.b=?) AND (e.state<>'blocked' OR e.sender=?) ORDER BY recent DESC, p.label`,key,key,key,key,key,key,key).all()).results
+ const contacts=results.map(x=>({thread:x.thread,label:x.label,state:x.state==='pending'?(x.outgoing?'sent':'incoming'):x.state,online:x.state==='active'&&now-x.seen<55000,unread:x.unread,latestUnread:x.latestUnread}))
  const opened=contacts.find(x=>x.thread===thread&&x.state==='active')
  let messages=[]
  if(opened){

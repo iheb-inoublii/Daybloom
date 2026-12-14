@@ -9,8 +9,8 @@ function lobbyInvites(){
 }
 let inboxVersion=0
 function inviteBell(){
- const count=invitations.length
- return btn('go:Reminders',icon('bell',21)+(count?'<b class="inviteCount">'+count+'</b>':reminders().length?'<i></i>':''),'ib notification inviteBell',count?'Reminders and room invitations ('+count+')':'Reminders and room invitations')
+ const count=invitations.length+unreadChats().reduce((n,r)=>n+r.count,0)
+ return btn('go:Reminders',icon('bell',21)+(count?'<b class="inviteCount">'+(count>99?'99+':count)+'</b>':reminders().length?'<i></i>':''),'ib notification inviteBell',count?'Messages and invitations ('+count+')':'Reminders, messages and room invitations')
 }
 function updateInvites(items){
  invitations=items

@@ -1,3 +1,15 @@
+.reactionPicker{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:6px 0 16px}
+.reactionPicker button{font-size:1.55rem;padding:6px;min-height:48px}
+.bubble .reactionFace,.bubble .reactionChip{min-height:30px;padding:3px 7px;border-radius:20px;font-size:.86rem}
+.bubble .reactionFace{font:22px/1 system-ui;background:transparent;color:var(--ink);padding:0 4px}
+.bubble .reactionFace:hover,.bubble .reactionChip.soft{background:var(--panel);box-shadow:inset 0 0 0 1px var(--purple)}
+#chatNotice:not([hidden]){position:fixed;z-index:85;top:max(14px,env(safe-area-inset-top));right:14px;display:flex;align-items:center;width:min(346px,calc(100vw - 28px));background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:7px;box-shadow:0 12px 42px #24124838}
+#chatNotice .chatJump{justify-content:flex-start;background:transparent;color:var(--purple);text-align:left;flex:1;min-width:0;padding:8px 10px}
+#chatNotice span{flex:1;min-width:0}
+#chatNotice strong,#chatNotice small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#chatNotice strong{color:var(--ink);font-size:1rem;margin-top:3px}
+@media(prefers-reduced-motion:no-preference){#chatNotice:not([hidden]){animation:chatIn .2s ease-out}}
+@keyframes chatIn{from{opacity:0;transform:translateY(-12px)}}
 .inviteCount{position:absolute;top:-3px;right:-3px;min-width:19px;border-radius:20px;padding:0 4px;line-height:19px;font-size:12px;background:#b42349;color:white}
 #inviteList .line{flex-wrap:wrap;overflow-wrap:anywhere}
 #shareNotice{position:sticky;top:6px;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap;padding:6px 12px;background:#932143;color:white;border-radius:15px;margin-bottom:12px;box-shadow:0 3px 14px #30142421}

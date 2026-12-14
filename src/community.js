@@ -65,9 +65,23 @@ async function accountCenter(){
  (verified&&mailEnabled?tool('Mfa:'+(mfa?'off':'on'),'lock',mfa?'Disable login codes':'Enable email login codes'):blank('Login codes require a verified email and an active email service.'))+
  '<h2>Daily backups</h2>'+blank('The first sync with changes each day saves a copy of your personal records. Up to seven copies are kept.')+copies.map(c=>listRow(c.day,'JSON',btn('lifeRestore:'+c.day,'Restore','soft')+ib('moreCopy:'+c.day,'download','Download backup'))).join(''))
 }
+const chatEmoji=['❤️','👍','😂','😮','😢','🔥','👏','🎉']
+function reactionsFor(m,group){
+ return group?m.reactions||Object.fromEntries((m.hearts||[]).map(tag=>[tag,'❤️'])):{author:m.info?.author,recipient:m.info?.recipient}
+}
+function myReaction(m,group){
+ return reactionsFor(m,group)[group?room.me:m.mine?'author':'recipient']
+}
+function reactionPicker(m,group,id){
+ return '<div class="reactionPicker">'+chatEmoji.map((e,i)=>btn('pickEmoji'+i+':'+id,e,e===myReaction(m,group)?'soft':'outline',(e===myReaction(m,group)?'Remove ':'React with ')+e)).join('')+'</div>'
+}
 function messageExtras(m,group){
- const n=group?m.hearts?.length:Number(!!m.info?.author)+Number(!!m.info?.recipient)
- return '<div class="msgExtra"><small>'+((group?m.edited:m.info?.edited)?'Edited ':'')+(n?'❤️ '+n:'')+'</small>'+(/^Voice-note\.(webm|m4a)$/.test(m.attachment?.name)?ib('morePlay:'+m.attachment.id,'play','Play voice note'):'')+ib('moreMessage:'+(group?m.id:m.seq),'ellipsis','Message options')+'</div>'
+ const id=group?m.id:m.seq,values=Object.values(reactionsFor(m,group))
+ const chips=chatEmoji.map((e,i)=>{
+  const n=values.filter(x=>x===e).length
+  return n?btn('pickEmoji'+i+':'+id,e+' '+n,'reactionChip '+(myReaction(m,group)===e?'soft':'outline'),(myReaction(m,group)===e?'Remove ':'React with ')+e):''
+ }).join('')
+ return '<div class="msgExtra"><small>'+((group?m.edited:m.info?.edited)?'Edited ':'')+'</small>'+chips+btn('addReaction:'+id,'☺','reactionFace','React to message')+(/^Voice-note\.(webm|m4a)$/.test(m.attachment?.name)?ib('morePlay:'+m.attachment.id,'play','Play voice note'):'')+ib('moreMessage:'+(group?m.id:m.seq),'ellipsis','Message options')+'</div>'
 }
 function optionsForMessage(id,op){
  const group=page==='Study rooms',f=currentFriend()
@@ -75,7 +89,12 @@ function optionsForMessage(id,op){
  if(!m||!group&&!f)return toast('Reopen this conversation.')
  const mine=group?m.tag===room.me:m.mine,body=group?m.text:m.message
  const send=(action,text)=>group?command('messageAction',{seq:id,action,text}):refreshSocial('messageAction',{seq:+id,thread:f.thread,label:f.label,action,text})
- if(op==='Message')return dialog('Message',strip(tool('Reply:'+id,'message-circle','Reply'),tool('Heart:'+id,'heart-pulse','Toggle ❤️'),mine?tool('EditMsg:'+id,'pencil','Edit'):'',mine||group&&room.admin?tool('DeleteMsg:'+id,'trash-2','Delete'):'' ))
+ if(op==='addReaction')return dialog('React to message',reactionPicker(m,group,id)+'<small>Choose the same emoji again to remove your reaction.</small>')
+ if(op.startsWith('pickEmoji')){
+  if(modal.open)modal.close()
+  return send('react',chatEmoji[Number(op.slice(9))])
+ }
+ if(op==='Message')return dialog('Message',reactionPicker(m,group,id)+strip(tool('Reply:'+id,'message-circle','Reply'),mine?tool('EditMsg:'+id,'pencil','Edit'):'',mine||group&&room.admin?tool('DeleteMsg:'+id,'trash-2','Delete'):'' ))
  if(op==='Reply'){
  modal.close();let input=$(group?'#chatForm input':'#dmForm input')
  input.value='“'+(body||m.attachment?.name||'').slice(0,120)+'” '+input.value;input.dispatchEvent(new Event('input',{bubbles:true}));input.focus();return
