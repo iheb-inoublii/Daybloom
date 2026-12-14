@@ -1,0 +1,45 @@
+.hero .dayFriend{position:absolute;bottom:7%;right:12%;width:clamp(94px,12%,154px);padding:0;display:flex;flex-direction:column;gap:0;background:transparent;height:83%;justify-content:flex-end;overflow:visible}
+.hero .dayFriend svg{width:100%;height:calc(100% - 24px);overflow:visible;filter:drop-shadow(0 3px 4px #39234524)}
+.dayFriend span{display:block;color:white;background:#211e40c9;border-radius:20px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;padding:4px 11px}
+.hero .hello h2{max-width:68%;overflow-wrap:anywhere}
+#workCheer,#tunesDock{position:fixed;z-index:20;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:20px;box-shadow:0 12px 44px #10093433}
+#workCheer{pointer-events:none;top:max(18px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);padding:12px 22px 12px 14px;display:flex;gap:14px;align-items:center;width:max-content;max-width:94vw;overflow-wrap:anywhere;animation:cheerIn 3.75s both}
+#workCheer small{display:block;color:var(--muted);margin:2px 0 8px}
+.cheerPoints{display:flex;gap:6px;flex-wrap:wrap}
+.cheerPoints strong{font-size:13px;border-radius:9px;padding:5px 10px;background:var(--tint);color:var(--purple)}
+.cheerPoints strong+strong{color:#804407;background:#ffedb9}
+.cheerPet{position:relative;width:80px;flex-shrink:0}
+.cheerPet svg{width:100%;display:block}
+.cheerPet i{position:absolute;font-style:normal;left:2%;top:12%;color:#e79d17}
+.cheerPet i+i{left:73%;top:0;color:#e95077}
+.cheerPet i:last-child{left:95%;top:32%;color:var(--purple)}
+@media(prefers-reduced-motion:no-preference){
+.dayFriend .gpBuddy{transform-box:fill-box;transform-origin:50% 100%;animation:gpBreath 3s ease-in-out infinite alternate}
+.cheerPet svg{animation:buddyHop .62s ease-in-out 2}
+.cheerPet i{animation:buddyHop .8s ease-in-out infinite alternate-reverse}
+.cheerPoints{animation:pointsUp .45s .14s both}
+@keyframes buddyHop{45%{transform:translateY(-9px) rotate(7deg)}80%{transform:rotate(-5deg)}}
+@keyframes pointsUp{from{transform:translateY(8px);opacity:0}}
+}
+@keyframes cheerIn{0%,100%{opacity:0}7%,90%{opacity:1}}
+#tunesDock{right:18px;bottom:18px;width:min(380px,calc(100vw - 24px));padding:10px 12px;z-index:6}
+#tunesDock[hidden]{display:none}
+#tunesDock iframe{display:block;border:0;border-radius:13px;margin:6px 0}
+#tunesDock a{display:flex;align-items:center;gap:5px;font-size:13px;color:var(--purple);padding:5px;width:fit-content}
+.tunesHead{display:flex;align-items:center;gap:5px}
+.tunesHead button:first-child{margin-right:auto}
+#tunesDock.folded{width:auto;padding:4px 12px;border-radius:32px}
+#tunesDock.folded :is(iframe,a),#tunesDock.folded .tunesHead>:not(:first-child){display:none}
+#callDock:not([hidden])~#tunesDock{right:auto;left:14px}
+@media(max-width:850px){
+#tunesDock{bottom:calc(82px + env(safe-area-inset-bottom));right:12px}
+#callDock:not([hidden])~#tunesDock{top:12px;bottom:auto}
+.hero .dayFriend{right:6%;height:76%}
+}
+@media(max-width:550px){
+.hero .dayFriend{right:3%;width:26%;height:66%;bottom:6%}
+.hero .goal{min-width:0;width:71%}
+.hero .hello h2{max-width:72%}
+.cheerPet{width:62px}
+#workCheer{font-size:14px}
+}

@@ -103,7 +103,7 @@ function dashboard(){
  return `<section class="hero">${landscape}<div class="hello">
  <div class="date">${icon('calendar-days',17)}${fmt(day(),{weekday:'long',month:'long',day:'numeric',year:'numeric'})}</div>
  <h2>Good ${g}${data.prefs.name?', '+esc(data.prefs.name):''}!</h2>
- <div class="goal"><div class="row"><span>${done} of ${list.length} tasks completed</span><strong>${pct}%</strong></div>${progress(pct)}</div></div></section>
+ <div class="goal"><div class="row"><span>${done} of ${list.length} tasks completed</span><strong>${pct}%</strong></div>${progress(pct)}</div></div>${myDayFriend()}</section>
  ${dailyLine()}<div class="grid"><div class="stack"><section class="card taskcard">${title("Today's tasks",btn('plan',icon('wand-sparkles',17)+'Plan my day','soft'))}
  <div class="filters">${['All','To do','Done'].map((f,i)=>btn('filter:'+f,f+' <small>'+[list.length,list.length-done,done][i]+'</small>',filter===f?'chosen':'')).join('')}</div>
  ${taskRows(list.filter(t=>filter==='All'||Boolean(t.done)===(filter==='Done')))}
@@ -306,8 +306,10 @@ function tick(){
  if(today!==day()){if(date===today)date=day();today=day();render()}
  let t=timer()
  if(t.end&&remaining(t)===0){
+ const before=workBefore()
  let focus=t.mode==='Focus',round=focus?t.round+1:t.round===4?0:t.round,mode=focus?(round===4?'Long break':'Short break'):'Focus'
  change({...t,round,mode,left:modes[mode]*60,end:0},...focus?[{id:'session'+t.end,kind:'focus',date:day(new Date(t.end-1)),at:t.end,study:t.study??(!t.task||['German','Study'].includes(find(t.task).cat)),cat:find(t.task).cat||'Personal',name:find(t.task).name||'Focus session'}]:[])
+ if(focus)cheerForWork(before,'Focus complete!')
  notify(focus?'Session complete! +20 XP · Time for a '+modes[mode]+' minute break.':'Break complete. Ready to focus?',focus?'focus':'break',t.end)
  }
  paintTimer();paintExtras();refreshRecall()
@@ -499,10 +501,12 @@ document.addEventListener('click',async e=>{
  if(a==='task')taskForm(id)
  if(a==='plan')plan()
  if(a==='done'){
+ const before=workBefore()
  let row={...x,example:false,done:!x.done,finished:x.done?'':day()}
  change(row,...taskAlert(row))
  const completed=!x.done&&data[x.mission]&&lifeTasks(x.mission).every(t=>t.done)
- toast(completed?'🏆 Mission complete · '+data[x.mission].name:x.done?'Task reopened':'Task complete! +10 XP')
+ if(x.done){document.getElementById?.('workCheer')?.remove?.();toast('Task reopened')}
+ else cheerForWork(before,completed?'Mission complete!':'Task complete!')
  }
  if(a==='close')modal.close()
  if(a==='delete')dialog('Delete entry?','<p>'+esc(x.name||x.date)+(x.kind==='habit'?' and its streak history':'')+' will be removed.</p>',()=>{change(remove(id),...all('noteReview').filter(m=>m.note===id).map(m=>remove(m.id)),...all('quizPicture').filter(p=>p.owner===id).map(p=>remove(p.id)),...x.kind==='job'?[remove('job_'+id)]:[],...all('habitDay').filter(m=>m.habit===id).map(m=>remove(m.id)),...taskAlert({...x,notify:false}));toast('Deleted')},'Delete')
@@ -523,6 +527,8 @@ document.addEventListener('click',async e=>{
   if(a==='note')noteForm(id)
  if(a==='quiz')return recallStart(id==='due'?all('note').flatMap(cards):cards(x),id==='due'?'due':'all')
  if(a==='reveal')return showCard('show')
+ if(a==='buddyVisit')return dialog(esc(groveFriend(groveCurrent()).name),'<div style="width:120px;margin:auto">'+grovePet(groveCurrent(),groveFriend(groveCurrent()).bond)+'</div>'+strip(btn('go:Garden','Visit garden','primary'),btn('grovePick','Switch pet','soft')))
+ if(a.startsWith('tunes'))return tunesAction(a)
  if(a.startsWith('grove'))return groveAction(a,id)
  if(a.startsWith('dayCards'))return dailyAction(a,id)
  if(a.startsWith('rc'))return recallAction(a,id)

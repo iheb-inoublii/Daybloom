@@ -161,7 +161,8 @@ async function studioAction(a,id){
  try{await command('watch',{share:room.share})}catch(e){endStream();throw e}
  }
  if(a==='roomLog'&&room.end&&room.mins===25&&roomLeft()===0&&!data['round'+room.end]){
- change({kind:'focus',id:'round'+room.end,at:room.end,date:day(new Date(room.end)),name:room.title,cat:'Study',study:true});toast('Recorded 25 minutes · +20 XP')
+ const before=workBefore()
+ change({kind:'focus',id:'round'+room.end,at:room.end,date:day(new Date(room.end)),name:room.title,cat:'Study',study:true});cheerForWork(before,'Study round logged!')
  }
 }
 function paintRoom(){

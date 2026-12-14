@@ -279,6 +279,7 @@ function additions(){
  Friends:[tool('Ranking','trophy','Study challenge'),tool('Customize','user','My profile')],
  'Study rooms':room?[tool('Zen','expand','Full screen'),btn('lifeMix','Sound mixer','soft'),tool('Group','users',room.permanent?'Save shortcut':'Keep group'),tool('Lobby','door-open','Back to lobby'),tool('Board','pencil','Whiteboard')]:[tool('Groups','users','Saved groups'),btn('lifeBrowse','Public rooms','soft')]
  }
+ if(['My day','Focus','Study rooms','Notes & quiz','Study Center'].includes(page))(buttons[page]??=[]).unshift(spotifyButton())
  return buttons[page]?strip(...buttons[page]):''
 }
 function phoneExtra(){

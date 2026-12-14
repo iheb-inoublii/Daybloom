@@ -155,7 +155,7 @@ function accountPage(create=false,message=''){
 }
 function lockAccount(){
  if(signedOut)return
- signedOut=true;ready=false;data={};modal.close();quietRoom();room=null
+ signedOut=true;ready=false;data={};closeTunes();modal.close();quietRoom();room=null
  if(profile)deviceKey('get').then(saved=>{if(saved?.id===profile.id)return deviceKey('delete')}).catch(()=>{}).finally(()=>location.replace('/welcome'))
  else location.replace('/welcome')
 }
