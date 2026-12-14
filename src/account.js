@@ -7,7 +7,7 @@ const hexHash=async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA
 const curve={name:'ECDSA',namedCurve:'P-256'}
 let profile=null,authBusy=false
 const logouts=typeof BroadcastChannel==='function'?new BroadcastChannel('daybloom-signout'):null
-if(logouts)logouts.onmessage=e=>{if(account&&e.data===account){quietRoom();signedOut=true;location.replace('/welcome')}}
+if(logouts)logouts.onmessage=e=>{if(account&&e.data===account){quietRoom();spLogout();signedOut=true;location.replace('/welcome')}}
 const sessionMarker=()=>document.cookie?.split('; ').find(s=>s.startsWith('__Host-daybloom-window='))?.split('=')[1]
 function clearMarker(){
  document.cookie='__Host-daybloom-window=; Max-Age=0; Path=/; Secure; SameSite=Strict'
@@ -155,7 +155,7 @@ function accountPage(create=false,message=''){
 }
 function lockAccount(){
  if(signedOut)return
- signedOut=true;ready=false;data={};closeTunes();modal.close();quietRoom();room=null
+ signedOut=true;ready=false;data={};spLogout();modal.close();quietRoom();room=null
  if(profile)deviceKey('get').then(saved=>{if(saved?.id===profile.id)return deviceKey('delete')}).catch(()=>{}).finally(()=>location.replace('/welcome'))
  else location.replace('/welcome')
 }
@@ -194,7 +194,7 @@ document.addEventListener('click',async e=>{
  e.preventDefault()
  await disconnectPush().catch(()=>{})
  if(room)await requestRoom('depart').catch(()=>{})
- quietRoom();sessionStorage.removeItem(roomKey)
+ quietRoom();spLogout();sessionStorage.removeItem(roomKey)
  if(!profile){location.assign(outLink);return}
  if(profile){
   e.preventDefault()

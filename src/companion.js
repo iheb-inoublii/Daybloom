@@ -31,7 +31,7 @@ function spotifyPath(value){
 }
 function tunesSetup(){
  const last=data.studyMusic?.link||''
- dialog('Study with Spotify','<p>Listen on this device while you study. The player stays open as you move around Daybloom.</p>'+
+ dialog('Study with Spotify',btn('spConnect','Connect Spotify','primary')+(spClient()?btn('spGuide','Connection settings','link'):'')+'<small>Spotify Premium · Play full songs and your playlists inside Daybloom. First-time setup requires a Spotify developer app.</small><h3>Listen with the embedded player</h3>'+
  btn('tunesFocus',icon('play',16)+'Deep Focus · Spotify playlist','soft')+
  field('Or paste a Spotify link','link',last,'text','required placeholder="https://open.spotify.com/playlist/…"')+
  check('remember','Remember this link on my account',!!last)+
@@ -52,6 +52,7 @@ function launchTunes(path){
  host.innerHTML='<div class="tunesHead">'+btn('tunesFold',icon('headphones',17)+'Spotify','link','Minimize or expand Spotify')+btn('tunesChange','Change','link')+ib('tunesFold','minus','Minimize player')+ib('tunesClose','x','Stop and close Spotify')+'</div><iframe title="Spotify player" width="100%" height="152" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" src="https://open.spotify.com/embed/'+path+'?utm_source=generator" allowfullscreen></iframe><a target="_blank" rel="noopener noreferrer" href="https://open.spotify.com/'+path+'">Open in Spotify '+icon('arrow-up-right',14)+'</a>'
 }
 function closeTunes(){
+ if(sp.player||sp.loading)spStop()
  const host=document.getElementById?.('tunesDock')
  if(host){host.hidden=true;host.innerHTML='';if(host.dataset)delete host.dataset.path}
 }
@@ -61,5 +62,6 @@ function tunesAction(a){
  if(a==='tunesFold')return host.classList.toggle('folded')
  if(a==='tunesFocus'){modal.close();return launchTunes(spotifyPath(spotifyFocus))}
  if(a==='tunesOpen'&&!host.hidden){host.classList.remove('folded');return}
+ if(spAuth())return spOpen().catch(spError)
  tunesSetup()
 }

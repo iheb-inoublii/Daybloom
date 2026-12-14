@@ -1,6 +1,18 @@
 export default {
  async fetch(req,env){
   const u=new URL(req.url)
+  if(u.pathname==='/spotify-callback'){
+   const nonce=crypto.randomUUID().replaceAll('-','')
+   return new Response(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Daybloom · Spotify</title><p>Return to your Daybloom tab to finish connecting Spotify. You can close this window.</p><script nonce="${nonce}">
+   const p=new URLSearchParams(location.search),value={state:p.get('state'),code:p.get('code')}
+   history.replaceState(null,'',location.pathname)
+   if(value.state&&/^[A-Za-z0-9_-]{32}$/.test(value.state)){
+    if(window.opener)window.opener.postMessage(value,location.origin)
+    if(typeof BroadcastChannel==='function'){const c=new BroadcastChannel('dbSpotify'+value.state);c.postMessage(value);c.close()}
+    setTimeout(()=>window.close(),400)
+   }
+   </script>`,{headers:{'Content-Type':'text/html;charset=utf-8','Cache-Control':'no-store','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'none'; script-src 'nonce-"+nonce+"'; frame-ancestors 'none'"}})
+  }
   if(u.pathname==='/favicon.ico' && (req.method==='GET'||req.method==='HEAD')){
    return new Response(req.method==='HEAD'?null:Uint8Array.from(atob(FAVICON),c=>c.charCodeAt(0)),{
     headers:{'Content-Type':'image/x-icon','Cache-Control':'public, max-age=86400','X-Content-Type-Options':'nosniff'}
@@ -43,6 +55,6 @@ export default {
   const nonce=crypto.randomUUID().replaceAll('-','')
   const offline=u.pathname==='/offline-shell'
   const key=owner&&!offline?await fingerprint(owner):''
-  return new Response(HTML.replace('<script>', '<script nonce="'+nonce+'">').replace('/*ACCOUNT*/',JSON.stringify(key)).replace('/*MAIL*/',String(mailReady(env))),{headers:{...(offline?{'X-Daybloom-Shell':'1'}:{}),'content-type':'text/html;charset=utf-8','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer',"Content-Security-Policy":"default-src 'self'; frame-src https://open.spotify.com; connect-src 'self'; worker-src 'self' blob:; script-src 'self' 'nonce-"+nonce+"'; style-src 'self' 'unsafe-inline'; font-src data:; img-src 'self' data: blob: https://raw.githubusercontent.com; media-src 'self' blob:; base-uri 'none'; form-action 'self'; object-src 'none'"}})
+  return new Response(HTML.replace('<script>', '<script nonce="'+nonce+'">').replace('/*ACCOUNT*/',JSON.stringify(key)).replace('/*MAIL*/',String(mailReady(env))),{headers:{...(offline?{'X-Daybloom-Shell':'1'}:{}),'content-type':'text/html;charset=utf-8','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer',"Content-Security-Policy":"default-src 'self'; frame-src https://open.spotify.com https://sdk.scdn.co; connect-src 'self' https://accounts.spotify.com https://api.spotify.com; worker-src 'self' blob:; script-src 'self' https://sdk.scdn.co 'nonce-"+nonce+"'; style-src 'self' 'unsafe-inline'; font-src data:; img-src 'self' data: blob: https://raw.githubusercontent.com https://i.scdn.co; media-src 'self' blob:; base-uri 'none'; form-action 'self'; object-src 'none'"}})
  }
 }

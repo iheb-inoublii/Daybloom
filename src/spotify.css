@@ -1,0 +1,13 @@
+.spAddress,.spControls,.spTrack{display:flex;align-items:center;gap:10px;overflow-wrap:anywhere}
+.spAddress{background:var(--tint);padding:12px;border-radius:12px}
+.spAddress button{flex-shrink:0;white-space:nowrap}
+.spAddress code{min-width:0;font-size:13px}
+.spSteps{padding-left:22px;line-height:1.55;margin:0}
+.spSteps li{margin-bottom:8px}
+.spSteps a{color:var(--purple)}
+.spTrack img{height:64px;width:64px;border-radius:6px}
+.spTrack>div{min-width:0}
+#tunesDock .spTrack a{font-size:15px;padding:0;font-weight:650}
+.spControls{justify-content:space-between;margin:10px 0;flex-wrap:wrap}
+#spStatus{display:block;padding:4px 0;overflow-wrap:anywhere}
+#tunesDock.folded :is(#spPlaying,#spStatus){display:none}
