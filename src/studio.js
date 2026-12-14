@@ -20,7 +20,7 @@ function studio(){
  <div class="notelist">
  <section class="card roomtile"><i class="tileicon purple">${icon('monitor',26)}</i><h2>Create a room</h2><p>Invite up to seven other people. As admin, you control the timer, music, scenery and screen sharing.</p>${btn('roomCreate',icon('plus',18)+'Create room','primary')}</section>
  <section class="card roomtile"><i class="tileicon mint">${icon('users',26)}</i><h2>Join with a code</h2><p>Use a room code from someone who already has Daybloom access. Your own notes and progress stay private.</p>${btn('roomJoin','Join room','soft')}</section></div>
- <p class="gap">Rooms last up to 24 hours. Anyone with a Daybloom account and the code can join an unlocked room.</p>${lobbyInvites()}`
+ <p class="gap">Rooms last up to 24 hours. Anyone with a Daybloom account and the code can join an unlocked room.</p><div id="inviteList">${lobbyInvites()}</div>`
  let r=room,me=r.members.find(m=>m.tag===r.me),live=!!r.end&&roomLeft()>0
  let finished=r.end&&!live&&r.mins===25
  return `<section class="card studio">
@@ -73,8 +73,8 @@ function showRoom(r,force=false){
   if(list){let tail=list.scrollHeight-list.scrollTop-list.clientHeight<45;list.innerHTML=chatHtml(r);if(tail)list.scrollTop=list.scrollHeight}
  }
  if(force||lastPaint!==digest){lastPaint=digest;render()}
- handleConnections()
  }
+ handleConnections()
 }
 function clearRoom(){
  const wasPhone=room?.direct
@@ -82,7 +82,7 @@ function clearRoom(){
  if(wasPhone)document.getElementById?.("phoneModalControls")?.remove?.()
  stopMix()
  exitRequest=null
- boardOpen=false;stopCall(false);chatDraft='';invitations=[];inboxFetched=0;room=null;refreshMedia();sessionStorage.removeItem(roomKey);endStream();listen(0);lastPaint='';roomError='';render();if(wasPhone)restorePhoneRoom()
+ boardOpen=false;stopCall(false);chatDraft='';inboxFetched=0;room=null;refreshMedia();sessionStorage.removeItem(roomKey);endStream();listen(0);lastPaint='';roomError='';render();if(wasPhone)restorePhoneRoom()
 }
 async function resumeRoom(){
  let code=sessionStorage.getItem(roomKey)
@@ -99,7 +99,7 @@ async function pollRoom(){
  if(!room||roomBusy||roomPoll||signedOut)return
  roomPoll=true
  let prev=room
- try{let r=await requestRoom('poll',{...roomRead(),away:page!=='Study rooms'||document.hidden});if(prev===room&&!roomBusy){if(r.closed){clearRoom();toast('Call ended')}else showRoom(r,!!roomError)}}
+ try{let r=await requestRoom('poll',{...roomRead(),away:!stream&&!watching&&(page!=='Study rooms'||document.hidden)});if(prev===room&&!roomBusy){if(r.closed){clearRoom();toast('Call ended')}else showRoom(r,!!roomError)}}
  catch(e){if(room&&room===prev){
   roomError='Reconnecting…'
   if(Date.now()-lastSync>60000){if(room.direct)return endPhone();quietRoom()}
@@ -107,7 +107,7 @@ async function pollRoom(){
  }}
  finally{roomPoll=false}
 }
-setInterval(()=>{if(room&&Date.now()-lastSync>(activeCall?850:page==='Study rooms'||followRoom===room.code||trackPlayer?1600:20000))pollRoom()},1000)
+setInterval(()=>{if(room&&Date.now()-lastSync>(activeCall?850:stream||watching||page==='Study rooms'||followRoom===room.code||trackPlayer?1600:20000))pollRoom()},1000)
 document.addEventListener('visibilitychange',()=>{if(room)pollRoom()})
 async function command(op,details={}){
  if(roomBusy)throw Error('Please wait a moment.')
@@ -130,6 +130,7 @@ function roomForm(create,code=''){
  if(create){let created=await requestRoom('create',v);sessionStorage.setItem(roomKey,created.code);r=await requestRoom('poll',{},created.code)}
  else r=await requestRoom('join',{alias:v.alias,password:v.password},v.code.toUpperCase().replace(/[- ]/g,''))
  setRoomFollow(follow?r.code:'')
+ ++inboxVersion;updateInvites(invitations.filter(i=>i.code!==r.code))
  modal.close();chatDraft='';showRoom(r,true)
  }catch(e){toast(e.message)}finally{roomBusy=false}})()
  return false
@@ -137,6 +138,12 @@ function roomForm(create,code=''){
 }
 async function studioAction(a,id){
  if(roomBusy){
+  if(a==='roomShare'&&stream||a==='roomWatch'&&watching){
+   const op=stream?'share':'unwatch'
+   endStream();render()
+   await requestRoom(op,{value:false})
+   return
+  }
   if(a==='roomHang'){stopCall();render()}
   else if(a==='roomDevice'&&captureBusy&&!localDevices[id])await changeDevice(id)
   else if(a==='roomDevice'&&localDevices[id]){stopTrack(id);render();requestRoom('media',{call:activeCall,device:id,value:false}).catch(()=>{})}
@@ -159,7 +166,7 @@ async function studioAction(a,id){
  if(a==='roomShare'){
  if(stream){endStream();render();return command('share',{value:false})}
  if(!navigator.mediaDevices?.getDisplayMedia||!window.RTCPeerConnection)return toast('Use a supported desktop browser to share your screen.')
- dialog('Share a tab or window','<p>All current members can watch. Close private tabs and notifications first. Direct connections may reveal your network address. Screen capture does not change call audio or camera settings. Sharing locks the room.</p>'+check('withAudio','Include tab audio if available',false),v=>startStream(!!v.withAudio).catch(e=>toast(e.message)),'Choose screen')
+ dialog('Share a tab or window','<p>All current members can watch. Close private tabs and notifications first. Direct connections may reveal your network address. Sharing continues across Daybloom sections. Anything visible in the selected tab or window may be seen by others. Sharing locks the room.</p>'+check('withAudio','Include tab audio if available',false),v=>startStream(!!v.withAudio).catch(e=>toast(e.message)),'Choose screen')
  }
  if(a==='roomWatch'){
  if(watching){endStream();render();return command('unwatch')}
@@ -272,7 +279,12 @@ document.addEventListener('visibilitychange',()=>{
  localTimer?.resume().catch(()=>{});syncSound()
  }
 })
+function shareNotice(){
+ if(!room||!stream&&!watching)return ''
+ return '<div id="shareNotice" role="status">'+btn('go:Study rooms',icon('screen-share',17)+(stream?'Sharing screen':'Watching screen'),'link','Return to study room')+btn(stream?'roomShare':'roomWatch',stream?'Stop sharing':'Stop watching','outline')+'</div>'
+}
 function endStream(){
+ $('#shareNotice')?.remove?.()
  for(let pc of peers.values())pc.close()
  peers.clear()
  let old=stream;stream=received=null;watching=false;connectedShare='';connectionNote=''

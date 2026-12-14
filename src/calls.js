@@ -7,13 +7,43 @@ function lobbyInvites(){
  return '<section class="card gap">'+title(icon('mail')+'Room invitations',ib('roomInbox','refresh-cw','Refresh invitations'))+
  (invitations.map(i=>'<div class="line"><div class="grow"><b>'+esc(i.title)+'</b><small class="block">From '+esc(i.sender)+'</small></div>'+btn('roomAccept:'+i.code,'Join','soft')+ib('roomDecline:'+i.code,'x','Decline invitation')+'</div>').join('')||'<p>Invitations sent to your Daybloom username appear here.</p>')+'</section>'
 }
+let inboxVersion=0
+function inviteBell(){
+ const count=invitations.length
+ return btn('go:Reminders',icon('bell',21)+(count?'<b class="inviteCount">'+count+'</b>':reminders().length?'<i></i>':''),'ib notification inviteBell',count?'Reminders and room invitations ('+count+')':'Reminders and room invitations')
+}
+function updateInvites(items){
+ invitations=items
+ const bell=$('.inviteBell')
+ if(bell)bell.outerHTML=inviteBell()
+ const list=$('#inviteList')
+ if(list)list.innerHTML=lobbyInvites()
+}
 async function loadInvites(){
- if(room||signedOut||page!=='Study rooms')return
+ if(!ready||signedOut||file)return
+ const version=++inboxVersion,owner=account
  inboxFetched=Date.now()
  const {invites}=await requestRoom('inbox')
- if(!room&&page==='Study rooms'&&JSON.stringify(invitations)!==JSON.stringify(invites)){invitations=invites;render()}
+ if(version!==inboxVersion||owner!==account||signedOut||!Array.isArray(invites))return
+ if(JSON.stringify(invitations)===JSON.stringify(invites))return
+ const fresh=invites.filter(i=>!invitations.some(old=>old.code===i.code))
+ updateInvites(invites)
+ if(!fresh.length)return
+ const text=fresh.length>1?fresh.length+' new study room invitations':'Study room invitation from '+fresh[0].sender
+ toast(text+' · Check the bell')
+ try{
+  const audible=chime('other')
+  if(window.Notification?.permission==='granted'){
+   const n=new Notification('Daybloom',{body:text,tag:'daybloom-invites',silent:audible||!alertPrefs.volume||!alertPrefs.other})
+   n.onclick=()=>{n.close();window.focus();if(!signedOut&&owner===account)goto('Reminders')}
+  }
+ }catch{}
 }
-setInterval(()=>{if(!room&&page==='Study rooms'&&Date.now()-inboxFetched>12000)loadInvites().catch(()=>{})},2000)
+function checkInvites(){
+ if(!document.hidden&&Date.now()-inboxFetched>12000)loadInvites().catch(()=>{})
+}
+setInterval(checkInvites,2000)
+document.addEventListener('visibilitychange',checkInvites)
 function roomTools(m){
  if(!room.admin||m.host)return ''
  return '<div class="flex moderation">'+['mic','cam'].map((k,i)=>{
@@ -39,7 +69,7 @@ function speakerButton(small=false){
  return '<button type="button" data-action="callSpeaker" aria-label="Speaker boost" title="Speaker boost" aria-pressed="'+on+'" class="'+(small?'ib'+(on?' liveDevice':''):(on?'soft':'outline'))+'">'+icon('volume-2',17)+(small?'':label)+'</button>'
 }
 function speakerControls(){
- return speakerButton()+(navigator.mediaDevices?.selectAudioOutput&&window.AudioContext?.prototype.setSinkId?btn('callOutput','Choose output','outline'):'')
+ return speakerButton()+(window.navigator?.mediaDevices?.selectAudioOutput&&window.AudioContext?.prototype?.setSinkId?btn('callOutput','Choose output','outline'):'')
 }
 function refreshSpeaker(){
  for(const el of document.querySelectorAll('[data-action="callSpeaker"]'))el.outerHTML=speakerButton(el.classList.contains('ib'))
@@ -106,7 +136,7 @@ function callPanel(r){
  <small id="state${m.tag}">${joined?(self?'':'Connecting…'):m.call?'In call':'In room'}</small>
  ${joined&&!self?'<button class="retryPeer" hidden id="retry'+m.tag+'" data-action="roomRetry:'+m.tag+'">Retry connection</button>':''}</div>`
  }).join('')}</div>
- ${joined?`<div class="flex wrapline mediaButtons">${deviceButton('mic','mic','Mic')}${deviceButton('cam','video','Camera')}${speakerControls()}${btn('lifeBlur','Blur','outline')}${btn('roomHang',icon('phone-off',16)+'Leave call','outline danger')}</div>${bridgePanel(r,members)}<p id="networkHelp" hidden role="status"></p><div id="audioHelp" hidden>${btn('roomAudio','Enable sound','soft')}</div><p>Your call continues across Daybloom sections. Screen sharing stops when you switch sections.</p>`:
+ ${joined?`<div class="flex wrapline mediaButtons">${deviceButton('mic','mic','Mic')}${deviceButton('cam','video','Camera')}${speakerControls()}${btn('lifeBlur','Blur','outline')}${btn('roomHang',icon('phone-off',16)+'Leave call','outline danger')}</div>${bridgePanel(r,members)}<p id="networkHelp" hidden role="status"></p><div id="audioHelp" hidden>${btn('roomAudio','Enable sound','soft')}</div><p>Your call continues across Daybloom sections. Screen sharing also continues until you stop it or leave the room.</p>`:
  '<p>Join with your camera and mic off. Direct connections may reveal your network address to other callers. Daybloom uses Cloudflare and Google STUN for network discovery.</p>'+btn('roomCall',icon('video',18)+'Join call','primary')}
  </section>
  ${r.direct?'':`<section class="card conversation">${title(icon('message-circle')+'Room chat','<small>Last 60</small>')}
@@ -359,7 +389,10 @@ function drawTiles(){
 }
 async function groupAction(a,id){
  if(a==='roomInbox'){await loadInvites();toast('Invitations refreshed');return true}
- if(a==='roomAccept'){roomForm(false,id);return true}
+ if(a==='roomAccept'){
+  if(room){toast(room.direct?'End your current call before joining.':'Leave your current room before joining another.');return true}
+  goto('Study rooms');roomForm(false,id);return true
+ }
  if(a==='roomDecline'){await requestRoom('decline',{},id);await loadInvites();return true}
  if(!room)return false
  if(a==='roomBackup'){await toggleBridge();return true}
@@ -391,7 +424,7 @@ async function groupAction(a,id){
   return true
  }
  if(a==='roomInvite'){
-  dialog('Invite to this room',field('Username or friend code','handle','','text','required maxlength=29 list="roomFriends" autofocus placeholder="@username or #code"')+'<datalist id="roomFriends">'+activeFriends().map(x=>'<option value="'+esc(friendLabel(x.label))+'"></option>').join('')+'</datalist>'+'<p>They’ll see your invitation under Study rooms. Invited users may join even when the room is locked. You can find your friend code or username on the Friends page.</p>',v=>{
+  dialog('Invite to this room',field('Username or friend code','handle','','text','required maxlength=29 list="roomFriends" autofocus placeholder="@username or #code"')+'<datalist id="roomFriends">'+activeFriends().map(x=>'<option value="'+esc(friendLabel(x.label))+'"></option>').join('')+'</datalist>'+'<p>They’ll see your invitation under the notification bell and in Study rooms. Invited users may join even when the room is locked. You can find your friend code or username on the Friends page.</p>',v=>{
    requestRoom('invite',{handle:v.handle}).then(()=>toast('Invitation sent in Daybloom')).catch(e=>toast(e.message))
   },'Invite')
   return true

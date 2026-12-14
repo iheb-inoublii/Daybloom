@@ -1,3 +1,8 @@
+.inviteCount{position:absolute;top:-3px;right:-3px;min-width:19px;border-radius:20px;padding:0 4px;line-height:19px;font-size:12px;background:#b42349;color:white}
+#inviteList .line{flex-wrap:wrap;overflow-wrap:anywhere}
+#shareNotice{position:sticky;top:6px;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap;padding:6px 12px;background:#932143;color:white;border-radius:15px;margin-bottom:12px;box-shadow:0 3px 14px #30142421}
+#shareNotice button{font-size:.87rem;color:white;background:transparent;padding:5px 8px;min-height:36px;border-color:#fff9}
+#shareNotice .outline{background:white;color:#861837}
 #callDock{position:fixed;z-index:3;right:20px;bottom:max(18px,env(safe-area-inset-bottom));width:274px;max-width:calc(100vw - 24px);background:#fff;border:1px solid #dcd7f4;padding:10px 12px 12px;border-radius:20px;box-shadow:0 10px 34px #25204f24,0 2px 6px #37229710}
 #callDock[hidden]{display:none}
 #callDock .dockName{justify-content:flex-start;min-width:0;font-size:.94rem}
