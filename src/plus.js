@@ -153,24 +153,63 @@ function practice(listen){
  },'Check answer')
  if(listen)speakWord(c.q)
 }
+function reviewPdf(name,text,truncated){
+ // Split at natural boundaries so each note fits both the text and quiz limits.
+ function split(body){
+  if(body.length<=7000&&cards({body,id:'pdf',name}).length<=150)return [body]
+  const middle=Math.floor(body.length/2)
+  let at=body.lastIndexOf('\n',middle)
+  if(at<middle/2)at=body.lastIndexOf(' ',middle)
+  if(at<middle/2)at=middle
+  if(/[\uDC00-\uDFFF]/.test(body[at]))at++
+  return [...split(body.slice(0,at).trim()),...split(body.slice(at).trim())].filter(Boolean)
+ }
+ const parts=split(text)
+ if(parts.length===1){
+  noteForm();modal.querySelector('[name=name]').value=name;modal.querySelector('[name=cat]').value='Study';modal.querySelector('textarea').value=text
+  return
+ }
+ dialog('Review imported notes',field('Title','name',name,'text','required maxlength=90')+category('Study')+
+ blank('Split into '+parts.length+' editable notes to fit the quiz limit. '+(truncated?'Only the first 100,000 characters were imported.':''))+
+ parts.map((part,i)=>'<label>Part '+(i+1)+'<textarea name="part'+i+'" rows="5" maxlength="7000">'+esc(part)+'</textarea></label>').join(''),v=>{
+ const entries=parts.map((_,i)=>v['part'+i]).filter(Boolean).map((body,i)=>({kind:'note',id:uid(),body,cat:v.cat,name:i?v.name.slice(0,78)+' · Part '+(i+1):v.name}))
+ if(!entries.length){toast('Keep at least one note.');return false}
+ const invalid=entries.find(n=>cards(n).length>150)
+ if(invalid){toast('Shorten '+invalid.name+' to 150 cards or fewer.');return false}
+ change(...entries);toast(entries.length+' notes saved')
+ },'Save notes')
+}
 async function pdfNote(){
  dialog('Import a PDF','<label>Text PDF up to 12 MB<input id="pdfFile" type="file" accept=".pdf,application/pdf"></label><p>Extract text locally, then edit it before saving. Scanned pages need OCR first.</p><div id="pdfState"></div>',()=>{
  const el=$('#pdfFile'),f=el.files[0],state=$('#pdfState')
  if(!f||f.size>12000000){toast('Choose a PDF up to 12 MB');return false}
+ const submit=el.form.querySelector('[type=submit]')
+ if(submit.disabled)return false
+ submit.disabled=el.disabled=true
+ state.setAttribute('role','status')
  state.textContent='Reading…'
  ;(async()=>{
- let pdf=await import('/pdf.min.mjs')
- pdf.GlobalWorkerOptions.workerSrc='/pdf.worker.min.mjs'
- let doc=await pdf.getDocument({data:await f.arrayBuffer(),isEvalSupported:false}).promise,text=''
- try{for(let i=1;i<=doc.numPages&&text.length<7000;i++){
- const page=await doc.getPage(i),parts=await page.getTextContent()
- text+=parts.items.map(x=>x.str+(x.hasEOL?'\n':' ')).join('')+'\n'
- }}finally{await doc.destroy()}
- if(!text.trim())throw Error('No selectable text found.')
+ let pdf=await import('/pdf.min.mjs?v=2')
+ pdf.GlobalWorkerOptions.workerSrc='/pdf.worker.min.mjs?v=2'
+ const loading=pdf.getDocument({data:await f.arrayBuffer(),isEvalSupported:false})
+ let text=''
+ try{
+ const doc=await loading.promise
+ for(let i=1;i<=doc.numPages&&text.length<=100000;i++){
  if(!modal.open||el!==$('#pdfFile'))return
- noteForm();modal.querySelector('[name=name]').value=f.name.slice(0,-4).slice(0,90);modal.querySelector('[name=cat]').value='Study';modal.querySelector('textarea').value=text.trim().slice(0,7000)
- if(text.length>7000)toast('Imported the first 7,000 characters.')
- })().catch(e=>state.textContent=e.message||'Try another PDF.')
+ state.textContent='Reading page '+i+' of '+doc.numPages+'…'
+ const page=await doc.getPage(i),parts=await page.getTextContent()
+ text+=parts.items.map(x=>typeof x.str==='string'?x.str+(x.hasEOL?'\n':' '):'').join('').replace(/[ \t]+/g,' ').replace(/ *\n/g,'\n')+'\n'
+ }}finally{
+ // PDF.js owns the worker on the loading task, not the document proxy.
+ try{await loading.destroy()}catch{console.warn('PDF worker cleanup failed')}
+ }
+ if(!text.trim())throw Error('No selectable text found. Run OCR on scanned pages, then try again.')
+ if(!modal.open||el!==$('#pdfFile'))return
+ reviewPdf(f.name.replace(/\.pdf$/i,'').slice(0,90)||'PDF notes',text.slice(0,100000).trim(),text.length>100000)
+ })().catch(e=>{
+ state.textContent=e.name==='PasswordException'?'This PDF is locked. Choose an unlocked copy.':e.name==='InvalidPDFException'?'This file could not be read as a PDF. Choose another copy.':e.message||'Try another PDF.'
+ }).finally(()=>{submit.disabled=el.disabled=false})
  return false
  },'Extract text')
 }
