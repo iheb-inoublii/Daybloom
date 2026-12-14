@@ -1,0 +1,48 @@
+[data-dragcall]{cursor:move;touch-action:none;padding:4px 7px;font-size:1.3rem;color:var(--muted)}
+#callDock:not(.compact){resize:horizontal;overflow:auto;min-width:min(220px,90vw);max-width:min(540px,94vw)}
+#callDock.compact [data-dragcall]{display:none}
+.winter i{width:5px;height:5px;border-radius:100%;background:#fffe;animation-duration:6s!important;box-shadow:0 0 6px #fff}
+.stage>.theme4{filter:grayscale(.62) hue-rotate(-35deg) brightness(1.13)}
+.theme5{background:linear-gradient(110deg,#5f2818,#251312)}
+.theme5>svg{display:none}
+html.dark .stage>.scenery.theme4,.stage>.scenery.theme4{filter:grayscale(.52) hue-rotate(-35deg) brightness(1.05)}
+html[data-page="Study rooms"] .immerse .stage .scenery>svg{width:160%;left:-46%}
+html[data-page="Study rooms"] .immerse .wrap .stageContent #sharedTime{font-size:clamp(3rem,10vw,9rem)}
+@media(max-width:650px){html[data-page="Study rooms"] .immerse .stage{min-height:53vh}}
+.hearth{position:absolute;inset:14% 6% 6% 52%;border:10px solid #50291e;box-shadow:0 0 65px #ff8a354a,inset 0 0 25px #000;background:radial-gradient(ellipse at bottom,#fe9133,#792910 38%,#261114 74%);border-radius:50% 50% 6% 6%}
+.hearth i{position:absolute;left:45%;width:19%;height:66%;bottom:4%;border-radius:90% 15% 65% 45%;background:linear-gradient(#e64016,#ffab30,#fff4a8);transform-origin:bottom;animation:flicker 1.6s ease-in-out infinite alternate}
+.hearth i:nth-child(2){left:29%;height:48%;animation-delay:-.8s}.hearth i:last-child{left:60%;height:42%;animation-delay:-1.3s}
+@keyframes flicker{from{transform:skew(8deg) scaleY(.78)}to{transform:skew(-13deg) scaleY(1.1)}}
+.theme6>svg{filter:sepia(.7) brightness(.76)}.theme7>svg{filter:grayscale(.53) hue-rotate(-24deg) brightness(.73)}
+.cafe,.theme7:before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 18%,#372521 18% 19%),linear-gradient(transparent 46%,#432f28 46% 49%,transparent 49% 82%,#65402b 82%)}
+.cafe i{position:absolute;bottom:15%;right:21%;height:15%;aspect-ratio:1.3;background:#ffeacb;border-radius:4% 4% 42% 42%}
+.cafe i:after{content:'';position:absolute;width:35%;height:48%;border:4px solid #ffeacb;left:81%;top:12%;border-radius:50%}
+.cafe i:before{content:'〰';position:absolute;bottom:97%;left:30%;color:white;transform:rotate(90deg);animation:vapor 2s infinite}
+@keyframes vapor{to{bottom:160%;opacity:0}}
+html[data-page="Study rooms"] .immerse .wrap{max-width:none}
+html[data-page="Study rooms"] .immerse .stage{min-height:70vh}
+.immerse .mobileDock{display:none}
+nav{margin:14px 0 20px;gap:3px}aside nav>small{font-size:.68rem;text-transform:uppercase;letter-spacing:.11em;padding:12px 0 3px 14px;font-weight:750}aside nav button{height:39px;font-size:.9rem;gap:10px;padding:0 12px}
+.lifeHero{background:linear-gradient(115deg,var(--tint),var(--panel));display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:center}
+.lifeHero h2{margin:10px 0;font-size:1.55rem}.lifeHero svg{color:var(--purple)}.lifeHero .primary svg{color:white}
+.lifeOptions{display:grid;gap:8px}.lifeOptions button{justify-content:flex-start}
+.lifeStat{display:flex;align-items:baseline;gap:12px;margin:15px 0 6px;flex-wrap:wrap;font-size:.87rem}.lifeStat strong{font-size:1.8rem;color:var(--purple)}.lifeStat b{margin-left:auto}
+.lifeCard summary small{margin-left:6px}
+.lifeCard .task .meta{flex-wrap:wrap}
+html.dark .lifeHero{background:linear-gradient(115deg,var(--tint),var(--panel))}
+html.dark .bodyMap ellipse{fill:var(--purple)}
+html.dark .callControls .ib.hangUp{color:#ff9caf}
+html.dark .fileBubble{color:var(--ink)}
+html.dark .bubble .msgReceipt.viewed{color:var(--purple)}
+.sharedLine b{word-break:break-word}
+#callDock>.row{gap:4px}
+#callDock>.row>.ib{width:30px}
+#callDock .dockName span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lifeCard details{border-bottom:1px solid var(--line);padding:16px 0}.lifeCard summary{cursor:pointer;font-weight:700}.lifeCard summary small{float:right;color:var(--purple)}
+.lifeCard .track{margin-bottom:10px}.lifePreview,#lifeResults{max-height:49vh;overflow:auto}
+.lifeMini .plusRow{border:0;padding-bottom:0}
+.healthRow{display:flex;align-items:center;gap:10px}.healthRow img{width:64px;height:76px;border-radius:12px;object-fit:cover}.healthRow .plusRow{flex:1}
+.bodyMap{display:flex;gap:16px;flex-wrap:wrap}.bodyMap svg{width:240px;max-width:100%;margin:auto}.bodyMap div{flex:1 1 124px;display:flex;gap:6px;flex-wrap:wrap}.bodyMap button{min-height:31px;font-size:.8rem;padding:0 9px}.bodyMap ellipse{cursor:pointer;fill:var(--accent);opacity:.75}.bodyMap ellipse:hover{opacity:1}
+#lifeOrder>div{cursor:grab}#lifeOrder b{flex:1}
+.frame1 .miniPhoto,.frame1 .settings>svg{outline:3px solid #35ac89}.frame2 .miniPhoto,.frame2 .settings>svg{outline:3px solid #f79b45}.frame3 .miniPhoto,.frame3 .settings>svg{outline:3px solid #ad89fa;box-shadow:0 0 12px #ac85fa88}.settings>svg{border-radius:50%}
+@media(max-width:720px){.lifeHero{grid-template-columns:1fr}.lifeStat b{margin-left:0}header .controls .streak{display:none}.lifeHero h2{font-size:1.26rem}.lifeCard .heading{gap:4px}}

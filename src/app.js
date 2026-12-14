@@ -11,7 +11,7 @@ const clock=n=>pad(Math.floor(n/60))+':'+pad(n%60),minutes=s=>+s.slice(0,2)*60 +
 const duration=m=>m>=60?Math.floor(m/60)+'h'+(m%60?' '+m%60+'m':''):m+' min'
 const dateLabel=d=>d===day()?'Today':d===shift(day(),1)?'Tomorrow':fmt(d,{month:'short',day:'numeric',year:'numeric'})
 const cats={German:['languages','purple'],Career:['briefcase-business','blue'],Study:['graduation-cap','gold'],Health:['heart-pulse','mint'],Fitness:['dumbbell','pink'],Personal:['leaf','teal'],Work:['laptop','blue']}
-const nav={'My day':'sun','Planner':'calendar-days','Focus':'timer','Notes & quiz':'notebook-pen',Habits:'sprout','Phone break':'smartphone-off','Study rooms':'users',Friends:'messages-square',Fitness:'dumbbell',German:'languages',Training:'activity',Career:'briefcase-business',Garden:'sprout',Insights:'chart-column',Progress:'chart-no-axes-column',Reminders:'bell'}
+const nav={'Life Missions':'target','Health log':'heart-pulse','My day':'sun','Planner':'calendar-days','Focus':'timer','Notes & quiz':'notebook-pen',Habits:'sprout','Phone break':'smartphone-off','Study rooms':'users',Friends:'messages-square',Fitness:'dumbbell',German:'languages',Training:'activity',Career:'briefcase-business',Garden:'sprout',Insights:'chart-column',Progress:'chart-no-axes-column',Reminders:'bell'}
 const uid=()=>crypto.randomUUID(), file=location.protocol==='file:',modal=$('#modal')
 let data={},pending={},page='My day',date=day(),today=date,filter='All',tab='Workouts',range=7,busy=false,ready=false,online=true,quiz,exercise='',localTimer,toastId,draftSubmit,alerted=new Set(),alerts=[],menu=false
 const find=id=>data[id]||{}, all=k=>Object.values(data).filter(x=>x.kind===k),tasks=d=>all('task').filter(t=>t.date===d).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99')||Number(b.high)-Number(a.high))
@@ -53,9 +53,11 @@ async function sync(){
  localStorage[queueKey]=JSON.stringify(pending)
  let refresh=!ready||!online||prev!==JSON.stringify(data)
  online=ready=true
+ if(offlineDevice&&(refresh||sent.length))deviceKey("snapshot",data).catch(()=>{offlineDevice=false;toast("Offline copy could not update.")})
  if(!data.prefs){if(!modal.open)signup()}else if(refresh){render();if(!firstLoad){firstLoad=true;resumeRoom()}}
  }catch{
  online=false
+ if(!ready&&await resumeOffline())return
  if(!ready)$('#app').innerHTML=empty('cloud-off','Could not load Daybloom. Check your connection or sign in again.',btn('retry','Retry','primary'))
  else render()
  }finally{busy=false;if(online&&!signedOut&&Object.keys(pending).length)sync()}
@@ -70,24 +72,26 @@ function score(){
 function goto(p){if(p!=='Focus')document.body?.classList?.remove('immerse');if(modal.open)modal.close();if(p==='Friends')socialAt=0;if(p==='Study rooms'&&!room)inboxFetched=0;if(page==='Study rooms'&&p!==page)quietRoom(true);page=p;if(room)lastSync=Math.min(lastSync,Date.now()-21000);date=day();filter='All';menu=false;window.scrollTo(0,0);render()}
 function render(){
  if(!ready||!data.prefs)return
+ let openStages=page==='Life Missions'&&document.querySelectorAll?$$('.lifeCard details[open]').map(d=>d.id):[]
  let chatActive=page==='Study rooms'&&room&&document.activeElement?.closest?.('#chatForm')
  let {total,level,streak}=score(),home=page==='My day'
  let action=({Habits:['habit','Add habit'],Progress:['reflect','Check in'],'My day':['task','Add task'],Planner:['task','Add task'],Fitness:tab==='Body weight'?['weight','Log weight']:tab==='Workouts'?['gymAdd','Log sets']:null,Reminders:['reminder','Add reminder'],'Notes & quiz':['note','New note']})[page]
  customize()
- let pages={German:german,Training:trainingHub,Career:career,Garden:garden,Insights:analysisPage,Habits:habits,'Phone break':phonePage,'Study rooms':studio,Friends:friendsPage,'My day':dashboard,Planner:planner,Focus:focusPage,'Notes & quiz':notes,Fitness:fitness,Progress:stats,Reminders:reminderPage}
+ let pages={'Life Missions':lifePage,'Health log':healthLog,German:german,Training:trainingHub,Career:career,Garden:garden,Insights:analysisPage,Habits:habits,'Phone break':phonePage,'Study rooms':studio,Friends:friendsPage,'My day':dashboard,Planner:planner,Focus:focusPage,'Notes & quiz':notes,Fitness:fitness,Progress:stats,Reminders:reminderPage}
  $('#app').innerHTML=`
  ${menu?'<div class="shade" data-action="menu"></div>':''}
- <aside class="${menu?'visible':''}"><div class="brand">${logo}Daybloom</div>
- <nav>${Object.entries(nav).map(([k,i])=>btn('go:'+k,icon(i,21)+k+(k==='Friends'?'<span id="friendBadge">'+friendBadge()+'</span>':'')+(k==='Focus'?'<small class="live"></small>':''),page===k?'active':'')).join('')}</nav>
+ <aside class="frame${prefs().frame||0} ${menu?'visible':''}"><div class="brand">${logo}Daybloom</div>
+ <nav>${lifeMenu()}</nav>
  <div class="bottom">
  ${btn('rewards',`<div class="row"><i class="medal">${icon('trophy',22)}</i><div><b>Level ${level}</b><small>${total%100} / 100 XP</small></div>${icon('chevron-right',17)}</div>${progress(total%100)}`,'reward')}
  ${btn('settings',(prefs().photo?'<img class="miniPhoto" src="'+esc(prefs().photo)+'">':icon('circle-user-round'))+esc(data.prefs.name||'Account'),'settings')}</div></aside>
  <main><div class="wrap"><header class="row"><div class="flex">${ib('menu','menu','Menu','mobile')}<h1>${page}</h1></div>
- <div class="flex controls">${btn('rewards',`<span class="fire">${icon('flame',21)}</span>${streak} <span class="wide">day${streak===1?'':'s'}</span>`,'streak','Daily streak')}${btn('go:Reminders',icon('bell',21)+(reminders().length?'<i></i>':''),'ib notification','Reminders')}${action?btn(action[0],icon('plus',19)+'<span>'+action[1]+'</span>','primary',action[1]):''}</div></header>
+ <div class="flex controls">${btn('lifeSearch','<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>','ib notification','Search Daybloom')}${btn('rewards',`<span class="fire">${icon('flame',21)}</span>${streak} <span class="wide">day${streak===1?'':'s'}</span>`,'streak','Daily streak')}${btn('go:Reminders',icon('bell',21)+(reminders().length?'<i></i>':''),'ib notification','Reminders')}${action?btn(action[0],icon('plus',19)+'<span>'+action[1]+'</span>','primary',action[1]):''}</div></header>
  ${!online?'<div class="banner">Offline · Changes queued on this device. '+btn('retry','Retry')+'</div>':''}
  ${alerts.length?'<div class="banner">'+icon('bell')+esc(alerts[0]) +ib('dismiss','x','Dismiss')+'</div>':''}
  ${additions()}${pages[page]()}${page==='Phone break'?phoneExtra():''}${mobileDock()}
  </div></main>`
+ for(const key of openStages){const el=document.getElementById(key);if(el)el.open=true}
  paintTimer();paintExtras();paintDock();restClock();afterPlus();moveScene()
  if(page==='Study rooms'&&room){bindChat();drawTiles();if(chatActive)$('#chatForm input')?.focus?.({preventScroll:true})}
 }
@@ -108,7 +112,7 @@ function dashboard(){
 function taskRows(list){
  return list.map(t=>`<div class="task ${t.done?'done':''}">
  ${btn('done:'+t.id,t.done?icon('check',15):'','check',t.done?'Mark incomplete':'Complete '+t.name)}
- ${btn('task:'+t.id,`<b>${esc(t.name)}${t.high?' <span class="important">★</span>':''}</b><div class="meta">${chip(t.cat)}<span>${icon('clock',14)}${page==='Planner'&&t.date!==date?fmt(t.date)+' · ':''}${t.time?t.time+' · ':''}${duration(t.min)}</span></div>`,'taskname')}
+ ${btn('task:'+t.id,`<b>${esc(t.name)}${t.high?' <span class="important">★</span>':''}</b><div class="meta">${chip(t.cat)}${data[t.mission]?'<span>'+icon('target',14)+esc(data[t.mission].name)+'</span>':''}<span>${icon('clock',14)}${page==='Planner'&&t.date!==date?fmt(t.date)+' · ':''}${t.time?t.time+' · ':''}${duration(t.min)}</span></div>`,'taskname')}
  ${t.done?'':ib('focus:'+t.id,'play','Focus on '+t.name,'round',15)}${ib('task:'+t.id,'ellipsis','Task options','muted',20)}</div>`).join('')||empty('list-checks',filter==='Done'?'No completed tasks yet':filter==='To do'?'All caught up!':'A clear schedule','')
 }
 function planner(){
@@ -135,12 +139,13 @@ const select=(label,name,list,val)=>`<label>${label}<select name="${name}">${lis
 const group=(...a)=>'<div class="group">'+a.join('')+'</div>'
 const category=c=>select('Category','cat',Object.keys(cats),c||'Personal')
 const check=(n,l,val)=>`<label class="inline"><input name="${n}" type="checkbox" ${val?'checked':''}>${l}</label>`
-function taskForm(id){
- let t=find(id)
- dialog(id?'Edit task':'Add task',field('Task','name',t.name,'text','required autofocus maxlength="110" placeholder="What do you want to do?"')+group(category(t.cat),field('Minutes','min',t.min||25,'number','required min=1 max=1440'))+group(field('Date','date',t.date||date,'date'),field('Start time','time',t.time,'time',''))+field('Deadline (optional)','deadline',t.deadline,'date','')+check('high','High priority',t.high)+check('fixed','Keep this start time when planning',t.fixed)+check('notify','Remind me at the start',t.notify),v=>{
+function taskForm(id,initial){
+ let t=initial||find(id)
+ dialog(id?'Edit task':'Add task',field('Task','name',t.name,'text','required autofocus maxlength="110" placeholder="What do you want to do?"')+group(category(t.cat),field('Minutes','min',t.min||25,'number','required min=1 max=1440'))+group(field('Date','date',t.date||date,'date'),field('Start time','time',t.time,'time',''))+field('Deadline (optional)','deadline',t.deadline,'date','')+missionChoice(t)+check('high','High priority',t.high)+check('fixed','Keep this start time when planning',t.fixed)+check('notify','Remind me at the start',t.notify),v=>{
  if(v.time&&minutes(v.time)+Number(v.min)>1440){toast('Choose a time that finishes before midnight');return false}
  if((v.fixed||v.notify)&&!v.time){toast('Choose a start time');return false}
  let row={...t,...v,id:id||uid(),kind:'task',min:+v.min,high:!!v.high,fixed:!!v.fixed,notify:!!v.notify,example:false}
+ applyMission(row)
  if(page==='Planner')date=row.date
  filter='All';change(row,...taskAlert(row));toast('Task saved for '+dateLabel(row.date))
  },id?'Save changes':'Add task',id)
@@ -350,7 +355,7 @@ function bars(values,days,unit){
 }
 function stats(){
  let days=Array.from({length:range},(_,i)=>shift(day(),i+1-range)),list=Object.values(data).filter(x=>days.includes(x.finished||x.date)),sessions=list.filter(x=>x.kind==='focus'),done=list.filter(x=>x.kind==='task'&&x.done),reviews=list.filter(x=>x.kind==='review')
- return tabs('range',['7 days','14 days'],range+' days')+`<div class="notelist">
+ return lifeSummary()+tabs('range',['7 days','14 days'],range+' days')+`<div class="notelist">
  ${wellnessCharts(days)}
  <section class="card">${title('Focus minutes',duration(sessions.length*25))}${bars(days.map(d=>sessions.filter(x=>x.date===d).length*25),days,'min')}</section>
  <section class="card">${title('Tasks completed',done.length)}${bars(days.map(d=>done.filter(x=>x.finished===d).length),days,'tasks')}</section>
@@ -372,6 +377,7 @@ document.addEventListener('change',e=>{
 document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-action]');if(!b)return
  const [a,id]=b.dataset.action.split(':'),x=find(id),t=timer()
+ if(a.startsWith('life'))return lifeAction(a,id).catch(e=>toast(e.message))
  if(a==='dockSize'){dockSmall=!dockSmall;paintDock();return}
  if(a==='dockBack'){goto('Study rooms');$('.meeting')?.scrollIntoView?.({block:'center'});return}
  if(a.startsWith('msg'))return messageAction(a,id,b)
@@ -394,7 +400,9 @@ document.addEventListener('click',async e=>{
  if(a==='plan')plan()
  if(a==='done'){
  let row={...x,example:false,done:!x.done,finished:x.done?'':day()}
- change(row,...taskAlert(row));toast(x.done?'Task reopened':'Task complete! +10 XP')
+ change(row,...taskAlert(row))
+ const completed=!x.done&&data[x.mission]&&lifeTasks(x.mission).every(t=>t.done)
+ toast(completed?'🏆 Mission complete · '+data[x.mission].name:x.done?'Task reopened':'Task complete! +10 XP')
  }
  if(a==='close')modal.close()
  if(a==='delete')dialog('Delete entry?','<p>'+esc(x.name||x.date)+(x.kind==='habit'?' and its streak history':'')+' will be removed.</p>',()=>{change(remove(id),...x.kind==='job'?[remove('job_'+id)]:[],...all('habitDay').filter(m=>m.habit===id).map(m=>remove(m.id)),...taskAlert({...x,notify:false}));toast('Deleted')},'Delete')
@@ -414,7 +422,7 @@ document.addEventListener('click',async e=>{
  if(a==='notifications')return alertSettings().catch(e=>toast(e.message))
   if(a==='note')noteForm(id)
  if(a==='quiz'){
- let queue=id==='due'?all('note').flatMap(cards).filter(c=>c.due<=Date.now()):cards(x)
+ let queue=id==='due'?all('note').flatMap(cards).filter(c=>c.due<=Date.now()).sort((a,b)=>a.level-b.level||a.due-b.due):cards(x)
  quiz={queue,count:queue.length};showCard()
  }
  if(a==='reveal')showCard('show')

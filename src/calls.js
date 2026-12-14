@@ -44,7 +44,7 @@ function callPanel(r){
  <small id="state${m.tag}">${joined?(self?'':'Connecting…'):m.call?'In call':'In room'}</small>
  ${joined&&!self?'<button class="retryPeer" hidden id="retry'+m.tag+'" data-action="roomRetry:'+m.tag+'">Retry connection</button>':''}</div>`
  }).join('')}</div>
- ${joined?`<div class="flex wrapline mediaButtons">${deviceButton('mic','mic','Mic')}${deviceButton('cam','video','Camera')}${btn('roomHang',icon('phone-off',16)+'Leave call','outline danger')}</div>${bridgePanel(r,members)}<p id="networkHelp" hidden role="status"></p><div id="audioHelp" hidden>${btn('roomAudio','Enable sound','soft')}</div><p>Your call continues across Daybloom sections. Screen sharing stops when you switch sections.</p>`:
+ ${joined?`<div class="flex wrapline mediaButtons">${deviceButton('mic','mic','Mic')}${deviceButton('cam','video','Camera')}${btn('lifeBlur','Blur','outline')}${btn('roomHang',icon('phone-off',16)+'Leave call','outline danger')}</div>${bridgePanel(r,members)}<p id="networkHelp" hidden role="status"></p><div id="audioHelp" hidden>${btn('roomAudio','Enable sound','soft')}</div><p>Your call continues across Daybloom sections. Screen sharing stops when you switch sections.</p>`:
  '<p>Join with your camera and mic off. Direct connections may reveal your network address to other callers. Daybloom uses Cloudflare and Google STUN for network discovery.</p>'+btn('roomCall',icon('video',18)+'Join call','primary')}
  </section>
  <section class="card conversation">${title(icon('message-circle')+'Room chat','<small>Last 60</small>')}
@@ -257,7 +257,9 @@ async function readCallStats(p,m){
   const ends=pair?[stats.get(pair.localCandidateId),stats.get(pair.remoteCandidateId)]:[]
   const path=ends.some(e=>e?.candidateType==='relay')?'TURN':ends.length&&ends.every(e=>e?.candidateType)?'Direct':'Connected'
   const fps=video?.framesPerSecond
-  p.route=path+(m.cam&&Number.isFinite(fps)?' · '+Math.round(fps)+' fps':'')
+  const rtt=Number.isFinite(pair?.currentRoundTripTime)?' · '+Math.round(pair.currentRoundTripTime*1000)+' ms':''
+  const size=m.cam&&video?.frameWidth?' · '+video.frameWidth+'×'+video.frameHeight:''
+  p.route=path+size+rtt+(m.cam&&Number.isFinite(fps)?' · '+Math.round(fps)+' fps':'')
   const label=$('#state'+m.tag)
   if(label&&p.pc.connectionState==='connected')label.textContent=p.route
  }catch{}finally{p.reading=false}

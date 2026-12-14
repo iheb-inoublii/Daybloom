@@ -53,8 +53,8 @@ function appearance(){
  },'Save preferences')
 }
 function sideWidgets(){
- const p=prefs(),widgets={'Focus timer':p.hideTimer?'':focusCard(),Reminders:p.hideAlerts?'':reminderCard(),'Study review':p.hideReview?'':studyPrompt()}
- return [...new Set([p.first,...Object.keys(widgets)])].map(k=>widgets[k]||'').join('')
+ const p=prefs(),widgets={'Next mission':lifeSummary(),'Focus timer':p.hideTimer?'':focusCard(),Reminders:p.hideAlerts?'':reminderCard(),'Study review':p.hideReview?'':studyPrompt()}
+ return widgetOrder().map(k=>widgets[k]||'').join('')
 }
 function dailyLine(){
  let next=tasks(day()).find(t=>!t.done),p=prefs()
@@ -185,7 +185,7 @@ function analysisPage(){
  let prevMonth=shift(month+'-01',-1)
  const prior=days.filter(d=>d.slice(0,7)===prevMonth.slice(0,7)).slice(0,current.length)
  const byRating=Array.from({length:5},(_,i)=>{let subset=ref.filter(r=>r.rating===i+1);return subset.length?listRow((i+1)+'/5 · '+subset.length+' days',duration(Math.round(sum(subset,x=>productive(x.date))/subset.length))+' average productive time'):''}).join('')
- return '<div class="stack">'+pane('Monthly report · '+fmt(day(),{month:'long'}),metrics([['Productive time',duration(total(current))],['Last month to date',duration(total(prior))],['Top focus hour',peak]])+
+ return '<div class="stack">'+lifeWeekly()+pane('Monthly report · '+fmt(day(),{month:'long'}),metrics([['Productive time',duration(total(current))],['Last month to date',duration(total(prior))],['Top focus hour',peak]])+
  blank('Productive time includes completed focus sessions and extra study minutes. Peak hour uses session start times.')+
  metrics([['Last 7 days',duration(total(w))],['Prior 7 days',duration(total(prev))],['Logged scrolling',duration(sum(w,d=>scroll(d)||0))]])+
  '<div class="heat">'+days.map(d=>btn('moreDay:'+d,'','heat'+Math.min(4,Math.ceil(productive(d)/30)),dateLabel(d)+' · '+duration(productive(d)))).join('')+'</div><small>12 weeks through today · Darker squares mean more time. Select a day to inspect it.</small>',tool('Report','download','CSV'))+
@@ -226,22 +226,22 @@ function garden(){
  const {total,level,streak}=score(),flowers=Math.min(12,Math.floor(total/40)+1)
  return '<div class="stack">'+pane('Your garden','<div class="garden">'+scene(prefs().scenery||0)+Array.from({length:flowers},(_,i)=>'<div style="left:'+(5+(i*29)%87)+'%;height:'+(36+(i*19)%72)+'px;filter:hue-rotate('+i*34+'deg)">'+logo+'</div>').join('')+'</div>'+
  metrics([['Level',level],['Day streak',streak],['Coins',coins()]])+blank('Grow a flower every 40 XP up to 12 blooms. Earn one coin per 5 XP. Undoing an activity also reverses its earnings.')+strip(...themes.map((n,i)=>btn('moreScene:'+i,n+(i*100>total?' · '+i*100+' XP':''),i===(prefs().scenery||0)?'soft':'outline')))+strip(tool('Badges','award','Badges'),tool('RestDay','moon','Rest today'))+blank('A rest day protects the daily streak without earning XP.'))+
- pane('Personal rewards',all('prize').map(x=>listRow(x.name,x.cost+' coins',ib('morePrize:'+x.id,'pencil','Edit reward')+btn('moreBuy:'+x.id,'Redeem','soft'))).join('')||blank('Choose a reward you will enjoy, such as a movie night.'),tool('Prize','plus','Add reward'))+
+ achievements()+pane('Personal rewards',all('prize').map(x=>listRow(x.name,x.cost+' coins',ib('morePrize:'+x.id,'pencil','Edit reward')+btn('moreBuy:'+x.id,'Redeem','soft'))).join('')||blank('Choose a reward you will enjoy, such as a movie night.'),tool('Prize','plus','Add reward'))+
  pane('Redeemed',all('spent').reverse().slice(0,20).map(x=>listRow(x.name,dateLabel(x.date)+' · '+x.cost+' coins')).join('')||blank('Redeemed rewards will appear here.'))+'</div>'
 }
 function additions(){
  const buttons={
- 'My day':[tool('Customize','settings','Personalize'),tool('Routines','repeat-2','Routines')],
- Planner:[tool('Routines','repeat-2','Routines')],
- Focus:[tool('Zen','expand','Full screen'),btn('go:Phone break','Phone break','soft')],
+ 'My day':[btn('go:Life Missions',icon('target',17)+'Missions','soft'),btn('lifeWidgets','Widgets','soft'),tool('Customize','settings','Personalize'),tool('Routines','repeat-2','Routines')],
+ Planner:[btn('lifeCalendar','Export calendar','soft'),btn('go:Life Missions','Missions','soft'),tool('Routines','repeat-2','Routines')],
+ German:[btn('lifeTalk:0','Practice an interview','soft')],Focus:[btn('lifeAway','Track interruptions','soft'),tool('Zen','expand','Full screen'),btn('go:Phone break','Phone break','soft')],
  'Notes & quiz':[tool('PDF','upload','Import PDF'),btn('go:German','German practice','soft')],
- Fitness:[btn('go:Training','Programs & measurements','soft'),btn('moreRest',icon('timer',17)+'<span id="restClock">Rest timer</span>','soft')],
+ Fitness:[btn('lifeMap','Muscle map','soft'),btn('go:Health log','Health log','soft'),btn('go:Training','Programs & measurements','soft'),btn('moreRest',icon('timer',17)+'<span id="restClock">Rest timer</span>','soft')],
  Training:[btn('go:Fitness','Exercise library','soft'),btn('moreRest',icon('timer',17)+'<span id="restClock">Rest timer</span>','soft')],
  Progress:[btn('go:Insights','Monthly report','soft'),btn('go:Garden','My garden','soft')],
  Habits:[btn('go:Garden','My garden','soft')],
  'Phone break':[tool('Distract','plus','Log distraction'),tool('Challenge','target','Phone-free challenge'),tool('Blocker','shield-check','Website blocker')],
  Friends:[tool('Ranking','trophy','Study challenge'),tool('Customize','user','My profile')],
- 'Study rooms':room?[tool('Group','users',room.permanent?'Save shortcut':'Keep group'),tool('Lobby','door-open','Back to lobby'),tool('Board','pencil','Whiteboard')]:[tool('Groups','users','Saved groups')]
+ 'Study rooms':room?[tool('Zen','expand','Full screen'),btn('lifeMix','Sound mixer','soft'),tool('Group','users',room.permanent?'Save shortcut':'Keep group'),tool('Lobby','door-open','Back to lobby'),tool('Board','pencil','Whiteboard')]:[tool('Groups','users','Saved groups'),btn('lifeBrowse','Public rooms','soft')]
  }
  return buttons[page]?strip(...buttons[page]):''
 }
@@ -250,7 +250,7 @@ function phoneExtra(){
  return '<div class="zen gap">'+pane('7-day phone-free challenge',metrics([['Minutes',count],['Goal',target]])+progress(Math.min(100,count/target*100))+blank(count>=target?'Challenge complete!':'Log phone-free breaks to reach your goal.')+all('distraction').reverse().slice(0,8).map(x=>listRow(x.name,dateLabel(x.date)+' · '+x.time,ib('delete:'+x.id,'x','Remove distraction'))).join(''))+'</div>'
 }
 function quickSettings(){
- return strip(tool('Customize','settings','Appearance & profile'),tool('Account','shield-check','Security & backups'),btn('go:Garden','My garden','soft'))
+ return strip(profile?btn('lifeOffline','Offline planner','soft'):'',tool('Customize','settings','Appearance & profile'),tool('Account','shield-check','Security & backups'),btn('go:Garden','My garden','soft'))
 }
 function prep(){
  noteForm();modal.querySelector('[name=name]').value='Interview practice';modal.querySelector('[name=cat]').value='Career';modal.querySelector('textarea').value='Tell me about yourself = Current skills, a concrete result and why this role\nDescribe a difficult problem = Situation, task, action and result\nWhy this company = A specific project, what interests you and what you can contribute'
@@ -308,6 +308,7 @@ async function moreAction(a,id){
  case 'Challenge':return dialog('Phone-free challenge',numField('Minutes in seven days','min',p.challenge||60,1,10080),v=>change({...p,challenge:+v.min}))
  case 'Zen':{
  if(document.fullscreenElement)return document.exitFullscreen()
+ if(document.body.classList.contains('immerse')){document.body.classList.remove('immerse');return}
  if(document.documentElement.requestFullscreen)try{await document.documentElement.requestFullscreen()}catch{}
  document.body.classList.toggle('immerse',!!document.fullscreenElement||!document.body.classList.contains('immerse'));return
  }

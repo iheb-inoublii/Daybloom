@@ -11,9 +11,9 @@ function closeRoomTab(){
  if(exitRequest?.code===room.code)fetch('/api/room',exitRequest.opts).catch(()=>{})
  else requestRoom('bye').catch(()=>{})
 }
-const themes=['Lavender lake','Evergreen','Golden hour','Midnight'],music=['Quiet','Soft piano','Slow synth','Gentle rain']
+const themes=['Lavender lake','Evergreen','Golden hour','Midnight','Snowfall','Fireplace','Café','Rainy window'],music=['Quiet','Soft piano','Slow synth','Gentle rain']
 const roomLeft=()=>room.end?Math.max(0,Math.ceil((room.end-Date.now()-roomClock)/1000)):room.mins*60
-const scene=(idx)=>'<div class="scenery theme'+idx+'">'+landscape+'</div>'
+const scene=roomScene
 function studio(){
  if(!room)return `<div class="roomIntro">${scene(0)}<div><div class="date">${icon('users')}Study together</div><h2>Find your focus together.</h2><p>Study face to face, join by audio or just type in chat.</p></div></div>
  <div class="notelist">
@@ -23,7 +23,7 @@ function studio(){
  let r=room,me=r.members.find(m=>m.tag===r.me),live=!!r.end&&roomLeft()>0
  let finished=r.end&&!live&&r.mins===25
  return `<section class="card studio">
- <div class="row heading wrapline"><div><h2>${esc(r.title)}</h2><small>${r.admin?'You’re the admin':'Study room'} · ${r.locked?'Locked':'Open by code'} · ${r.permanent?'Saved group':'Expires '+new Date(r.expires).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</small></div>
+ <div class="row heading wrapline"><div><h2>${esc(r.title)}</h2><small>${r.admin?'You’re the admin':'Study room'} · ${r.locked?'Locked':r.access==='Public'?'Public':r.access==='Password'?'Password required':'Open by code'} · ${r.permanent?'Saved group':'Expires '+new Date(r.expires).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</small></div>
  <div class="flex">${btn('roomCopy',esc(r.code)+icon('copy',16),'soft','Copy room code')}${btn('roomLeave',r.admin?'End room':'Leave','outline')}</div></div>
  ${roomError?'<p class="danger">'+esc(roomError)+'</p>':''}
  <div class="stage">${r.cover?customCover():scene(r.theme)}<div class="stageContent"><span class="chip">${live?'In progress':r.end?'Round complete':r.mins===25?'Focus':'Break'}</span><div id="sharedTime"></div>
@@ -34,7 +34,7 @@ function studio(){
  ${r.share||stream?'<p>Only share with people you trust. Direct video connections can reveal your network address to the other participant.</p>':''}
  ${stream||watching?'<div class="screen"><video id="screen" autoplay muted playsinline controls></video><p id="connectionNote">'+esc(connectionNote)+'</p></div>':''}
  </section>
- ${callPanel(r)}
+ ${callPanel(r)}${sharedSpace(r)}
  ${boardPanel(r)}
  <div class="notelist">${guestList(r)}
  <section class="card">${title('Room atmosphere')}<p>Background · ${r.cover?'Uploaded photo':themes[r.theme]} ${r.cover&&roomUrls.cover?.error?btn('photoRetry','Retry photo','link'):''}</p>
@@ -77,6 +77,7 @@ function showRoom(r,force=false){
  }
 }
 function clearRoom(){
+ stopMix()
  exitRequest=null
  boardOpen=false;stopCall(false);chatDraft='';invitations=[];inboxFetched=0;room=null;refreshMedia();sessionStorage.removeItem(roomKey);endStream();listen(0);lastPaint='';roomError='';render()
 }
@@ -115,13 +116,13 @@ async function command(op,details={}){
  }finally{roomBusy=false}
 }
 function roomForm(create,code=''){
- dialog(create?'Create a study room':'Join a study room',(create?field('Room name','title','','text','required maxlength=60 autofocus placeholder="Sunday study club"'):field('Room code','code',code,'text','required maxlength=14 autofocus autocapitalize="characters"'))+field('Your nickname in this room','alias',data.prefs.name,'text','required maxlength=24')+'<p>Others will see this nickname. Share room codes only with people you trust.</p>',v=>{
+ dialog(create?'Create a study room':'Join a study room',(create?field('Room name','title','','text','required maxlength=60 autofocus placeholder="Sunday study club"'):field('Room code','code',code,'text','required maxlength=14 autofocus autocapitalize="characters"'))+field('Your nickname in this room','alias',data.prefs.name,'text','required maxlength=24')+roomOptions(create)+'<p>Others will see this nickname. Share room codes only with people you trust.</p>',v=>{
  if(roomBusy)return false
  roomBusy=true
  ;(async()=>{try{
  let r
  if(create){let created=await requestRoom('create',v);sessionStorage.setItem(roomKey,created.code);r=await requestRoom('poll',{},created.code)}
- else r=await requestRoom('join',{alias:v.alias},v.code.toUpperCase().replace(/[- ]/g,''))
+ else r=await requestRoom('join',{alias:v.alias,password:v.password},v.code.toUpperCase().replace(/[- ]/g,''))
  modal.close();chatDraft='';showRoom(r,true)
  }catch(e){toast(e.message)}finally{roomBusy=false}})()
  return false
@@ -151,7 +152,7 @@ async function studioAction(a,id){
  if(a==='roomShare'){
  if(stream){endStream();render();return command('share',{value:false})}
  if(!navigator.mediaDevices?.getDisplayMedia||!window.RTCPeerConnection)return toast('Use a supported desktop browser to share your screen.')
- dialog('Share a tab or window','<p>All current members can watch. Close private tabs and notifications first. Direct connections may reveal your network address. Screen capture does not change call audio or camera settings. Sharing locks the room.</p>',()=>startStream().catch(e=>toast(e.message)),'Choose screen')
+ dialog('Share a tab or window','<p>All current members can watch. Close private tabs and notifications first. Direct connections may reveal your network address. Screen capture does not change call audio or camera settings. Sharing locks the room.</p>'+check('withAudio','Include tab audio if available',false),v=>startStream(!!v.withAudio).catch(e=>toast(e.message)),'Choose screen')
  }
  if(a==='roomWatch'){
  if(watching){endStream();render();return command('unwatch')}
@@ -171,7 +172,7 @@ function paintRoom(){
  if(clockEl.textContent!==current)clockEl.textContent=current
  }
  let v=$('#screen'),source=stream||received
- if(v&&source&&v.srcObject!==source){v.srcObject=source;v.muted=true;v.play().catch(()=>{})}
+ if(v&&source&&v.srcObject!==source){v.srcObject=source;v.muted=!!stream;v.play().catch(()=>{v.muted=true;v.play().catch(()=>{});connectionNote='Use video controls to enable sound.'})}
  if($('#connectionNote'))$('#connectionNote').textContent=connectionNote
 }
 function listen(id){
@@ -201,19 +202,20 @@ function endStream(){
  old?.getTracks().forEach(t=>t.stop())
 }
 function quietRoom(keepCall=false){
+ stopMix()
  stopTrackPlayer()
  if(!keepCall)stopCall()
  if(!signedOut&&(stream||watching))requestRoom(stream?'share':'unwatch',{value:false}).catch(()=>{})
  endStream()
  if(soundtrack)listen(0)
 }
-async function startStream(){
+async function startStream(withAudio=false){
  let code=room?.code,capture
- try{capture=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:12,width:{ideal:1280}},audio:false})}
+ try{capture=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:12,width:{ideal:1280}},audio:withAudio})}
  catch{toast('Screen sharing cancelled or unavailable. Try a desktop browser.');return}
  await loadRelay()
  if(room?.code!==code||page!=='Study rooms'||roomBusy){capture.getTracks().forEach(t=>t.stop());return}
- stream=capture;connectionNote='Sharing with room members · No audio'
+ stream=capture;connectionNote=capture.getAudioTracks?.().length?'Sharing with audio':'Sharing video only'
  capture.getVideoTracks()[0].onended=()=>{if(stream===capture){endStream();render();command('share',{value:false}).catch(()=>{})}}
  try{await command('share',{value:true})}catch(e){endStream();throw e}
 }

@@ -38,8 +38,20 @@ function deviceKey(action='get',value){
    const db=dbreq.result
    try{
     let t=db.transaction('credentials',action==='get'?'readonly':'readwrite'),st=t.objectStore('credentials')
-    const q=action==='save'?st.put(value,'active'):action==='delete'?st.delete('active'):st.get('active')
-    t.oncomplete=()=>{db.close();resolve(q.result)}
+    if(action==='delete')st.delete('snapshot')
+      if(action==='snapshot'){
+       const get=st.get('active')
+       get.onsuccess=()=>{
+        if(!profile||!get.result||get.result.id!==profile.id||get.result.token!==profile.token||signedOut){t.abort();return}
+        if(value)st.put(value,'snapshot');else st.delete('snapshot')
+       }
+       t.oncomplete=()=>{db.close();resolve()}
+       t.onabort=()=>{db.close();reject(new Error('Device session changed'))}
+       return
+      }
+      const q=action==='save'?st.put(value,'active'):action==='delete'?st.delete('active'):st.get('active')
+    const snapshot=action==='get'?st.get('snapshot'):null
+     t.oncomplete=()=>{db.close();if(q.result&&snapshot?.result)q.result.snapshot=snapshot.result;resolve(q.result)}
     t.onabort=()=>{db.close();reject(t.error)}
    }catch(e){db.close();reject(e)}
   }
@@ -148,6 +160,7 @@ function lockAccount(){
  else location.replace('/welcome')
 }
 async function beginAccount(local){
+ offlineDevice=!!local?.snapshot;if(local)delete local.snapshot
  profile=local||null
  account=profile?await hexHash('bloom:'+profile.id):siteAccount
  queueKey='daybloom-'+account;roomKey='studio-'+account

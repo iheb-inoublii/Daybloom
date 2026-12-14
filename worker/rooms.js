@@ -8,6 +8,11 @@ function randomCode(){
  const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
  return Array.from(crypto.getRandomValues(new Uint8Array(10)),x=>chars[x%32]).join('')
 }
+async function roomPassword(value,salt){
+ const encoder=new TextEncoder()
+ const k=await crypto.subtle.importKey('raw',encoder.encode(value),'PBKDF2',false,['deriveBits'])
+ return Array.from(new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',salt:encoder.encode(salt),hash:'SHA-256',iterations:100000},k,256))).join('.')
+}
 async function rooms(req,db,key,upload=null){
  if(req.method!=='POST')return fail('POST required',405)
  let b
@@ -17,6 +22,11 @@ async function rooms(req,db,key,upload=null){
  const clean=(v,n)=>typeof v==='string'?v.replace(/[\u0000-\u001f]/g,'').trim().slice(0,n):''
  const alias=clean(b.alias,24)
  const sql=(q,...args)=>db.prepare(q).bind(...args)
+ if(op==='publicRooms'){
+  if(!await allowed(db,'discover:'+key,24,60000))return fail('Try again in a minute.',429)
+  const rows=(await sql("SELECT code,json_extract(body,'$.title') AS title,json_array_length(json_extract(body,'$.members')) AS size FROM study_rooms WHERE expires>? AND json_extract(body,'$.listed')=1 AND json_extract(body,'$.locked')=0 AND json_extract(body,'$.members[0].seen')>? AND json_extract(body,'$.members[0].gone') IS NULL AND json_array_length(json_extract(body,'$.members'))<8 LIMIT 30",now,now-60000).all()).results
+  return json({rooms:rows})
+ }
  if(op==='inbox'){
   const rows=(await sql('SELECT i.code,i.title,i.sender FROM room_invitations i JOIN study_rooms s ON s.code=i.code WHERE member=? AND i.expires>? AND s.expires>? ORDER BY i.expires DESC LIMIT 12',key,now,now).all()).results
   return json({invites:rows})
@@ -27,6 +37,11 @@ async function rooms(req,db,key,upload=null){
   if(!await allowed(db,'rooms:'+key,12,3600000))return fail('Room limit reached. Try again later.',429)
   code=randomCode()
   let r={host:key,title:clean(b.title,60),theme:0,music:0,end:0,mins:25,share:'',locked:false,members:[{id:key,alias,tag:crypto.randomUUID(),seen:now}]}
+  if(b.access==='Public')r.listed=true
+  if(b.access==='Password'){
+   if(typeof b.password!=='string'||b.password.length<10||b.password.length>100)return fail('Choose a room password of 10–100 characters')
+   r.salt=crypto.randomUUID();r.secret=await roomPassword(b.password,r.salt)
+  }
   await db.batch([sql('DELETE FROM room_signals WHERE expires<=?',now),sql('DELETE FROM room_invitations WHERE expires<=?',now),sql('DELETE FROM study_rooms WHERE expires <= ?',now),sql('INSERT INTO study_rooms VALUES(?,?,0,?)',code,now+86400000,JSON.stringify(r))])
   const created=json({code});created.headers.set('X-Room-Cleanup','1');return created
  }
@@ -57,6 +72,10 @@ async function rooms(req,db,key,upload=null){
   if(op==='join'){
    if(!alias)return fail('Choose a nickname')
    if(!who&&r.bans.some(m=>m.id===key))return fail('The admin removed you from this room.',403)
+   if(!who&&r.secret){
+    if(n===0&&!await allowed(db,'pass:'+key,10,60000))return fail('Try again in a minute.',429)
+    if(typeof b.password!=='string'||b.password.length>100||await roomPassword(b.password,r.salt)!==r.secret)return fail('Check the room password.',403)
+   }
    if(!who&&r.locked&&(r.share||!(await sql('SELECT code FROM room_invitations WHERE code=? AND member=? AND expires>?',code,key,now).all()).results.length))return fail('This room is locked',403)
    if(!who&&r.members.length>=8)return fail('Room is full')
    if(!who){who={id:key,tag:crypto.randomUUID()};r.members.push(who)}
@@ -113,11 +132,26 @@ async function rooms(req,db,key,upload=null){
   if(who.call&&now-who.seen>60000){drop(who);write=true}
   if(write)who.seen=now
   if(op==='bye'||op==='depart'||op==='leave'&&!admin){
-   drop(who);delete who.watch;delete who.offer;delete who.answer
+   delete who.hand;delete who.reaction;drop(who);delete who.watch;delete who.offer;delete who.answer
    if(admin){r.share='';for(const m of r.members){delete m.watch;delete m.offer;delete m.answer}}
    departed(who,'Left')
    if(admin||op==='bye')who.gone=now
    else r.members=r.members.filter(m=>m!==who)
+  }
+  else if(op==='workspace'){
+   if(n===0&&!await allowed(db,'workspace:'+key,48,60000))return fail('Please pause before updating again.',429)
+   r.shared??=[]
+   const item=r.shared.find(x=>x.id===b.id)
+   if(b.action==='hand')who.hand=!!b.value
+   else if(b.action==='reaction'&&['👏','💡','❤️','👍','🎉'].includes(b.value))who.reaction={emoji:b.value,until:now+8000}
+   else if(b.action==='add'&&['task','note'].includes(b.kind)&&clean(b.text,1200)&&r.shared.length<40){
+    r.shared.push({id:crypto.randomUUID(),by:who.tag,name:who.alias,text:clean(b.text,b.kind==='task'?150:1200),kind:b.kind,version:1})
+   }else if(item&&b.action==='toggle'&&item.kind==='task')item.done=!!b.value
+   else if(item&&b.action==='edit'&&item.kind==='note'&&clean(b.text,1200)){
+    if(item.version!==b.version)return fail('Someone edited this note. Reopen it to see their changes.',409)
+    item.text=clean(b.text,1200);item.version++
+   }else if(item&&b.action==='remove'&&(admin||item.by===who.tag))r.shared=r.shared.filter(x=>x!==item)
+   else return fail('Update unavailable. Rooms hold up to 40 items.')
   }
   else if(op==='board'){
    if(b.clear&&admin)r.board=[]
@@ -196,7 +230,7 @@ async function rooms(req,db,key,upload=null){
     if(b.value)target[b.device]=false
    }else if(op==='erase')r.chat=r.chat.filter(msg=>msg.id!==b.tag)
    else if(op==='lock'&&!r.share)r.locked=!!b.value
-   else if(op==='theme'&&[0,1,2,3].includes(b.value)){r.theme=b.value;delete r.cover}
+   else if(op==='theme'&&[0,1,2,3,4,5,6,7].includes(b.value)){r.theme=b.value;delete r.cover}
    else if(op==='music'&&[0,1,2,3].includes(b.value)){r.music=b.value;delete r.track}
    else if(op==='start'&&[5,15,25].includes(b.value)){r.mins=b.value;r.end=now+b.value*60000}
    else if(op==='reset')r.end=0
@@ -227,11 +261,11 @@ async function rooms(req,db,key,upload=null){
    }
   }
   const host=r.members.find(m=>m.id===r.host)
-  return json({code,admin,permanent:!!r.permanent,board:r.board||[],signals,attempts,chat:r.chat,bans:admin?r.bans.map(m=>({tag:m.tag,alias:m.alias})):[],me:who.tag,now,expires:record.expires,title:r.title,cover:r.cover,track:r.track,theme:r.theme,music:r.music,end:r.end,mins:r.mins,locked:r.locked,share:now-host.seen<60000?r.share:'',
+  return json({code,admin,shared:r.shared||[],access:r.listed?'Public':r.secret?'Password':'Private',permanent:!!r.permanent,board:r.board||[],signals,attempts,chat:r.chat,bans:admin?r.bans.map(m=>({tag:m.tag,alias:m.alias})):[],me:who.tag,now,expires:record.expires,title:r.title,cover:r.cover,track:r.track,theme:r.theme,music:r.music,end:r.end,mins:r.mins,locked:r.locked,share:now-host.seen<60000?r.share:'',
    multiFrame:!!who.call&&r.members.some(m=>m.call&&m.backup?.dest===who.call&&m.backup?.multi),
    backup:who.backup?.pub,peerKey:r.members.find(m=>m.call&&m.backup?.dest===who.call&&m.backup)?.backup?.pub,
    departures:(r.departures||[]).filter(x=>now-x.at<300000).map(({alias,at,reason})=>({alias,at,reason})),
-   members:r.members.filter(m=>!m.gone).map(m=>({tag:m.tag,alias:m.alias,call:now-m.seen<60000?m.call:null,mic:!!m.mic,cam:!!m.cam,micLocked:!!m.micLocked,camLocked:!!m.camLocked,host:m===host,active:!m.away&&now-m.seen<45000,...admin||m===who?{watch:m.watch,answer:admin?m.answer:undefined,offer:m===who?m.offer:undefined}:{}}))})
+   members:r.members.filter(m=>!m.gone).map(m=>({tag:m.tag,alias:m.alias,hand:!!m.hand,reaction:m.reaction?.until>now?m.reaction.emoji:'',call:now-m.seen<60000?m.call:null,mic:!!m.mic,cam:!!m.cam,micLocked:!!m.micLocked,camLocked:!!m.camLocked,host:m===host,active:!m.away&&now-m.seen<45000,...admin||m===who?{watch:m.watch,answer:admin?m.answer:undefined,offer:m===who?m.offer:undefined}:{}}))})
  }
  return fail('Room busy. Please retry.',409)
 }

@@ -32,7 +32,7 @@ function colorScene(root,dark,p){
  const url=active?room.cover&&roomUrls.cover?.url:p.wall
  if(url)sampleScene(url)
  else photoTheme=null
- const hue=(url&&photoTheme?.hue!=null)?photoTheme.hue:active?[255,163,27,222][room.theme]??255:({Violet:255,Ocean:210,Forest:163,Rose:338}[p.color]??255)
+ const hue=(url&&photoTheme?.hue!=null)?photoTheme.hue:active?[255,163,27,222,204,16,34,214][room.theme]??255:({Violet:255,Ocean:210,Forest:163,Rose:338}[p.color]??255)
  const set=(name,val)=>root.style.setProperty('--'+name,val)
  set('shift',Math.round(hue-255)+'deg')
  const tone=(s,l)=>'hsl('+Math.round(hue)+' '+s+'% '+l+'%)'
@@ -57,9 +57,9 @@ let landscapeObserver
 function moveScene(){
  if(!bloomMotion)return
  const stage=document.querySelector('.stage')
- if(stage&&soundtrack?.id===3&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+ if(stage&&(soundtrack?.id===3||!room.cover&&[4,7].includes(room.theme))&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
   const rain=document.createElement('div')
-  rain.className='shower';rain.setAttribute('aria-hidden','true')
+  rain.className=!room.cover&&room.theme===4?'shower winter':'shower';rain.setAttribute('aria-hidden','true')
   for(let i=0;i<42;i++){
    const drop=document.createElement('i')
    drop.style.left=Math.random()*105+'%'

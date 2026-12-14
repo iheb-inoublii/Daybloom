@@ -65,7 +65,7 @@ function gymDetail(x){
  const unit=gymMetric==='Reps'?'reps':'kg'
  const points=daily.map((l,i)=>({d:days[i],v:gymMetric==='Reps'?gymReps(l):gymMetric==='Volume'?rounded(gymVol(l)):Math.max(...l.map(x=>x.kg))})).reverse().filter(p=>gymRange==='All time'||p.d>=shift(day(),1-parseInt(gymRange)))
  const delta=points.length>1?rounded(points.at(-1).v-points[0].v):null
- return '<div class="row"><small class="gymKicker">'+esc(x.muscle)+' · '+esc(x.gear)+'</small><div class="flex">'+(x.kind||x.legacy?ib('gymNew:'+x.id,'pencil','Edit exercise'): '')+ib('gymStar:'+x.id,'star',favorite(x)?'Remove favorite':'Add favorite',favorite(x)?'starred':'')+'</div></div><h2>'+esc(x.name)+'</h2>'+
+ return (last?blank('Next target · '+last.kg+' kg × '+(last.reps+1)+' reps if comfortable. Adjust to your training plan.'):'')+'<div class="row"><small class="gymKicker">'+esc(x.muscle)+' · '+esc(x.gear)+'</small><div class="flex">'+(x.kind||x.legacy?ib('gymNew:'+x.id,'pencil','Edit exercise'): '')+ib('gymStar:'+x.id,'star',favorite(x)?'Remove favorite':'Add favorite',favorite(x)?'starred':'')+'</div></div><h2>'+esc(x.name)+'</h2>'+
  (x.other?.length?'<p>Also works '+esc(x.other.join(', ').toLowerCase())+'</p>':'')+
  (x.folder||x.photo?'<div class="gymDemo">'+gymPhoto(x)+(x.folder?gymPhoto(x,1):'')+'</div>':'')+
  btn('gymAdd:'+x.id,icon('plus',18)+'Log sets','primary logSets')+

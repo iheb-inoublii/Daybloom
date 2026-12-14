@@ -63,7 +63,7 @@ async function accountCenter(){
  const {list,copies,verified,mfa,relay}=await communityAPI('settings')
  dialog('Security & backups',listRow('Email service',mailEnabled?'Configured':'Setup required')+listRow('Video relay',relay?'Configured':'Direct calls only')+'<h2>Signed-in devices</h2>'+ (list.map(x=>listRow(x.label+(x.current?' · This device':''),'Expires '+new Date(x.expires).toLocaleDateString(),x.current?'':btn('moreRevoke:'+x.id,'Sign out','soft'))).join('')||blank('Device controls are available for Daybloom password accounts.'))+
  (verified&&mailEnabled?tool('Mfa:'+(mfa?'off':'on'),'lock',mfa?'Disable login codes':'Enable email login codes'):blank('Login codes require a verified email and an active email service.'))+
- '<h2>Daily backups</h2>'+blank('The first sync with changes each day saves a copy of your personal records. Up to seven copies are kept.')+copies.map(c=>listRow(c.day,'JSON',ib('moreCopy:'+c.day,'download','Download backup'))).join(''))
+ '<h2>Daily backups</h2>'+blank('The first sync with changes each day saves a copy of your personal records. Up to seven copies are kept.')+copies.map(c=>listRow(c.day,'JSON',btn('lifeRestore:'+c.day,'Restore','soft')+ib('moreCopy:'+c.day,'download','Download backup'))).join(''))
 }
 function messageExtras(m,group){
  const n=group?m.hearts?.length:Number(!!m.info?.author)+Number(!!m.info?.recipient)

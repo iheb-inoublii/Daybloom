@@ -43,7 +43,7 @@ async function community(req,env,owner,key){
  if(b.op==='relay'){
  if(!env.TURN_SECRET&&!(env.TURN_KEY_ID&&env.TURN_KEY_API_TOKEN))return json([])
  const record=await one('SELECT body FROM study_rooms WHERE code=? AND expires>?',String(b.code||''),now)
- if(!record||!JSON.parse(record.body).members.some(m=>m.id===key))return fail('Join a room first.',403)
+ if(!record||!JSON.parse(record.body).members.some(m=>m.id===key&&!m.gone&&now-m.seen<150000))return fail('Join a room first.',403)
  if(!await allowed(db,'turn:'+key,20,3600000))return fail('Please wait before reconnecting.',429)
  if(env.TURN_KEY_ID&&env.TURN_KEY_API_TOKEN){
  try{

@@ -41,7 +41,8 @@ export default {
     return Response.json(records,{headers:{'Cache-Control':'no-store'}})
   }
   const nonce=crypto.randomUUID().replaceAll('-','')
-  const key=owner?await fingerprint(owner):''
-  return new Response(HTML.replace('<script>', '<script nonce="'+nonce+'">').replace('/*ACCOUNT*/',JSON.stringify(key)).replace('/*MAIL*/',String(mailReady(env))),{headers:{'content-type':'text/html;charset=utf-8','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer',"Content-Security-Policy":"default-src 'self'; connect-src 'self'; worker-src 'self' blob:; script-src 'self' 'nonce-"+nonce+"'; style-src 'self' 'unsafe-inline'; font-src data:; img-src 'self' data: blob: https://raw.githubusercontent.com; media-src 'self' blob:; base-uri 'none'; form-action 'self'; object-src 'none'"}})
+  const offline=u.pathname==='/offline-shell'
+  const key=owner&&!offline?await fingerprint(owner):''
+  return new Response(HTML.replace('<script>', '<script nonce="'+nonce+'">').replace('/*ACCOUNT*/',JSON.stringify(key)).replace('/*MAIL*/',String(mailReady(env))),{headers:{...(offline?{'X-Daybloom-Shell':'1'}:{}),'content-type':'text/html;charset=utf-8','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer',"Content-Security-Policy":"default-src 'self'; connect-src 'self'; worker-src 'self' blob:; script-src 'self' 'nonce-"+nonce+"'; style-src 'self' 'unsafe-inline'; font-src data:; img-src 'self' data: blob: https://raw.githubusercontent.com; media-src 'self' blob:; base-uri 'none'; form-action 'self'; object-src 'none'"}})
  }
 }
