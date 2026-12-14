@@ -1,3 +1,58 @@
+function imageDeck(owner,base){
+ const pics=all('quizPicture').filter(p=>p.owner===owner.id)
+ if(!pics.length)return base
+ const merged=base.filter(c=>!pics.some(p=>p.q===c.q))
+ for(const p of pics){
+ const key='pic_'+p.version,rec=owner.kind==='note'?owner.memory?.[key]:data[key]
+ const common={q:p.q,a:p.caption,pic:p.photo,level:rec?.level||0}
+ merged.push(owner.kind==='note'?{...common,note:owner.id,key,due:rec?.due||0}:{...common,chapter:owner.id,id:key,miss:!!rec?.miss,due:!rec?.due||rec.due<=day()})
+ }
+ return merged
+}
+function quizImg(pic,alt='Answer image'){
+ return /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(pic)?'<img class="quizPicture" src="'+esc(pic)+'" alt="'+esc(alt)+'">':''
+}
+const picAnswer=x=>(x.pic?quizImg(x.pic,x.a||'Answer image'):'')+esc(x.a)
+function picMenu(owner){
+ const pics=all('quizPicture').filter(p=>p.owner===owner.id)
+ dialog('Image answers','<p>'+esc(owner.name)+' · Add two different pictures to unlock image choices. A single picture works as a reveal card.</p>'+btn('studyPicNew:'+owner.id,'+ Image answer','primary')+pics.map(p=>'<div class="picRow">'+quizImg(p.photo,p.caption)+'<b>'+esc(p.q)+'</b>'+ib('studyPicEdit:'+p.id,'pencil','Edit image answer')+ib('studyPicRemove:'+p.id,'trash-2','Remove image answer','danger')+'</div>').join(''))
+}
+function picForm(owner,p){
+ const deck=owner.kind==='note'?cards(owner):studyCards(owner)
+ let photo=p?.photo||''
+ dialog(p?'Edit image answer':'Add image answer',field('Question','prompt',p?.q||'','text','required maxlength="500" list="picPrompts" placeholder="Choose or type a question"')+
+ '<datalist id="picPrompts">'+deck.filter(x=>!x.pic).map(x=>'<option value="'+esc(x.q)+'"></option>').join('')+'</datalist><small>Use an existing question to show a picture in place of its text answer. Removing the picture restores the original.</small>'+
+ '<label>Answer image · JPG, PNG or WebP up to 16 MB<input id="picUpload" type="file" accept="image/jpeg,image/png,image/webp"></label><div id="picPreview" role="status">'+quizImg(photo)+'</div>'+field('Caption (optional, shown after answering)','caption',p?.caption||'','text','maxlength="200"')+btn('studyPics:'+owner.id,'Back to images','link'),v=>{
+ if(!photo){toast('Choose an image first.');return false}
+ if(all('quizPicture').some(x=>x.owner===owner.id&&x.q===v.prompt&&x.id!==p?.id)){toast('Edit the existing image for this question.');return false}
+ const reset=p&&(p.q!==v.prompt||p.photo!==photo)
+ const row={id:p?.id||uid(),version:reset?uid():p?.version||uid(),kind:'quizPicture',owner:owner.id,q:v.prompt,caption:v.caption,photo}
+ change(row,...(reset?picForget(p):[]))
+ picMenu(owner);return false
+ },'Save image answer')
+ const input=$('#picUpload'),preview=$('#picPreview'),save=modal.querySelector('[type=submit]')
+ input.onchange=async()=>{
+ if(!input.files.length)return
+ save.disabled=input.disabled=true
+ preview.textContent='Preparing image…'
+ try{photo=await resizePhoto(input.files[0],true);preview.innerHTML=quizImg(photo)}
+ catch(e){photo='';preview.textContent=e.message}
+ finally{save.disabled=input.disabled=false}
+ }
+}
+function picForget(p){
+ const key='pic_'+p.version,n=data[p.owner]
+ if(n?.memory?.[key]){const memory={...n.memory};delete memory[key];return [{...n,memory}]}
+ return data[key]?[remove(key)]:[]
+}
+function picOptions(c,pool,action){
+ const choices=studyShuffle([...new Set(pool.map(x=>x.pic).filter(pic=>pic&&pic!==c.pic))]).slice(0,3)
+ if(!choices.length)return ''
+ const options=studyShuffle([c.pic,...choices])
+ if(action==='studyChoose')studyRun.images=options
+ else quiz.images=options
+ return '<div class="picChoices">'+options.map((pic,i)=>btn(action+':'+i,quizImg(pic,'Option '+(i+1))+'<span>'+String.fromCharCode(65+i)+'</span>','outline')).join('')+'</div>'
+}
 let studySubject='',studyChapter='',studyRun
 const studyChapters=id=>all('chapter').filter(c=>c.subject===id)
 const studyHash=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.codePointAt(0),16777619);return (h>>>0).toString(36)}
@@ -21,7 +76,7 @@ function studyCards(c){
   cards.push({q,a,id,chapter:c.id,level:mem.level||0,miss:!!mem.miss,due:!mem.due||mem.due<=day()})
   if(cards.length===120)break
  }
- return cards
+ return imageDeck(c,cards)
 }
 const studyStats=cards=>{
  let n=cards.filter(x=>x.level>=2).length
@@ -46,14 +101,14 @@ function studyCenter(){
  const head=c||s,add=s?btn('studyAdd','+ Chapter','primary'):btn('studySubject','+ Subject','primary')
  const hero='<section class="card scHero">'+(head?btn('studyBack',c?'‹ '+esc(s.name):'‹ All subjects','link'):'<small>STUDY LIBRARY</small>')+
  title(head?esc(head.name):'Your subjects',c?btn('studyEdit:'+c.id,'Edit chapter','soft'):add)+
- (s?strip(btn('studySubject:'+s.id,s.exam?'Exam · '+esc(fmt(s.exam)):'Set exam date','soft'),btn('studyDelete:'+head.id,'Delete','link')):'')+
+ (s?strip(c?btn('studyPics:'+c.id,'Image answers','soft'):'',btn('studySubject:'+s.id,s.exam?'Exam · '+esc(fmt(s.exam)):'Set exam date','soft'),btn('studyDelete:'+head.id,'Delete','link')):'')+
  (cards.length?metrics([['Cards',cards.length],['Due today',r.due],['Mastered',r.pct+'%']])+strip(btn('studyDue','Review due · '+r.due,'primary'),btn('studyExam','Practice exam','soft'),btn('studyMiss','Missed · '+r.miss,'outline')):'<p>'+(s?'Add a chapter from your notes, a PDF or PowerPoint slides.':'Create a subject, add your course material and plan your revision around an exam.')+'</p>')+'</section>'
  const tile=x=>{
   let sub=x.kind==='subject',cs=sub?studyChapters(x.id):[x],deck=cs.flatMap(studyCards),v=studyStats(deck)
   return '<button type="button" class="scTile" data-action="studyOpen:'+x.id+'"><small>'+(sub?(x.exam?'Exam · '+esc(fmt(x.exam)):'Self-paced'):v.due+' due')+'</small><strong>'+esc(x.name)+'</strong><span>'+(sub?cs.length+' chapters · ':'')+deck.length+' cards</span>'+progress(v.pct)+'<small>'+v.pct+'% mastered →</small></button>'
  }
  const next=all('task').filter(t=>t.chapter&&!t.done&&chapters.some(k=>k.id===t.chapter)&&(!c||t.chapter===c.id)).sort((a,b)=>a.date.localeCompare(b.date))
- return '<div class="stack">'+hero+(c?studySummary(c)+pane('Flashcards','<p>Get a card right twice in a row to master it. Edit the chapter to correct any card.</p>'+cards.map(x=>'<details class="scLine"><summary>'+esc(x.q)+'</summary><p>'+esc(x.a)+'</p><small>'+(x.miss?'Missed':x.level>=2?'Mastered':'Learning')+'</small></details>').join(''),btn('studyAll','Study all','soft')):'<div class="scGrid">'+(s?chapters:subjects).map(tile).join('')+'</div>')+
+ return '<div class="stack">'+hero+(c?studySummary(c)+pane('Flashcards','<p>Get a card right twice in a row to master it. Edit the chapter to correct any card.</p>'+cards.map(x=>'<details class="scLine"><summary>'+esc(x.q)+'</summary><p>'+picAnswer(x)+'</p><small>'+(x.miss?'Missed':x.level>=2?'Mastered':'Learning')+'</small></details>').join(''),btn('studyAll','Study all','soft')):'<div class="scGrid">'+(s?chapters:subjects).map(tile).join('')+'</div>')+
  (next.length?pane('Revision plan',next.slice(0,6).map(t=>listRow(t.name,fmt(t.date)+' · 25 min',btn('studyOpen:'+t.chapter,'Open','link'))).join(''),btn('go:Planner','Planner','link')):'')+'</div>'
 }
 function studyPlan(s,c,index){
@@ -141,10 +196,14 @@ function studyShow(){
  }
  const heading=(r.exam?'Practice exam':'Flashcards')+' · '+(r.i+1)+' / '+r.deck.length
  let content=progress(r.i/r.deck.length)+'<p>'+esc(data[x.chapter]?.name)+'</p><h3>'+esc(x.q)+'</h3>'
- if(r.graded)content+='<b>'+(r.correct?'Correct':'Review again')+'</b><p>'+esc(x.a)+'</p>'+btn('studyNext',r.i+1===r.deck.length?'See results':'Next','primary')
- else if(!r.exam)content+=r.reveal?'<p>'+esc(x.a)+'</p>'+strip(btn('studyWrong','Missed','outline'),btn('studyRight','Got it','primary')):btn('studyReveal','Show answer','primary')
+ if(r.graded)content+='<b>'+(r.correct?'Correct':'Review again')+'</b><p>'+picAnswer(x)+'</p>'+btn('studyNext',r.i+1===r.deck.length?'See results':'Next','primary')
+ else if(x.pic&&r.exam&&!r.reveal){
+ const options=picOptions(x,r.pool,'studyChoose')
+ content+=options||btn('studyReveal','Show image answer','primary')
+ }
+ else if(!r.exam||x.pic)content+=r.reveal?'<p>'+picAnswer(x)+'</p>'+strip(btn('studyWrong','Missed','outline'),btn('studyRight','Got it','primary')):btn('studyReveal','Show answer','primary')
  else{
- const others=studyShuffle([...new Set(r.pool.filter(y=>y.q.includes('_____')===x.q.includes('_____')&&y.a!==x.a).map(y=>y.a))]).slice(0,3)
+ const others=studyShuffle([...new Set(r.pool.filter(y=>!y.pic&&y.q.includes('_____')===x.q.includes('_____')&&y.a!==x.a).map(y=>y.a))]).slice(0,3)
  if(!others.length)return dialog(heading,content+field('Your answer','answer'),v=>{studyGrade(v.answer.trim().toLowerCase()===x.a.toLowerCase());return false},'Check')
  r.options=studyShuffle([x.a,...others])
  content+=r.options.map((a,i)=>btn('studyPick:'+i,esc(a),'outline scChoice')).join('')
@@ -165,6 +224,12 @@ function studyAdvance(){
 }
 async function studyAction(a,id){
  const s=data[studySubject],c=data[studyChapter],item=data[id]
+ if(a==='studyPics')return picMenu(item)
+ if(a==='studyPicNew')return picForm(item)
+ if(a==='studyPicEdit')return picForm(data[item.owner],item)
+ if(a==='studyPicRemove')return dialog('Remove image answer?', '<p>'+esc(item.q)+'</p>',()=>{change(remove(id),...picForget(item));picMenu(data[item.owner]);return false},'Remove')
+ if(a==='studyChoose')return studyGrade(studyRun.images[+id]===studyRun.deck[studyRun.i].pic)
+ if(a==='studyQuick')return showCard(quiz.images[+id]===quiz.queue[0].pic?'correct':'wrong')
  if(a==='studyOpen'){
  studyChapter=item.kind==='chapter'?id:''
  studySubject=studyChapter?item.subject:id
@@ -180,7 +245,7 @@ async function studyAction(a,id){
  if(a==='studyDelete')return dialog('Delete '+esc(item.name)+'?','<p>This removes the chapter material, card progress and pending automatic reviews. Completed activity stays in your history.</p>',()=>{
  const ids=new Set([id,...(item.kind==='subject'?studyChapters(id).map(k=>k.id):[])])
  studyChapter='';if(!c)studySubject=''
- change(...[...ids].map(remove),...all('studyMemory').filter(m=>ids.has(m.chapter)).map(m=>remove(m.id)),...all('task').filter(t=>t.autoRevision&&ids.has(t.chapter)&&!t.done).flatMap(t=>[remove(t.id),...taskAlert({...t,notify:false})]))
+ change(...[...ids].map(remove),...all('quizPicture').filter(p=>ids.has(p.owner)).map(p=>remove(p.id)),...all('studyMemory').filter(m=>ids.has(m.chapter)).map(m=>remove(m.id)),...all('task').filter(t=>t.autoRevision&&ids.has(t.chapter)&&!t.done).flatMap(t=>[remove(t.id),...taskAlert({...t,notify:false})]))
  },'Delete')
  if(a==='studyReveal'){studyRun.reveal=true;return studyShow()}
  if(a==='studyNext')return studyAdvance()

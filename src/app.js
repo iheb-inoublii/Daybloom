@@ -272,7 +272,7 @@ function ics(r){
 }
 function cards(note){
  let lines=note.body.split(/\n+|(?<=[.!?])\s+(?=[A-ZÄÖÜ])/).map(x=>x.trim()).filter(Boolean)
- return lines.map((s,i)=>{
+ return imageDeck(note,lines.map((s,i)=>{
  let m=s.match(/^(.+?)\s*(?:=|:| — | - |→)\s*(.+)$/)
  let q,a
  if(m){q=m[1].trim();a=m[2].trim()}
@@ -281,13 +281,13 @@ function cards(note){
  else{q=s.replace(w,'_____');a=w}}
  let key=note.id+'|'+i+'|'+q+'|'+a,record=note.memory?.[key]
  return {q,a,key,due:record?.due||0,level:record?.level||0,note:note.id}
- })
+ }))
 }
 function notes(){
  let list=all('note').reverse(),setAll=list.flatMap(cards),due=setAll.filter(c=>c.due<=Date.now()),next=Math.min(...setAll.map(c=>c.due))
  return `<section class="card row wrapline"><div><h2>${icon('brain')}Review queue</h2><p>${due.length?due.length+(due.length===1?' card':' cards')+' ready to review':setAll.length?'Next review · '+new Date(next).toLocaleString([], {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}):'Create a note to start reviewing.'}</p></div>${due.length?btn('quiz:due','Review due cards','primary'):''}</section><div class="notelist">
  ${list.map(n=>{let set=cards(n);return `<section class="card">${title(chip(n.cat),ib('note:'+n.id,'pencil','Edit note'))}<h2>${esc(n.name)}</h2><div class="note">${esc(n.body)}</div><p>${set.filter(c=>c.level>=3).length} / ${set.length} memorized</p>
- <div class="row">${btn('note:'+n.id,'Open note','link')}${btn('quiz:'+n.id,icon('brain')+'Quiz me','soft')}</div></section>`}).join('')||empty('book-open','Write a note to make your first quiz.')}</div>`
+ <div class="row wrapline">${btn('studyPics:'+n.id,'Image answers','soft')}${btn('note:'+n.id,'Open note','link')}${btn('quiz:'+n.id,icon('brain')+'Quiz me','soft')}</div></section>`}).join('')||empty('book-open','Write a note to make your first quiz.')}</div>`
 }
 function noteForm(id){
  let n=find(id)
@@ -303,6 +303,10 @@ function showCard(feedback){
  let c=quiz.queue[0]
  if(!c){dialog('Review complete!',empty('trophy',quiz.count+' cards recalled','You earned '+quiz.count*5+' XP. Cards return after 1, 3, 7 and 14 days.')+btn('close','Done','primary'));return}
  let text='<p>'+esc(find(c.note).name)+' · '+quiz.queue.length+' remaining</p><div class="question">'+esc(c.q)+'</div>'
+ if(!feedback&&c.pic){
+ const choices=picOptions(c,cards(find(c.note)),'studyQuick')
+ return dialog('Quick quiz',text+choices+btn('reveal','Show image answer','link'))
+ }
  if(!feedback){
  dialog('Quick quiz',text+field('Your answer','answer','','text','autofocus autocomplete="off"')+btn('reveal','Show answer','link'),v=>{
  let norm=x=>x.toLowerCase().normalize('NFC').trim().replace(/\s+/g,' ')
@@ -310,7 +314,7 @@ function showCard(feedback){
  },'Check answer')
  modal.querySelector('input').focus()
  }else{
- dialog('Quick quiz',text+'<div class="question '+(feedback==='correct'?'mint':'gold')+'">'+(feedback==='correct'?'Correct!':'Answer')+'<br>'+esc(c.a)+'</div><p>Missed cards return during this quiz. Three successful reviews mark a card as memorized.</p><div class="row">'+btn('grade:no','Ask again','outline')+btn('grade:yes',feedback==='correct'?'Next · +5 XP':'I knew it · +5 XP','primary')+'</div>')
+ dialog('Quick quiz',text+'<div class="question '+(feedback==='correct'?'mint':'gold')+'">'+(feedback==='correct'?'Correct!':'Answer')+'<br>'+picAnswer(c)+'</div><p>Missed cards return during this quiz. Three successful reviews mark a card as memorized.</p><div class="row">'+btn('grade:no','Ask again','outline')+btn('grade:yes',feedback==='correct'?'Next · +5 XP':'I knew it · +5 XP','primary')+'</div>')
  }
 }
 function grade(yes){
@@ -407,7 +411,7 @@ document.addEventListener('click',async e=>{
  toast(completed?'🏆 Mission complete · '+data[x.mission].name:x.done?'Task reopened':'Task complete! +10 XP')
  }
  if(a==='close')modal.close()
- if(a==='delete')dialog('Delete entry?','<p>'+esc(x.name||x.date)+(x.kind==='habit'?' and its streak history':'')+' will be removed.</p>',()=>{change(remove(id),...x.kind==='job'?[remove('job_'+id)]:[],...all('habitDay').filter(m=>m.habit===id).map(m=>remove(m.id)),...taskAlert({...x,notify:false}));toast('Deleted')},'Delete')
+ if(a==='delete')dialog('Delete entry?','<p>'+esc(x.name||x.date)+(x.kind==='habit'?' and its streak history':'')+' will be removed.</p>',()=>{change(remove(id),...all('quizPicture').filter(p=>p.owner===id).map(p=>remove(p.id)),...x.kind==='job'?[remove('job_'+id)]:[],...all('habitDay').filter(m=>m.habit===id).map(m=>remove(m.id)),...taskAlert({...x,notify:false}));toast('Deleted')},'Delete')
  if(a==='settings')settings()
  if(a==='rewards')goto('Garden')
  if(a==='clear')dialog('Remove examples?','<p>This clears untouched example tasks, the sample note and example reminder. Your own entries stay.</p>',()=>change(...Object.values(data).filter(x=>x.example).map(x=>remove(x.id))),'Remove examples')
