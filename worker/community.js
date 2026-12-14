@@ -17,6 +17,27 @@ async function backup(env,key,records){
  const old=(await sql('SELECT day FROM activity_copies WHERE owner=? ORDER BY day DESC LIMIT 10 OFFSET 7',key).all()).results
  for(const x of old){await env.BUCKET.delete([path+x.day]);await sql('DELETE FROM activity_copies WHERE owner=? AND day=?',key,x.day).run()}
 }
+async function commonsGifs(q,origin){
+ const term=q.replace(/[^\p{L}\p{N} ]/gu,' ').trim()||'funny cat'
+ const base='https://commons.wikimedia.org/w/'
+ const read=async path=>{
+  const r=await fetch(base+path,{signal:AbortSignal.timeout(10000),headers:{'User-Agent':'Daybloom/1.0 ('+origin+'/)'},redirect:'error'})
+  if(!r.ok)throw Error()
+  const data=await r.json()
+  if(data.error)throw Error()
+  return data
+ }
+ const search=await read('rest.php/v1/search/page?q='+encodeURIComponent(term+' filemime:image/gif')+'&limit=40')
+ const hits=search.pages.filter(p=>/^File:.*\.gif$/i.test(p.title)&&Number.isSafeInteger(p.id))
+ if(!hits.length)return []
+ const data=await read('api.php?action=query&prop=imageinfo&iiprop=url%7Csize%7Cmime&iiurlwidth=180&format=json&origin=*&pageids='+hits.map(p=>p.id).join('%7C'))
+ return hits.flatMap(p=>{
+  const i=data.query.pages[p.id]?.imageinfo?.[0]
+  if(!i||i.mime!=='image/gif'||!i.duration||i.size>10000000||!i.url.startsWith('https://upload.wikimedia.org/'))return []
+  const preview=i.thumburl?.startsWith('https://thumb.wikimedia.org/')?i.thumburl:i.url
+  return [{label:p.title.slice(5,-4),url:i.url,preview,name:'Commons-'+p.id+'.gif'}]
+ })
+}
 async function community(req,env,owner,key){
  if(req.method!=='POST')return fail('POST required',405)
  const b=await req.json().catch(()=>null)
@@ -24,6 +45,20 @@ async function community(req,env,owner,key){
  const db=env.DB,sql=(q,...args)=>db.prepare(q).bind(...args),one=async(...q)=>(await sql(...q).all()).results[0]
  const uid=owner.startsWith('bloom:')?owner.slice(6):null,now=Date.now(),current=await fingerprint(req.headers.get('X-Device')||'')
  if(['pushInfo','pushOn','pushOff','pushTest'].includes(b.op))return pushAction(req,env,key,b)
+ if(b.op==='gifAsset'){
+  if(typeof b.url!=='string'||b.url.length>1600)return fail('Invalid GIF')
+  const src=new URL(b.url,'https://invalid.invalid')
+  if(!['https://thumb.wikimedia.org','https://upload.wikimedia.org'].includes(src.origin)||src.username||src.password||!/^\/wikipedia\/commons\/(?:thumb\/)?[a-f0-9]\/[a-f0-9]{2}\/[^/]+\.gif(?:\/\d+px-[^/]+\.gif)?$/i.test(src.pathname))return fail('Invalid GIF')
+  if(!await allowed(db,'gifAsset:'+key,100,60000))return fail('Please wait a minute.',429)
+  const result=await fetch(src.origin+src.pathname,{headers:{'User-Agent':'Daybloom/1.0 ('+new URL(req.url).origin+'/)'},redirect:'error',signal:AbortSignal.timeout(18000)})
+  if(!result.ok||result.headers.get('content-type')?.split(';')[0]!=='image/gif'||Number(result.headers.get('content-length'))>10000000)return fail('GIF unavailable',404)
+  return new Response(result.body,{headers:{'Content-Type':'image/gif','X-Content-Type-Options':'nosniff','Cache-Control':'private, max-age=3600'}})
+ }
+ if(b.op==='gifSearch'&&typeof b.term==='string'&&b.term.length<=60){
+  if(!await allowed(db,'gifSearch:'+key,30,60000))return fail('Please wait a minute.',429)
+  try{return json({items:await commonsGifs(b.term,new URL(req.url).origin)})}
+  catch{return fail('Search unavailable',503)}
+ }
  if(b.op==='settings'){
  const list=uid?(await sql('SELECT * FROM devices WHERE account=? AND expires>? ORDER BY expires DESC',uid,now).all()).results.map(d=>({label:d.label,expires:d.expires,id:d.token,current:d.token===current})):[]
  const copies=(await sql('SELECT day FROM activity_copies WHERE owner=? ORDER BY day DESC LIMIT 7',key).all()).results

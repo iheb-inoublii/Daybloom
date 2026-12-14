@@ -76,12 +76,13 @@ function reactionPicker(m,group,id){
  return '<div class="reactionPicker">'+chatEmoji.map((e,i)=>btn('pickEmoji'+i+':'+id,e,e===myReaction(m,group)?'soft':'outline',(e===myReaction(m,group)?'Remove ':'React with ')+e)).join('')+'</div>'
 }
 function messageExtras(m,group){
+ const photo=/\.(jpe?g|png|gif|webp)$/i.test(m.attachment?.name)
  const id=group?m.id:m.seq,values=Object.values(reactionsFor(m,group))
  const chips=chatEmoji.map((e,i)=>{
   const n=values.filter(x=>x===e).length
   return n?btn('pickEmoji'+i+':'+id,e+' '+n,'reactionChip '+(myReaction(m,group)===e?'soft':'outline'),(myReaction(m,group)===e?'Remove ':'React with ')+e):''
  }).join('')
- return '<div class="msgExtra"><small>'+((group?m.edited:m.info?.edited)?'Edited ':'')+'</small>'+chips+btn('addReaction:'+id,'☺','reactionFace','React to message')+(/^Voice-note\.(webm|m4a)$/.test(m.attachment?.name)?ib('morePlay:'+m.attachment.id,'play','Play voice note'):'')+ib('moreMessage:'+(group?m.id:m.seq),'ellipsis','Message options')+'</div>'
+ return '<div class="msgExtra"><small>'+((group?m.edited:m.info?.edited)?'Edited ':'')+'</small>'+chips+(photo?'':btn('addReaction:'+id,'☺','reactionFace','React to message'))+(/^Voice-note\.(webm|m4a)$/.test(m.attachment?.name)?ib('morePlay:'+m.attachment.id,'play','Play voice note'):'')+ib('moreMessage:'+(group?m.id:m.seq),'ellipsis','Message options')+'</div>'
 }
 function optionsForMessage(id,op){
  const group=page==='Study rooms',f=currentFriend()
@@ -94,10 +95,10 @@ function optionsForMessage(id,op){
   if(modal.open)modal.close()
   return send('react',chatEmoji[Number(op.slice(9))])
  }
- if(op==='Message')return dialog('Message',reactionPicker(m,group,id)+strip(tool('Reply:'+id,'message-circle','Reply'),mine?tool('EditMsg:'+id,'pencil','Edit'):'',mine||group&&room.admin?tool('DeleteMsg:'+id,'trash-2','Delete'):'' ))
+ if(op==='Message')return dialog('Message',reactionPicker(m,group,id)+gifCredit(m.attachment?.name)+strip(m.attachment?btn('msgGet:'+m.attachment.id,icon('download',16)+'Download','soft'):'',tool('Reply:'+id,'message-circle','Reply'),mine?tool('EditMsg:'+id,'pencil','Edit'):'',mine||group&&room.admin?tool('DeleteMsg:'+id,'trash-2','Delete'):'' ))
  if(op==='Reply'){
  modal.close();let input=$(group?'#chatForm input':'#dmForm input')
- input.value='“'+(body||m.attachment?.name||'').slice(0,120)+'” '+input.value;input.dispatchEvent(new Event('input',{bubbles:true}));input.focus();return
+ input.value='“'+(body||(/\.(jpe?g|png|gif|webp)$/i.test(m.attachment?.name)?'Photo':m.attachment?.name)||'').slice(0,120)+'” '+input.value;input.dispatchEvent(new Event('input',{bubbles:true}));input.focus();return
  }
  if(op==='Heart'){modal.close();return send('react')}
  const edit=op==='EditMsg'

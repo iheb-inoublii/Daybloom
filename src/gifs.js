@@ -1,0 +1,126 @@
+// Search labels derived from googlefonts/emoji-metadata, Emoji 17.0 (Apache 2.0).
+const notoIndex=/*GIF_INDEX*/
+const gifAliases=[
+ ['lol laugh funny haha lmao laughing memes','joy|rofl|laugh|grin|zany|smile cat'],
+ ['yay happy excited congrats celebrate party birthday','party|confetti|star struck|smile|grin|cake|clap|fireworks'],
+ ['love miss you kiss hugs cute','heart|kiss|hug|blush|pleading'],
+ ['no angry mad nope annoyed','rage|angry|unamused|head shake|rolling eyes|cursing|thumbs down'],
+ ['yes ok thanks thank you great good nice','thumbs up|head nod|clap|folded hands|ok hand|100|salute'],
+ ['hi hey bye hello wave','waving|raised hand|salute'],
+ ['cry sad sorry tears','cry|sad|frown|pleading|broken heart|worried'],
+ ['wow omg surprised shock','scream|astonished|exploding|open mouth|flushed'],
+ ['sleep tired good night','sleep|yawn|zzz|moon face'],
+ ['study work school focus','book|writing|pencil|computer|thinking|coffee|brain|teacher'],
+ ['dance music','danc|disco|music|headphone|party|guitar'],
+ ['pets animals','cat|dog|bear|monkey|rabbit|hamster']
+]
+function searchNoto(query){
+ const q=query.toLowerCase().trim().replace(/[-_]+/g,' ')
+ const words=q.split(/\s+/)
+ const hints=gifAliases.filter(([keys])=>q&&(' '+keys+' ').includes(' '+q+' ')).map(([,s])=>new RegExp(s))
+ const rows=notoIndex.filter(([id,label,group])=>{
+  const tags=label+' '+['faces emotions','people','animals nature','food drink','travel places','sports activities','objects','symbols','flags'][group]
+  return !q||words.every(w=>tags.includes(w))||hints.some(re=>re.test(label))||String.fromCodePoint(...id.split('_').map(x=>parseInt(x,16))).includes(q)
+ })
+ const order=['joy','red heart','party popper','thumbs up','heart eyes','rofl','fire','cry','hug face','thinking face','clap','waving hand']
+ const rank=([,s])=>q?(s===q?0:s.includes(q)?1:2):order.includes(s)?order.indexOf(s):99
+ return rows.sort((a,b)=>rank(a)-rank(b)).map(([id,label])=>{
+  const url='https://fonts.gstatic.com/s/e/notoemoji/latest/'+id+'/512.gif'
+  return {label,url,preview:url,name:'Noto-'+id+'.gif'}
+ })
+}
+const gifCache=new Map()
+async function commonsGifs(q,signal){
+ if(gifCache.has(q))return gifCache.get(q)
+ const {items}=await communityAPI('gifSearch',{term:q})
+ if(signal.aborted)return []
+ if(gifCache.size>=12)gifCache.delete(gifCache.keys().next().value)
+ gifCache.set(q,items)
+ return items
+}
+function gifCredit(name){
+ if(/^Noto-[0-9a-f_]+\.gif$/.test(name))return '<small>Animated Noto Emoji by <a target="_blank" rel="noopener noreferrer" href="https://googlefonts.github.io/noto-emoji-files/">Google</a> · <a target="_blank" rel="noopener noreferrer" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></small>'
+ const id=/^Commons-([0-9]+)\.gif$/.exec(name)?.[1]
+ return id?'<small><a target="_blank" rel="noopener noreferrer" href="https://commons.wikimedia.org/?curid='+id+'">Wikimedia Commons · Source, creator and license</a></small>':''
+}
+async function gifAsset(url,signal){
+ if(url.startsWith('https://fonts.gstatic.com/'))return fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',signal})
+ return personalFetch('/api/community',{method:'POST',headers:{'Content-Type':'application/json','X-Daybloom':account},body:JSON.stringify({op:'gifAsset',url}),signal})
+}
+function browseGifs(recipient,send){
+ dialog('GIFs','<div class="gifBrowser"><small>Tap a GIF to send it to <b>'+esc(recipient)+'</b></small><input type="search" aria-label="Search GIFs" placeholder="Search GIFs… try love, cats or happy" maxlength="60" autofocus><div class="gifTabs"><button type="button" class="soft">Reactions</button><button type="button" class="outline">Wikimedia</button><button type="button" class="link">Upload GIF</button></div><div class="gifTopics">'+['Funny','Love','Yes','Wow','Sad','Cat','Dance','Study','Party','Sleep'].map(t=>'<button type="button" class="outline">'+t+'</button>').join('')+'</div><small role="status"></small><div class="gifResults"></div><div class="gifSource"></div></div>')
+ const root=$('.gifBrowser'),input=root.querySelector('input'),grid=$('.gifResults'),status=root.querySelector('[role=status]'),tabs=root.querySelectorAll('.gifTabs button')
+ let web=false,timer,controller,busy=false
+ const active=()=>root.isConnected&&modal.open
+ const urls=new Set()
+ function clearGrid(){for(const url of urls)URL.revokeObjectURL(url);urls.clear();grid.replaceChildren()}
+ function request(){
+  if(busy)return
+  clearTimeout(timer);controller?.abort()
+  const task=controller=new AbortController(),q=input.value.trim()
+  clearGrid()
+  tabs[0].className=web?'outline':'soft';tabs[1].className=web?'soft':'outline'
+  $('.gifSource').innerHTML=web?'<small>Searches go to Wikimedia Commons. Results come from the public collection.</small>':gifCredit('Noto-1.gif')
+  status.textContent='Searching…'
+  timer=setTimeout(async()=>{
+   try{
+    const rows=web?await commonsGifs(q,task.signal):searchNoto(q)
+    if(!active()||task.signal.aborted)return
+    status.textContent=rows.length?rows.length+' GIFs available':web?'No animated matches under 10 MB. Try another word.':'No matches. Try Wikimedia or a different word.'
+    grid.scrollTop=0
+    let pos=0
+    const queue=[]
+    let loading=0
+    async function pump(){
+     if(!queue.length||loading>=2||task.signal.aborted)return
+     const {img,row,button}=queue.shift()
+     loading++
+     try{
+      const response=await gifAsset(row.preview,task.signal)
+      if(!response.ok)throw Error()
+      const blob=await response.blob()
+      if(task.signal.aborted||!active())return
+      img.src=URL.createObjectURL(blob);urls.add(img.src)
+      if(row.preview===row.url)row.file=blob
+     }catch{button.remove()}
+     finally{loading--;pump()}
+    }
+    function more(){
+     const end=Math.min(pos+12,rows.length)
+     for(;pos<end;pos++){
+      const row=rows[pos],button=document.createElement('button'),img=new Image()
+      button.type='button';button.title='Send '+row.label;button.setAttribute('aria-label',button.title)
+      img.alt=row.label;img.loading='lazy';img.referrerPolicy='no-referrer'
+      img.onerror=()=>button.remove()
+      if(web){queue.push({img,row,button});pump()}else img.src=row.preview
+      button.append(img);grid.append(button)
+      button.onclick=async()=>{
+       if(busy||filePosting)return
+       busy=true;status.textContent='Sending GIF…';input.disabled=true
+       try{
+        const res=row.file?new Response(row.file):await gifAsset(row.url,AbortSignal.timeout(25000))
+        if(!res.ok)throw Error()
+        const blob=await res.blob()
+        if(blob.size>10000000||!(await blob.slice(0,6).text()).match(/^GIF8[79]a$/))throw Error()
+        if(active())send(new File([blob],row.name,{type:'image/gif'}))
+       }catch{status.textContent='Could not load this GIF. Try another.'}
+       finally{busy=false;input.disabled=false}
+      }
+     }
+     if(pos<rows.length){
+      const next=document.createElement('button');next.type='button';next.className='soft';next.textContent='Show more';next.onclick=()=>{next.remove();more()};grid.append(next)
+     }
+    }
+    more()
+   }catch{if(!task.signal.aborted)status.textContent='Wikimedia is unavailable. Try Reactions or search again.'}
+  },web?650:80)
+ }
+ input.oninput=request
+ input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();request()}}
+ tabs[0].onclick=()=>{if(!busy){web=false;request()}}
+ tabs[1].onclick=()=>{if(!busy){web=true;request()}}
+ tabs[2].onclick=()=>{if(!busy&&!filePosting)send(null)}
+ for(const chip of root.querySelectorAll('.gifTopics button'))chip.onclick=()=>{if(!busy){input.value=chip.textContent;request()}}
+ modal.addEventListener('close',()=>{clearTimeout(timer);controller?.abort();clearGrid()},{once:true})
+ request()
+}

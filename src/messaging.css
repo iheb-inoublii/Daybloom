@@ -3,9 +3,19 @@
 .chatPhoto img,.largePhoto,#photoDraft{width:100%;height:100%;object-fit:contain}
 .largePhoto,#photoDraft{height:auto;max-height:60vh;border-radius:12px;margin:8px 0}
 #photoDraft{max-height:170px}
-.gifShelf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
-.gifShelf button{display:grid;gap:4px;padding:8px 2px;font-size:.81rem}
-.gifShelf span{font-size:1.75rem}
+.gifBrowser{display:grid;gap:10px;min-width:0;grid-template-columns:minmax(0,1fr)}
+.gifBrowser input{width:100%;margin:0}
+.gifTabs,.gifTopics{display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin}
+.gifTabs button,.gifTopics button{flex:none;padding:6px 10px;font-size:.81rem;min-height:34px}
+.gifTopics button{border-radius:24px;min-height:30px}
+.gifResults{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;max-height:min(40dvh,350px);overflow:auto;overscroll-behavior:contain}
+.gifResults button:has(img){background:var(--tint);padding:5px;border-radius:12px;aspect-ratio:1;overflow:hidden}
+.gifResults button:hover{box-shadow:inset 0 0 0 2px var(--purple)}
+.gifResults img{width:100%;height:100%;min-width:0;max-height:120px;object-fit:contain}
+.gifResults .soft{grid-column:1/-1}
+.gifSource a,dialog small a{color:var(--purple)}
+.bubble:has(.chatPhoto) .msgExtra .ib{background:var(--panel);border-radius:50%}
+@media(max-width:420px){.gifTabs button{font-size:.76rem;padding:5px 7px}}
 .gifKey{font-size:.76rem;letter-spacing:-.03em}
 @media(max-width:600px){
  #chatForm,#dmForm{display:grid;grid-template-columns:repeat(4,36px) 1fr 40px}
