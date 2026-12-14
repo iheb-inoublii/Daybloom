@@ -69,7 +69,7 @@ function customCover(){
  return '<div class="scenery myScene">'+(url?'<img alt="" id="roomCover" src="'+url+'">':'<img alt="" id="roomCover">')+'</div>'
 }
 function roomSound(r){
- if(!r.track)return '<b>'+music[r.music]+'</b>'+(r.music?btn('roomListen',soundtrack?'Mute':'Listen','soft')+(soundtrack?'<input id="ambientLevel" type="range" min="0" max="1" step=".05" aria-label="Soundtrack volume" value="'+roomLevel+'">':''):'')
+ if(!r.track)return '<div id="roomTune">'+roomAudioHtml(r)+'</div>'
  return '<b>Uploaded MP3</b>'+btn('mp3Play',trackPlayer?'Mute':'Listen','soft')+(trackPlayer?'<input id="trackLevel" type="range" min="0" max="1" step=".05" aria-label="Music volume" value="'+trackPlayer.volume+'">':'')
 }
 async function localListen(){

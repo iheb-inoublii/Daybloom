@@ -1,3 +1,8 @@
+.roomMusicBar{max-width:100%;min-width:0}
+#roomTune{display:flex;flex-wrap:wrap;align-items:center;gap:12px;max-width:100%}
+.roomTuneInfo small{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+#ambientLevel{width:128px;max-width:100%;min-height:36px;padding:0;accent-color:var(--purple)}
+@media(max-width:600px){#roomTune{gap:9px}#roomTune .roomTuneInfo{flex:1;min-width:110px}#ambientLevel{width:100%}}
 #phoneRing{position:fixed;inset:max(18px,env(safe-area-inset-top)) 18px auto auto;z-index:90;width:min(342px,calc(100vw - 32px));margin:0;padding:19px;border-radius:20px;border:1px solid var(--line);background:var(--panel);color:var(--ink);box-shadow:0 12px 54px #15102b44}
 #phoneRing[hidden]{display:none}
 dialog #phoneRing{position:sticky;top:0;width:100%;margin-bottom:16px}

@@ -94,6 +94,7 @@ function render(){
  ${additions()}${pages[page]()}${page==='Phone break'?phoneExtra():''}${mobileDock()}
  </div></main>`
  for(const key of openStages){const el=document.getElementById(key);if(el)el.open=true}
+ if(page==='Study rooms'&&room)syncSound()
  paintTimer();paintExtras();paintDock();restClock();afterPlus();moveScene()
  if(page==='Study rooms'&&room){bindChat();drawTiles();if(chatActive)$('#chatForm input')?.focus?.({preventScroll:true})}
 }
@@ -207,7 +208,7 @@ function switchTimer(mode,task,start=false){
 }
 function sound(){
  try{
- if(!localTimer||localTimer.state==='closed')localTimer=new AudioContext()
+ if(!localTimer||localTimer.state==='closed')localTimer=new (window.AudioContext||window.webkitAudioContext)()
  localTimer.resume().catch(()=>{})
  }catch{}
 }
@@ -491,6 +492,7 @@ document.addEventListener('click',async e=>{
  if(a.startsWith('gym'))return gymAction(a,id,b)
  if(a.startsWith('friend'))return friendAction(a,id)
  if(a==='mediaUpload')return roomUpload(id)
+ if(a==='roomListen'||a==='roomResumeAudio')return toggleSound(a==='roomResumeAudio')
  if(a==='mp3Play')return localListen()
  if(a==='photoRetry')return loadMedia('cover').catch(e=>toast(e.message))
  if(a==='forgot')return passwordHelp()

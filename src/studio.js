@@ -30,7 +30,7 @@ function studio(){
  <div class="stage">${r.cover?customCover():scene(r.theme)}<div class="stageContent"><span class="chip">${live?'In progress':r.end?'Round complete':r.mins===25?'Focus':'Break'}</span><div id="sharedTime"></div>
  ${r.admin?`<div class="flex wrapline">${r.end?btn('roomReset',icon('rotate-ccw',16)+'Reset','outline'):''}${!live?[25,5,15].map(m=>btn('roomStart:'+m,m===25?'Focus · 25m':'Break · '+m+'m',m===25?'primary':'outline')).join(''):''}</div>`:'<small>The admin runs the timer</small>'}</div></div>
  ${finished?(data['round'+r.end]?'<p>Round saved in Progress.</p>':btn('roomLog','I studied this round · Log 25 min','soft gap')):''}
- <div class="row wrapline gap"><div class="flex">${icon('headphones')}${roomSound(r)}</div>
+ <div class="row wrapline gap"><div class="flex wrapline roomMusicBar">${roomSound(r)}</div>
  ${r.admin?btn('roomShare',icon('screen-share')+(stream?'Stop sharing':'Share screen'),stream?'outline':'primary'):r.share?btn('roomWatch',watching?'Stop watching':'Watch screen','primary'):''}</div>
  ${r.share||stream?'<p>Only share with people you trust. Direct video connections can reveal your network address to the other participant.</p>':''}
  ${stream||watching?'<div class="screen"><video id="screen" autoplay muted playsinline controls></video><p id="connectionNote">'+esc(connectionNote)+'</p></div>':''}
@@ -40,7 +40,7 @@ function studio(){
  <div class="notelist">${guestList(r)}
  <section class="card">${title('Room atmosphere')}<p>Background · ${r.cover?'Uploaded photo':themes[r.theme]} ${r.cover&&roomUrls.cover?.error?btn('photoRetry','Retry photo','link'):''}</p>
  <div class="themes">${themes.map((name,i)=>r.admin?btn('roomTheme:'+i,scene(i),!r.cover&&r.theme===i?'current':'',name):!r.cover&&i===r.theme?scene(i):'').join('')}</div>
- ${r.admin?btn('mediaUpload:cover',icon('upload',16)+'Upload photo','outline gap')+'<p>Soundtrack</p><div class="flex wrapline">'+music.map((name,i)=>btn('roomMusic:'+i,name,!r.track&&r.music===i?'soft':'outline')).join('')+btn('mediaUpload:track',icon('music',16)+'Upload MP3','outline')+'</div><p>Each person chooses whether to listen.</p>':'<p>The admin chooses the scene and soundtrack. Tap Listen to enable sound on your device.</p>'}
+ ${r.admin?btn('mediaUpload:cover',icon('upload',16)+'Upload photo','outline gap')+'<p>Soundtrack</p><div class="flex wrapline">'+music.map((name,i)=>btn('roomMusic:'+i,name,!r.track&&r.music===i?'soft':'outline')).join('')+btn('mediaUpload:track',icon('music',16)+'Upload MP3','outline')+'</div><p>Each person chooses whether to listen.</p>':'<p>The admin chooses the scene and soundtrack. Use Listen or Resume sound next to the timer. Check media volume if your phone is silent.</p>'}
  </section></div>`
 }
 async function requestRoom(op,details={},code=room?.code){
@@ -59,8 +59,7 @@ function showRoom(r,force=false){
  prepareExit(r.code).catch(()=>{})
  if(!r.direct)sessionStorage.setItem(roomKey,r.code)
  refreshMedia()
- if(soundtrack&&r.track)listen(0)
- if(soundtrack&&soundtrack.id!==r.music)listen(r.music)
+ syncSound()
  if(!r.admin&&watching&&r.share!==connectedShare)endStream()
  if(r.admin&&stream&&r.share!==connectedShare)endStream()
  syncCall()
@@ -79,6 +78,7 @@ function showRoom(r,force=false){
 }
 function clearRoom(){
  const wasPhone=room?.direct
+ if(!wasPhone)setRoomFollow('')
  if(wasPhone)document.getElementById?.("phoneModalControls")?.remove?.()
  stopMix()
  exitRequest=null
@@ -91,6 +91,7 @@ async function resumeRoom(){
  let r=await requestRoom('resume',{},code)
  if(r.admin&&r.share&&!r.members.find(m=>m.tag===r.me)?.call)r=await requestRoom('share',{value:false},code)
  else if(!r.admin&&r.members.find(m=>m.tag===r.me)?.watch)r=await requestRoom('unwatch',{},code)
+ if(sessionStorage.getItem(roomKey+'-sound')===code)followRoom=code
  showRoom(r);goto('Study rooms')
  }catch{sessionStorage.removeItem(roomKey)}
 }
@@ -119,13 +120,16 @@ async function command(op,details={}){
  }finally{roomBusy=false}
 }
 function roomForm(create,code=''){
- dialog(create?'Create a study room':'Join a study room',(create?field('Room name','title','','text','required maxlength=60 autofocus placeholder="Sunday study club"'):field('Room code','code',code,'text','required maxlength=14 autofocus autocapitalize="characters"'))+field('Your nickname in this room','alias',data.prefs.name,'text','required maxlength=24')+roomOptions(create)+'<p>Others will see this nickname. Share room codes only with people you trust.</p>',v=>{
+ dialog(create?'Create a study room':'Join a study room',(create?field('Room name','title','','text','required maxlength=60 autofocus placeholder="Sunday study club"'):field('Room code','code',code,'text','required maxlength=14 autofocus autocapitalize="characters"'))+field('Your nickname in this room','alias',data.prefs.name,'text','required maxlength=24')+roomOptions(create)+(create?'':check('follow','Play the host’s piano, synth and rain on this device',true))+'<p>Others will see this nickname. Share room codes only with people you trust.</p>',v=>{
  if(roomBusy)return false
+ const follow=!!v.follow
+ if(follow)sound()
  roomBusy=true
  ;(async()=>{try{
  let r
  if(create){let created=await requestRoom('create',v);sessionStorage.setItem(roomKey,created.code);r=await requestRoom('poll',{},created.code)}
  else r=await requestRoom('join',{alias:v.alias,password:v.password},v.code.toUpperCase().replace(/[- ]/g,''))
+ setRoomFollow(follow?r.code:'')
  modal.close();chatDraft='';showRoom(r,true)
  }catch(e){toast(e.message)}finally{roomBusy=false}})()
  return false
@@ -148,10 +152,10 @@ async function studioAction(a,id){
  if(a==='roomLock'){if(room.share&&room.locked)return toast('Stop sharing before unlocking');await command('lock',{value:!room.locked})}
  if(a==='roomRemove')dialog('Remove member?','<p>They will leave the room and call. They can’t rejoin with this account until you allow them back.</p>',()=>command('remove',{tag:id}).catch(e=>toast(e.message)),'Remove')
  if(a==='roomStart'||a==='roomReset'||a==='roomTheme'||a==='roomMusic'){
- if(a==='roomMusic')listen(+id)
+ if(a==='roomMusic'&&+id)followSound(room.code)
  await command(a.slice(4).toLowerCase(),{value:+id})
  }
- if(a==='roomListen')listen(soundtrack?0:room.music)
+
  if(a==='roomShare'){
  if(stream){endStream();render();return command('share',{value:false})}
  if(!navigator.mediaDevices?.getDisplayMedia||!window.RTCPeerConnection)return toast('Use a supported desktop browser to share your screen.')
@@ -179,26 +183,78 @@ function paintRoom(){
  if(v&&source&&v.srcObject!==source){v.srcObject=source;v.muted=!!stream;v.play().catch(()=>{v.muted=true;v.play().catch(()=>{});connectionNote='Use video controls to enable sound.'})}
  if($('#connectionNote'))$('#connectionNote').textContent=connectionNote
 }
+let followRoom=''
+function roomAudioHtml(r){
+ const following=followRoom===r.code
+ const playing=following&&soundtrack?.id===r.music&&soundtrack.ctx.state==='running'
+ const resume=following&&r.music&&!playing
+ const label=resume?'Resume sound':following?'Mute':r.music?'Listen':'Enable music'
+ const state=playing?(roomLevel?'Playing here':'Volume is zero'):resume?'Tap to allow audio':following?'Following host':'Off on this device'
+ return '<div class="roomTuneInfo"><b>'+music[r.music]+'</b><small>'+state+'</small></div>'+
+ btn(resume?'roomResumeAudio':'roomListen',icon(playing&&roomLevel?'volume-2':'volume-x',16)+label,resume||!following?'primary':'soft')+
+ (resume?btn('roomListen','Mute','link'):'')+
+ (following&&r.music?'<input id="ambientLevel" type="range" min="0" max="1" step=".05" aria-label="Soundtrack volume" value="'+roomLevel+'">':'')
+}
+function roomAudioPaint(){
+ const slot=$('#roomTune')
+ if(slot&&room&&!room.track&&!room.direct&&page==='Study rooms')slot.innerHTML=roomAudioHtml(room)
+}
+function setRoomFollow(code){
+ followRoom=code
+ try{if(code)sessionStorage.setItem(roomKey+'-sound',code);else sessionStorage.removeItem(roomKey+'-sound')}catch{}
+}
+function followSound(code){
+ setRoomFollow(code)
+ if(!roomLevel)roomLevel=.55
+ sound()
+}
+function syncSound(){
+ if(!room||room.direct||room.track||followRoom!==room.code||page!=='Study rooms'||!room.music){
+ if(soundtrack)listen(0)
+ return
+ }
+ if(!localTimer||localTimer.state==='closed'){roomAudioPaint();return}
+ if(soundtrack?.id!==room.music||soundtrack.ctx!==localTimer){
+ if(localTimer.state!=='running')localTimer.resume().catch(()=>{})
+ listen(room.music);roomAudioPaint()
+ }
+}
+function toggleSound(resume){
+ if(!room||room.direct||room.track)return
+ if(!resume&&followRoom===room.code)setRoomFollow('')
+ else followSound(room.code)
+ syncSound();roomAudioPaint()
+}
 function listen(id){
- if(soundtrack){clearInterval(soundtrack.beat);soundtrack.ctx.close().catch(()=>{});soundtrack=null}
+ if(soundtrack){
+ const prev=soundtrack;soundtrack=null
+ clearInterval(prev.beat);prev.master.disconnect()
+ prev.source?.stop()
+ prev.ctx.removeEventListener('statechange',roomAudioPaint)
+ }
  if(id){
- let ctx=new AudioContext(),master=ctx.createGain(),beat
- ctx.resume();master.gain.value=roomLevel*.32;master.connect(ctx.destination)
+ let ctx=localTimer,master=ctx.createGain(),beat,source
+ master.gain.value=roomLevel*.32;master.connect(ctx.destination)
+ ctx.addEventListener('statechange',roomAudioPaint)
  if(id===3){
- softShower(ctx,master)
+ source=softShower(ctx,master)
  }else{
  let j=0,notes=[48,55,64,67,62,55,64,55,45,52,60,64,67,60,64,52,41,48,57,60,64,57,60,48,43,50,59,62,69,62,59,50]
- const play=()=>{let t=ctx.currentTime,freq=440*Math.pow(2,(notes[j++%notes.length]-69)/12)
+ const play=()=>{if(ctx.state!=='running')return;let t=ctx.currentTime,freq=440*Math.pow(2,(notes[j++%notes.length]-69)/12)
  for(let [ratio,amp] of (id===1?[[1,.46],[2,.075],[3,.018]]:[[1,.27],[1.004,.18],[.5,.1]])){
  let osc=ctx.createOscillator(),gain=ctx.createGain();osc.frequency.value=freq*ratio;osc.connect(gain);gain.connect(master)
  gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(amp,t+(id===1?.018:.65));gain.gain.exponentialRampToValueAtTime(.0001,t+4);osc.start(t);osc.stop(t+4.1)
  }}
  play();beat=setInterval(play,id===1?480:900)
  }
- soundtrack={ctx,master,beat,id}
+ soundtrack={ctx,master,beat,id,source}
  }
- if(page==='Study rooms'&&room)render()
 }
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden&&page==='Study rooms'&&room&&followRoom===room.code&&!room.track&&room.music){
+ localTimer?.resume().catch(()=>{});syncSound()
+ }
+})
 function endStream(){
  for(let pc of peers.values())pc.close()
  peers.clear()

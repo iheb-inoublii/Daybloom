@@ -94,10 +94,14 @@ let roomLevel=.55
 document.addEventListener('input',e=>{
  if(e.target.id!=='ambientLevel'||!soundtrack)return
  roomLevel=Number(e.target.value)
+ const status=$('#roomTune small');if(status)status.textContent=roomLevel?'Playing here':'Volume is zero'
+ soundtrack.master.gain.cancelScheduledValues(soundtrack.ctx.currentTime)
  soundtrack.master.gain.setTargetAtTime(roomLevel*.32,soundtrack.ctx.currentTime,.06)
 })
+let showerBuffer=null
 function softShower(ctx,master){
- const sr=24000,duration=22,buf=ctx.createBuffer(2,sr*duration,sr)
+ const sr=24000,duration=22,buf=showerBuffer||ctx.createBuffer(2,sr*duration,sr)
+ if(!showerBuffer){
  const left=buf.getChannelData(0),right=buf.getChannelData(1)
  // Render overlapping droplets onto a circular buffer. Each impact has a
  // soft broadband patter and a short, rising water resonance.
@@ -117,10 +121,13 @@ function softShower(ctx,master){
    left[k]+=l*hit;right[k]+=r*hit
   }
  }
+ showerBuffer=buf
+ }
  const src=ctx.createBufferSource(),filter=ctx.createBiquadFilter()
  filter.type='lowpass';filter.frequency.value=3550;filter.Q.value=.45
  src.buffer=buf;src.loop=true;src.connect(filter);filter.connect(master)
  master.gain.setValueAtTime(0,ctx.currentTime)
  master.gain.linearRampToValueAtTime(roomLevel*.32,ctx.currentTime+1.3)
  src.start()
+ return src
 }
