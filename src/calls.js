@@ -32,6 +32,68 @@ function guestList(r){
 function chatHtml(r){
  return r.chat.map(m=>`<div class="bubble ${m.tag===r.me?'own':''}" ${m.tag!==r.me&&!m.readers?.includes(r.me)?'data-unseen="'+m.id+'"':''}><div class="flex"><b>${esc(m.name)}${m.host?' · Admin':''}</b><small>${new Date(m.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</small>${r.admin?ib('roomErase:'+m.id,'x','Remove message','',14):''}</div><div>${esc(m.text)}</div>${attachmentLink(m.attachment)}${messageExtras(m,true)}${m.tag===r.me?receipt(m.readers?.length,true):''}</div>`).join('')||empty('messages-square','Start the conversation','You can type without joining the call.')
 }
+// A separate playback bus keeps boost and output changes off the mic and room music.
+let speakerBus=null
+function speakerButton(small=false){
+ const on=!!speakerBus, label=on?'Boost on':'Speaker'
+ return '<button type="button" data-action="callSpeaker" aria-label="Speaker boost" title="Speaker boost" aria-pressed="'+on+'" class="'+(small?'ib'+(on?' liveDevice':''):(on?'soft':'outline'))+'">'+icon('volume-2',17)+(small?'':label)+'</button>'
+}
+function speakerControls(){
+ return speakerButton()+(navigator.mediaDevices?.selectAudioOutput&&window.AudioContext?.prototype.setSinkId?btn('callOutput','Choose output','outline'):'')
+}
+function refreshSpeaker(){
+ for(const el of document.querySelectorAll('[data-action="callSpeaker"]'))el.outerHTML=speakerButton(el.classList.contains('ib'))
+}
+function routeVoice(p){
+ p.voiceNode?.disconnect()
+ p.voiceNode=null
+ const stream=p.audio.srcObject
+ if(speakerBus?.ctx.state==='running'&&stream&&!p.silenced){
+  try{
+   p.voiceNode=speakerBus.ctx.createMediaStreamSource(stream)
+   p.voiceNode.connect(speakerBus.input)
+   p.blocked=false
+  }catch{p.voiceNode=null;toast('Using normal volume for this caller.')}
+ }
+ p.audio.muted=!!(p.silenced||p.voiceNode)
+ if(!p.audio.muted)playIncoming(p)
+}
+function speakerOff(){
+ const bus=speakerBus
+ speakerBus=null
+ if(!bus)return
+ bus.ctx.onstatechange=null
+ for(const p of links.values())routeVoice(p)
+ bus.ctx.close().catch(()=>{})
+ refreshSpeaker()
+}
+async function callSpeaker(pick){
+ if(!activeCall)return
+ if(speakerBus&&!pick){speakerOff();toast('Normal call volume');return}
+ const call=activeCall
+ const device=pick?await navigator.mediaDevices.selectAudioOutput():null
+ if(call!==activeCall)return
+ if(speakerBus){await speakerBus.ctx.setSinkId(device.deviceId);toast('Call output changed');return}
+ const ctx=new (window.AudioContext||window.webkitAudioContext)()
+ try{
+  await ctx.resume()
+  if(device)await ctx.setSinkId(device.deviceId)
+  if(activeCall!==call||speakerBus){ctx.close();return}
+  if(ctx.state!=='running')throw Error()
+  const input=ctx.createGain(),limit=ctx.createDynamicsCompressor()
+  input.gain.value=2
+  limit.threshold.value=-6;limit.knee.value=6;limit.ratio.value=12;limit.attack.value=.003;limit.release.value=.15
+  input.connect(limit);limit.connect(ctx.destination)
+  speakerBus={ctx,input}
+  ctx.onstatechange=()=>{
+   if(speakerBus?.ctx!==ctx||ctx.state==='closed')return
+   for(const p of links.values())routeVoice(p)
+  }
+  for(const p of links.values())routeVoice(p)
+  refreshSpeaker();audioHint()
+  toast('Voice boost on · '+(device?'Output selected':'Use your device controls to switch speakers'))
+ }catch(e){ctx.close().catch(()=>{});throw e}
+}
 function callPanel(r){
  const me=selfMember(),joined=onCall(),members=r.members.filter(m=>m.call)
  const deviceButton=(k,i,label)=>me[k+'Locked']?'<small>'+label+' locked by admin</small>':btn('roomDevice:'+k,icon(i+(localDevices[k]?'':'-off'),17)+label+(captureBusy===k?' starting…':queuedDevice===k?' queued…':localDevices[k]?' on':' off'),localDevices[k]?'soft':'outline')
@@ -44,7 +106,7 @@ function callPanel(r){
  <small id="state${m.tag}">${joined?(self?'':'Connecting…'):m.call?'In call':'In room'}</small>
  ${joined&&!self?'<button class="retryPeer" hidden id="retry'+m.tag+'" data-action="roomRetry:'+m.tag+'">Retry connection</button>':''}</div>`
  }).join('')}</div>
- ${joined?`<div class="flex wrapline mediaButtons">${deviceButton('mic','mic','Mic')}${deviceButton('cam','video','Camera')}${btn('lifeBlur','Blur','outline')}${btn('roomHang',icon('phone-off',16)+'Leave call','outline danger')}</div>${bridgePanel(r,members)}<p id="networkHelp" hidden role="status"></p><div id="audioHelp" hidden>${btn('roomAudio','Enable sound','soft')}</div><p>Your call continues across Daybloom sections. Screen sharing stops when you switch sections.</p>`:
+ ${joined?`<div class="flex wrapline mediaButtons">${deviceButton('mic','mic','Mic')}${deviceButton('cam','video','Camera')}${speakerControls()}${btn('lifeBlur','Blur','outline')}${btn('roomHang',icon('phone-off',16)+'Leave call','outline danger')}</div>${bridgePanel(r,members)}<p id="networkHelp" hidden role="status"></p><div id="audioHelp" hidden>${btn('roomAudio','Enable sound','soft')}</div><p>Your call continues across Daybloom sections. Screen sharing stops when you switch sections.</p>`:
  '<p>Join with your camera and mic off. Direct connections may reveal your network address to other callers. Daybloom uses Cloudflare and Google STUN for network discovery.</p>'+btn('roomCall',icon('video',18)+'Join call','primary')}
  </section>
  ${r.direct?'':`<section class="card conversation">${title(icon('message-circle')+'Room chat','<small>Last 60</small>')}
@@ -73,7 +135,7 @@ function bindChat(){
 }
 function disconnectPeer(id){
  const p=links.get(id);if(!p)return
- links.delete(id);p.pc.close();p.audio.pause();p.audio.srcObject=null;p.audio.remove()
+ links.delete(id);p.voiceNode?.disconnect();p.pc.close();p.audio.pause();p.audio.srcObject=null;p.audio.remove()
 }
 function stopTrack(k){
  let old=localDevices[k];localDevices[k]=null
@@ -86,6 +148,7 @@ function stopCall(inform=true){
  connections.clear()
  stopTrack('cam');stopTrack('mic')
  for(let key of [...links.keys()])disconnectPeer(key)
+ speakerOff()
  if(id&&room&&inform&&!signedOut)requestRoom('call',{call:id,value:false}).catch(()=>{})
 }
 async function changeDevice(k){
@@ -151,10 +214,10 @@ async function establish(m,description,state){
  const pc=new RTCPeerConnection({iceServers})
  p={pc,video:new MediaStream(),audio:new Audio(),senders:{}}
  links.set(id,p)
- p.audio.muted=true;p.audio.autoplay=true
+ p.silenced=true;p.audio.muted=true;p.audio.autoplay=true
  pc.ontrack=({track})=>{
   if(links.get(id)!==p)return
-  if(track.kind==='audio'){p.audio.srcObject=new MediaStream([track]);playIncoming(p)}
+  if(track.kind==='audio'){p.audio.srcObject=new MediaStream([track]);routeVoice(p)}
   else p.video.addTrack(track)
   drawTiles()
  }
@@ -271,7 +334,7 @@ function drawTiles(){
   let self=m.tag===room.me,p=links.get(m.call)
   if(p){
    let muted=m.micLocked||!m.mic
-   if(muted!==p.audio.muted){p.audio.muted=muted;if(!muted)playIncoming(p)}
+   if(!!muted!==p.silenced){p.silenced=!!muted;routeVoice(p)}
   }
   const still=$('#still'+m.tag);if(still)still.hidden=true
   let v=$('#v'+m.tag),status=$('#state'+m.tag)

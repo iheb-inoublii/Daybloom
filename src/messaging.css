@@ -1,17 +1,17 @@
-#callDock{position:fixed;z-index:3;right:20px;bottom:max(18px,env(safe-area-inset-bottom));width:244px;max-width:calc(100vw - 24px);background:#fff;border:1px solid #dcd7f4;padding:10px 12px 12px;border-radius:20px;box-shadow:0 10px 34px #25204f24,0 2px 6px #37229710}
+#callDock{position:fixed;z-index:3;right:20px;bottom:max(18px,env(safe-area-inset-bottom));width:274px;max-width:calc(100vw - 24px);background:#fff;border:1px solid #dcd7f4;padding:10px 12px 12px;border-radius:20px;box-shadow:0 10px 34px #25204f24,0 2px 6px #37229710}
 #callDock[hidden]{display:none}
 #callDock .dockName{justify-content:flex-start;min-width:0;font-size:.94rem}
 .dockName i{width:9px;height:9px;flex-shrink:0;border-radius:50%;background:#20b689;box-shadow:0 0 0 3px #d6f9ee;margin:0 3px}
 .dockName span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:160px}
 #callDock .person{min-height:0;aspect-ratio:16/10;margin:7px 0 11px;background:#28213f}
 #callDock .ib{width:38px;height:38px;border-radius:50%;flex:none}
-#callDock .callControls{gap:6px;margin-top:5px}
+#callDock .callControls{gap:4px;flex-wrap:wrap;margin-top:5px}
 .callControls .ib{background:#f1f1f8;color:#575168}
 .callControls .ib:disabled{opacity:.55;cursor:default}
 .callControls .ib.liveDevice{color:white;background:#6645db}
 .callControls .ib.hangUp{color:white;background:#d33154}
 #callDock .dockCount{background:var(--tint);color:var(--purple);height:36px;border-radius:20px;padding:0 12px}
-#callDock.compact:not([hidden]){width:auto;border-radius:32px;padding:6px;display:flex;align-items:center}
+#callDock.compact:not([hidden]){width:auto;flex-wrap:wrap;border-radius:32px;padding:6px;display:flex;align-items:center}
 #callDock.compact .dockName{display:none}
 #callDock.compact .dockCount{padding:0 10px}
 #callDock.compact .callControls{margin:0}
@@ -33,7 +33,7 @@ body:has(#callDock.compact:not([hidden])) main{padding-bottom:90px}
 .bubble .msgReceipt.viewed,#dmLog .bubble .msgReceipt.viewed{color:#5d3cbe}
 #msgFile{font-size:.875rem}
 @media(max-width:600px){
- #callDock{bottom:max(12px,env(safe-area-inset-bottom));right:12px;width:210px}
+ #callDock{bottom:max(12px,env(safe-area-inset-bottom));right:12px;width:254px}
  #callDock .person{aspect-ratio:1.9}
  #callDock .dockName span{max-width:125px}
  .emojiGrid{grid-template-columns:repeat(6,1fr);gap:1px}

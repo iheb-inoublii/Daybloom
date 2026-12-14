@@ -480,6 +480,7 @@ document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-action]');if(!b)return
  const [a,id]=b.dataset.action.split(':'),x=find(id),t=timer()
  if(a.startsWith('phone')&&['phoneAnswer','phoneDial','phoneEnd','phonePreview'].includes(a))return phoneAction(a,id).catch(e=>toast(e.message))
+ if(a==='callSpeaker'||a==='callOutput')return callSpeaker(a==='callOutput').catch(e=>{if(e.name!=='NotAllowedError')toast('Could not change call audio. Try your device volume controls.')})
  if(a==='roomHang'&&room?.direct)return endPhone()
  if(a==='voiceOn'||a==='voiceOff')return editPush(a).catch(e=>toast(e.message))
  if(a==='alarmSettings')return alarmSettings()

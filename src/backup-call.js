@@ -189,11 +189,13 @@ async function acceptPacket(b,p){
  if(m.mic&&!m.micLocked&&n)b.heard=b.received
  let delay=0
  if(m.mic&&!m.micLocked&&n&&localTimer.state==='running'){
-  const samples=new Int16Array(plain,2,n),buf=localTimer.createBuffer(1,n,12000),channel=buf.getChannelData(0)
+  const bus=speakerBus?.ctx.state==='running'?speakerBus:null,output=bus?.ctx||localTimer
+  if(b.output!==output){b.output=output;b.next=0}
+  const samples=new Int16Array(plain,2,n),buf=output.createBuffer(1,n,12000),channel=buf.getChannelData(0)
   for(let i=0;i<n;i++)channel[i]=samples[i]/32768
-  const source=localTimer.createBufferSource()
-  source.buffer=buf;source.connect(localTimer.destination)
-  const now=localTimer.currentTime
+  const source=output.createBufferSource()
+  source.buffer=buf;source.connect(bus?.input||output.destination)
+  const now=output.currentTime
   if(!b.next||b.next<now)b.next=now+.25
   if(b.next-now<1.6){
    b.playing.add(source);source.onended=()=>{source.disconnect();b.playing.delete(source)}

@@ -110,7 +110,7 @@ async function phoneEnter(r,p){
  if(modal.open&&p.incoming){
  const controls=document.createElement('div')
  controls.id='phoneModalControls'
- controls.innerHTML=strip(btn('roomDevice:mic','Toggle mic','soft'),btn('roomHang','Hang up','outline danger'))
+ controls.innerHTML=strip(btn('roomDevice:mic','Toggle mic','soft'),speakerButton(),btn('roomHang','Hang up','outline danger'))
  modal.prepend(controls)
  }
  if(room){phoneOldRoom=room.code;quietRoom(true)}
