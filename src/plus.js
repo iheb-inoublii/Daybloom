@@ -293,7 +293,7 @@ function phoneExtra(){
  return '<div class="zen gap">'+pane('7-day phone-free challenge',metrics([['Minutes',count],['Goal',target]])+progress(Math.min(100,count/target*100))+blank(count>=target?'Challenge complete!':'Log phone-free breaks to reach your goal.')+all('distraction').reverse().slice(0,8).map(x=>listRow(x.name,dateLabel(x.date)+' · '+x.time,ib('delete:'+x.id,'x','Remove distraction'))).join(''))+'</div>'
 }
 function quickSettings(){
- return strip(profile?btn('lifeOffline','Offline planner','soft'):'',tool('Customize','settings','Appearance & profile'),tool('Account','shield-check','Security & backups'),btn('go:Garden','My garden','soft'))
+ return strip(alertLabel(),profile?btn('lifeOffline','Offline planner','soft'):'',tool('Customize','settings','Appearance & profile'),tool('Account','shield-check','Security & backups'),btn('go:Garden','My garden','soft'))
 }
 function prep(){
  noteForm();modal.querySelector('[name=name]').value='Interview practice';modal.querySelector('[name=cat]').value='Career';modal.querySelector('textarea').value='Tell me about yourself = Current skills, a concrete result and why this role\nDescribe a difficult problem = Situation, task, action and result\nWhy this company = A specific project, what interests you and what you can contribute'

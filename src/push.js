@@ -8,7 +8,7 @@ async function alertSettings(){
  const sub=await reg?.pushManager.getSubscription()
  const state=reg?await communityAPI('pushInfo',{endpoint:sub?.endpoint}):null
  const description=!reg?'Push is unavailable here. On iPhone, add Daybloom to your Home Screen and open it from there.':!state.scheduler?'The site owner still needs to connect the reminder scheduler. Test messages work independently.':state.recent?'Scheduler connected. Alerts can take a minute or more.':'Waiting for the scheduler. Use calendar alerts until it connects.'
- dialog('Alerts',blank(description)+(reg?listRow('Background reminders',state.linked?'Connected for up to 30 days':'Off on this browser')+strip(...(state.linked?[tool('PushTest','bell','Send test'),tool('PushOff','x','Disconnect')]:[tool('PushOn','bell','Enable background alerts')]))+blank('For reminders and timer endings, even when the page is closed. Push services receive a device subscription and a generic alert without task names. Reconnect after 30 days.'):'')+
+ dialog('Alerts',alertLabel()+blank(description)+(reg?listRow('Background reminders',state.linked?'Connected for up to 30 days':'Off on this browser')+strip(...(state.linked?[tool('PushTest','bell','Send test'),tool('PushOff','x','Disconnect')]:[tool('PushOn','bell','Enable background alerts')]))+blank('For reminders and timer endings, even when the page is closed. Push services receive a device subscription and a generic alert without task names. Reconnect after 30 days.'):'')+
  (window.Notification?tool('LocalAlerts','bell','Allow alerts while open'):'')+blank('You can also download individual calendar alerts from Reminders.'))
 }
 async function disconnectPush(){

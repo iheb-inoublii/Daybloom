@@ -183,7 +183,7 @@ function focusCard(){
 }
 function focusPage(){
  let list=all('focus').filter(x=>x.date===day()).sort((a,b)=>b.at-a.at)
- return `<div class="zen">${focusCard()}<section class="card gap">${title("Today's sessions",'<b>'+duration(list.length*25)+'</b>')}
+ return `<div class="zen"><div class="tools" style="justify-content:flex-end;margin-bottom:12px">${alertLabel()}</div>${focusCard()}<section class="card gap">${title("Today's sessions",'<b>'+duration(list.length*25)+'</b>')}
  ${list.map(x=>'<div class="line">'+icon('circle-check')+esc(x.name)+'<small>'+new Date(x.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+'</small></div>').join('')||empty('headphones','Ready when you are','Take a 5-minute break after each focus session and 15 minutes after four.')}</section></div>`
 }
 function paintTimer(){
@@ -203,31 +203,115 @@ function switchTimer(mode,task,start=false){
 }
 function sound(){
  try{
- if(!localTimer)localTimer=new AudioContext()
- localTimer.resume()
+ if(!localTimer||localTimer.state==='closed')localTimer=new AudioContext()
+ localTimer.resume().catch(()=>{})
  }catch{}
 }
-function notify(text){
+const alertDefaults={timers:true,reminders:true,other:true,volume:70,tone:'Chimes',repeat:true}
+let alertPrefs={...alertDefaults},alertBus=null,lastRoomAlarm=0,lastPhoneAlarm=0
+try{Object.assign(alertPrefs,JSON.parse(localStorage.daybloomSound||'{}'))}catch{}
+const alertLabel=()=>btn('alarmSettings',icon(alertPrefs.volume&&[alertPrefs.timers,alertPrefs.reminders,alertPrefs.other].some(Boolean)?'volume-2':'volume-x',17)+'Sounds','soft')
+function armAudio(){
+ if(alertPrefs.volume&&localTimer?.state!=='running')sound()
+}
+window.addEventListener('click',armAudio,true)
+window.addEventListener('keydown',armAudio,true)
+function chime(kind,p=alertPrefs,preview=false){
+ const key=kind==='focus'||kind==='break'?'timers':kind
+ if(!p.volume||(!preview&&!p[key]))return false
  try{
- if('Notification'in window&&Notification.permission==='granted')new Notification('Daybloom',{body:text})
+ const ctx=localTimer
+ if(!ctx||ctx.state==='closed'||(!preview&&ctx.state!=='running'))return false
+ const melody={focus:[523,659,784,1047],break:[880,659,523],reminders:[659,988,659],other:[784,988]}[kind]
+ const soft=p.tone==='Gentle',bell=p.tone==='Bell',step=soft ? .29 : .2
+ const bus=ctx.createGain()
+ bus.gain.value=(p.volume/100)*.36
+ bus.connect(ctx.destination)
+ alertBus?.disconnect()
+ alertBus=bus
+ const start=ctx.currentTime+.03,rounds=p.repeat&&key!=='other'?2:1
+ for(let r=0;r<rounds;r++)melody.forEach((hz,i)=>{
+ const time=start+r*(melody.length*step+.8)+i*step
+ const o=ctx.createOscillator(),gain=ctx.createGain()
+ o.type=bell?'triangle':'sine'
+ o.frequency.value=hz*(soft ? .75 : bell ? 1.25 : 1)
+ o.connect(gain);gain.connect(bus)
+ gain.gain.setValueAtTime(0,time)
+ gain.gain.linearRampToValueAtTime(.8,time+(soft ? .065 : .012))
+ gain.gain.exponentialRampToValueAtTime(.0001,time+.9)
+ o.start(time);o.stop(time+.92)
+ if(r===rounds-1&&i===melody.length-1)o.onended=()=>{bus.disconnect();if(alertBus===bus)alertBus=null}
+ })
+ return true
+ }catch{return false}
+}
+function alarmSettings(){
+ const p=alertPrefs
+ dialog('Alert sounds',select('Sound','tone',['Chimes','Gentle','Bell'],p.tone)+
+ '<label><span>Volume · <output id="alarmLevel">'+p.volume+'%</output></span><input name="volume" type="range" min="0" max="100" step="5" value="'+Number(p.volume)+'" style="padding:0;accent-color:var(--purple)"></label>'+
+ strip(...['focus','break','reminders'].map((k,i)=>btn('alarmPreview:'+k,icon('play',14)+['Focus','Break','Reminder'][i],'soft')))+
+ check('timers','Focus and break timers, including study rooms',p.timers)+check('reminders','Reminders and scheduled tasks',p.reminders)+check('other','Rest timers, phone breaks and call alerts',p.other)+check('repeat','Play timers and reminders twice',p.repeat)+
+ '<small>These sounds play in this browser while Daybloom is open. Interact with the page once after opening it. When the app is closed or asleep, background alerts use your device notification settings.</small>',v=>{
+ alertPrefs={tone:v.tone,volume:+v.volume,timers:!!v.timers,reminders:!!v.reminders,other:!!v.other,repeat:!!v.repeat}
+ alertBus?.disconnect()
+ try{localStorage.daybloomSound=JSON.stringify(alertPrefs);toast('Sound settings saved')}catch{toast('Saved for this tab only')}
+ render()
+ },'Save sounds')
+ const slider=modal.querySelector('[name=volume]')
+ slider.oninput=()=>{$('#alarmLevel').textContent=slider.value+'%'}
+}
+async function previewChime(kind){
+ const form=modal.querySelector('form'),v=new FormData(form)
+ if(!+v.get('volume')){alertBus?.disconnect();return toast('Raise the volume to hear a preview.')}
+ sound()
+ try{await localTimer.resume()}catch{}
+ if(!modal.open||form!==modal.querySelector('form'))return
+ if(localTimer?.state!=='running'||!chime(kind,{tone:v.get('tone'),volume:+v.get('volume'),repeat:v.has('repeat')},true))toast('Allow audio for this site and try again.')
+}
+function extraAlarms(){
+ if(room?.end&&room.end!==lastRoomAlarm){
+ const left=room.end-Date.now()-roomClock
+ if(left<=0){
+ lastRoomAlarm=room.end
+ if(left>-10000)notify(room.mins===25?'Study room · Focus complete':'Study room · Break complete',room.mins===25?'focus':'break',room.end)
+ }
+ }
+ const end=data.unplug?.end
+ if(end&&end!==lastPhoneAlarm&&end<=Date.now()){
+ lastPhoneAlarm=end
+ if(Date.now()-end<10000)notify('Phone break complete','other',end)
+ }
+}
+function notify(text,kind='other',stamp=0){
+ let fresh=!stamp||Date.now()-stamp<120000
+ if(stamp&&fresh&&localTimer?.state==='running')try{
+ const key='daybloomChime_'+kind
+ if(localStorage.getItem(key)===String(stamp))fresh=false
+ else localStorage.setItem(key,String(stamp))
  }catch{}
- try{for(let [i,h] of [523,659,784].entries()){let a=localTimer,o=a.createOscillator(),g=a.createGain(),start=a.currentTime+i*.14;o.frequency.value=h;o.connect(g);g.connect(a.destination);g.gain.setValueAtTime(.12,start);g.gain.exponentialRampToValueAtTime(.001,start+.5);o.start(start);o.stop(start+.5)}}catch{}
+ if(fresh){
+ const audible=chime(kind)
+ try{
+ if('Notification'in window&&Notification.permission==='granted')new Notification('Daybloom',{body:text,silent:audible||!alertPrefs.volume||!alertPrefs[['focus','break'].includes(kind)?'timers':kind]})
+ }catch{}
+ }
  alerts.push(text);render()
 }
 function tick(){
  if(!ready||!data.prefs)return
+ extraAlarms()
  if(restUntil&&Date.now()>=restUntil){restUntil=0;notify('Rest complete')}
  if(today!==day()){if(date===today)date=day();today=day();render()}
  let t=timer()
  if(t.end&&remaining(t)===0){
  let focus=t.mode==='Focus',round=focus?t.round+1:t.round===4?0:t.round,mode=focus?(round===4?'Long break':'Short break'):'Focus'
  change({...t,round,mode,left:modes[mode]*60,end:0},...focus?[{id:'session'+t.end,kind:'focus',date:day(new Date(t.end-1)),at:t.end,study:t.study??(!t.task||['German','Study'].includes(find(t.task).cat)),cat:find(t.task).cat||'Personal',name:find(t.task).name||'Focus session'}]:[])
- notify(focus?'Session complete! +20 XP · Time for a '+modes[mode]+' minute break.':'Break complete. Ready to focus?')
+ notify(focus?'Session complete! +20 XP · Time for a '+modes[mode]+' minute break.':'Break complete. Ready to focus?',focus?'focus':'break',t.end)
  }
  paintTimer();paintExtras()
  for(let r of reminders()){
  let key=r.id+r.when
- if(!r.example&&Date.parse(r.when)<=Date.now()&&!alerted.has(key)){alerted.add(key);notify('Reminder · '+r.name)}
+ if(!r.example&&Date.parse(r.when)<=Date.now()&&!alerted.has(key)){alerted.add(key);notify('Reminder · '+r.name,'reminders',Date.parse(r.when))}
  }
 }
 function studyPrompt(){
@@ -250,7 +334,7 @@ function reminderLine(r,compact=false){
 function reminderPage(){
  let done=all('reminder').filter(r=>r.done)
  return `<section class="card">${title('Upcoming',btn('notifications',icon('bell',16)+'Alerts','soft'))}
- <p>Choose Alerts to set up background reminders on this device. You can also download reminders to your calendar.</p>
+ ${alertLabel()}<p>Choose Alerts to set up background reminders on this device. You can also download reminders to your calendar.</p>
  ${reminders().map(r=>reminderLine(r)).join('')||empty('calendar-check','You’re all caught up')}</section>
  ${done.length?'<section class="card gap">'+title('Completed')+done.map(r=>reminderLine(r)).join('')+'</section>':''}`
 }
@@ -416,6 +500,8 @@ document.addEventListener('change',e=>{
 document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-action]');if(!b)return
  const [a,id]=b.dataset.action.split(':'),x=find(id),t=timer()
+ if(a==='alarmSettings')return alarmSettings()
+ if(a==='alarmPreview')return previewChime(id)
  if(a.startsWith('study'))return studyAction(a,id).catch(e=>toast(e.message))
  if(a.startsWith('life'))return lifeAction(a,id).catch(e=>toast(e.message))
  if(a==='dockSize'){dockSmall=!dockSmall;paintDock();return}
