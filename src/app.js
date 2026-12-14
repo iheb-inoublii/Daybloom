@@ -481,7 +481,7 @@ document.addEventListener('click',async e=>{
  if(a.startsWith('phone')&&['phoneAnswer','phoneDial','phoneEnd','phonePreview'].includes(a))return phoneAction(a,id).catch(e=>toast(e.message))
  if(a==='callSpeaker'||a==='callOutput')return callSpeaker(a==='callOutput').catch(e=>{if(e.name!=='NotAllowedError')toast('Could not change call audio. Try your device volume controls.')})
  if(a==='roomHang'&&room?.direct)return endPhone()
- if(a==='voiceOn'||a==='voiceOff')return editPush(a).catch(e=>toast(e.message))
+ if(['voiceOn','voiceOff','messageOn','messageOff'].includes(a))return editPush(a).catch(e=>toast(e.message))
  if(a==='alarmSettings')return alarmSettings()
  if(a==='alarmPreview')return previewChime(id)
  if(a.startsWith('study'))return studyAction(a,id).catch(e=>toast(e.message))

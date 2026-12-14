@@ -1,20 +1,21 @@
 // Attachment metadata is part of the signed body. No permanent public object links.
-async function messageFile(req,env,key,path){
+async function messageFile(req,env,key,path,ctx){
  const db=env.DB,bucket=env.BUCKET
  if(!bucket)return fail('File storage is unavailable.',503)
  const match=path.match(/^\/api\/files\/([A-Z2-9]{10}|[a-f0-9-]{36})\/message\/([a-f0-9-]{36})$/)
  if(!match)return fail('Invalid file path.')
  const [,scope,id]=match,group=scope.length===10
  const sql=(q,...args)=>db.prepare(q).bind(...args),one=async(...q)=>(await sql(...q).all()).results[0]
- let chat,expires=Number.MAX_SAFE_INTEGER
+ let recipient,chat,expires=Number.MAX_SAFE_INTEGER
  if(group){
   const record=await one('SELECT body,expires FROM study_rooms WHERE code=? AND expires>?',scope,Date.now())
   const room=record&&JSON.parse(record.body)
   if(!room?.members.some(m=>m.id===key))return fail('Room access required.',403)
   chat=room.chat||[];expires=record.expires
  }else{
-  const edge=await one("SELECT thread FROM circle_edges WHERE thread=? AND state='active' AND (a=? OR b=?)",scope,key,key)
+  const edge=await one("SELECT thread,a,b FROM circle_edges WHERE thread=? AND state='active' AND (a=? OR b=?)",scope,key,key)
   if(!edge)return fail('Friendship required.',403)
+  recipient=edge.a===key?edge.b:edge.a
  }
  if(req.method==='GET'){
   const found=group?chat.some(m=>m.attachment?.id===id):await one("SELECT seq FROM circle_chat WHERE thread=? AND json_extract(attachment,'$.id')=? LIMIT 1",scope,id)
@@ -44,13 +45,14 @@ async function messageFile(req,env,key,path){
  try{
   await bucket.put(path,buf.slice(sep+1))
   if(group){
-   const response=await rooms(req,db,key,{op:'message',code:scope,text,attachment})
+   const response=await rooms(req,db,key,{op:'message',code:scope,text,attachment},{env,ctx})
    success=response.ok
    return response
   }
   const sent=await sql("INSERT INTO circle_chat(thread,sender,message,sent,attachment) SELECT thread,?,?,?,? FROM circle_edges WHERE thread=? AND state='active' AND (a=? OR b=?)",key,text,Date.now(),JSON.stringify(attachment),scope,key,key).run()
   if(!sent.meta.changes)return fail('Conversation closed.',403)
   success=true
+  await pushChat(env,ctx,req,[recipient],scope)
   return json({ok:true})
  }finally{
   if(!success){

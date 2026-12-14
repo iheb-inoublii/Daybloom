@@ -3,9 +3,19 @@ if(typeof navigator!=='undefined'&&navigator.serviceWorker?.addEventListener){
  if(!event.isTrusted||!event.source||event.source.scriptURL!==location.origin+'/sw.js')return
  const msg=event.data
  if(msg?.type==='voiceRefresh'){socialAt=0;return}
- if(msg?.type!=='voiceClick')return
+ if(msg?.type==='chatRefresh'){socialAt=0;if(room)pollRoom();return}
+ if(msg?.type!=='voiceClick'&&msg?.type!=='chatClick')return
  for(let n=0;n<80&&(!ready||!data.prefs||!account);n++)await new Promise(ok=>setTimeout(ok,250))
  if(!ready||signedOut||!data.prefs)return
+ if(msg.type==='chatClick'){
+  if(msg.thread?.startsWith('room-')){
+   if(room&&'room-'+room.code===msg.thread)return openChat(msg.thread)
+   if(!room)goto('Study rooms')
+   return toast('Open the invited room to see its messages.')
+  }
+  await refreshSocial()
+  return openChat(msg.thread)
+ }
  if(activeCall)return
  if(!modal.open)goto('Friends')
  for(let n=0;n<4;n++){

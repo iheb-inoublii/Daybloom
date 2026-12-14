@@ -33,8 +33,8 @@ export default {
     if(!owner||req.headers.get('X-Daybloom')!==key)return fail('Sign in again',401)
     if(u.pathname.startsWith('/api/recovery/'))return recoveryAPI(req,env,owner,u.pathname)
     if(u.pathname==='/api/community')return community(req,env,owner,key)
-    if(upload)return u.pathname.includes('/message/')?messageFile(req,env,key,u.pathname):roomFile(req,env,key,u.pathname)
-    if(u.pathname==='/api/friends'||u.pathname.startsWith('/api/friends/'))return friendsApi(req,env.DB,owner,key,u.pathname,env)
+    if(upload)return u.pathname.includes('/message/')?messageFile(req,env,key,u.pathname,ctx):roomFile(req,env,key,u.pathname)
+    if(u.pathname==='/api/friends'||u.pathname.startsWith('/api/friends/'))return friendsApi(req,env.DB,owner,key,u.pathname,env,ctx)
     if(u.pathname==='/api/room'){
      const res=await rooms(req,env.DB,key,null,{env,ctx})
      if(res.ok&&req.method==='POST'&&res.headers.get('X-Room-Cleanup'))await cleanFiles(env).catch(()=>{})

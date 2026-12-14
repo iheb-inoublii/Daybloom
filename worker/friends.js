@@ -18,7 +18,7 @@ async function circleFind(db,handle){
  const row=(await db.prepare('SELECT uid FROM bloom_profiles WHERE handle=?').bind(handle).all()).results[0]
  if(row)return circlePerson(db,await fingerprint('bloom:'+row.uid),handle)
 }
-async function friendsApi(req,db,owner,key,path,env){
+async function friendsApi(req,db,owner,key,path,env,ctx){
  const sql=(q,...args)=>db.prepare(q).bind(...args),one=async(...q)=>(await sql(...q).all()).results[0]
  const now=Date.now(),post=req.method==='POST'
  const local=owner.startsWith('bloom:')?await one('SELECT handle FROM bloom_profiles WHERE uid=?',owner.slice(6)):null
@@ -72,6 +72,7 @@ async function friendsApi(req,db,owner,key,path,env){
    thread=edge.thread
    const sent=await sql("INSERT INTO circle_chat(thread,sender,message,sent) SELECT thread,?,?,? FROM circle_edges WHERE thread=? AND state='active'",key,msg,now,thread).run()
    if(!sent.meta.changes)return fail('This conversation has closed.',403)
+   await pushChat(env,ctx,req,[them.id],thread)
   }else return fail('Action unavailable.',403)
  }
  const results=(await sql(`SELECT e.thread,e.state,e.sender=? AS outgoing,p.label,p.seen,

@@ -29,13 +29,24 @@ async function voicePush(env,owner,origin,notice){
  const list=(await env.DB.prepare('SELECT c.endpoint,c.publicKey,c.authKey FROM voice_devices c JOIN web_devices w ON w.endpoint=c.endpoint AND w.owner=c.owner WHERE c.owner=? AND w.expires>? LIMIT 6').bind(owner,Date.now()).all()).results
  await Promise.allSettled(list.map(async d=>sendWebPush(env,d.endpoint,origin,await voicePayload(d,notice))))
 }
+async function pushChat(env,ctx,req,owners,thread){
+ if(!env?.VAPID_JWK||!owners.length)return
+ const origin=new URL(req.url).origin
+ const work=(async()=>{
+  const devices=(await env.DB.prepare('SELECT c.endpoint,c.publicKey,c.authKey FROM message_devices c JOIN web_devices w ON w.endpoint=c.endpoint AND w.owner=c.owner WHERE c.owner IN ('+owners.map(()=>'?').join(',')+') AND w.expires>? LIMIT 42').bind(...owners,Date.now()).all()).results
+  const notice={type:'chat',thread}
+  await Promise.allSettled(devices.map(async d=>sendWebPush(env,d.endpoint,origin,await voicePayload(d,notice),'900')))
+ })().catch(()=>{})
+ if(ctx?.waitUntil)ctx.waitUntil(work)
+ else await work
+}
 async function declineVoice(req,db){
  const b=await req.json().catch(()=>null)
  if(!/^[A-Z2-9]{10}$/.test(b?.code)||typeof b.reject!=='string'||b.reject.length!==36)return fail('Unavailable',400)
  await db.prepare("DELETE FROM study_rooms WHERE code=? AND expires>? AND json_extract(body,'$.ring')=1 AND json_extract(body,'$.reject')=?").bind(b.code,Date.now(),b.reject).run()
  return json({ok:true})
 }
-async function sendWebPush(env,endpoint,origin,payload=null){
+async function sendWebPush(env,endpoint,origin,payload=null,ttl='35'){
  if(!validPush(endpoint))return false
  const jwk=JSON.parse(env.VAPID_JWK)
  const key=await crypto.subtle.importKey('jwk',jwk,pkAlgo,false,['sign'])
@@ -43,7 +54,7 @@ async function sendWebPush(env,endpoint,origin,payload=null){
  const jwt=enc({typ:'JWT',alg:'ES256'})+'.'+enc({aud:new URL(endpoint).origin,sub:origin+'/',exp:Math.floor(Date.now()/1000)+3600})
  const sig=await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},key,packText(jwt))
  const auth='vapid t='+jwt+'.'+pushEncode(sig)+', k='+publicVapid(jwk)
- const res=await fetch(endpoint,{method:'POST',headers:{TTL:payload?'35':'900',Urgency:'high',Authorization:auth,...payload?{'Content-Encoding':'aes128gcm','Content-Type':'application/octet-stream'}:{}},redirect:'error',body:payload||new Uint8Array(0),signal:AbortSignal.timeout(8000)})
+ const res=await fetch(endpoint,{method:'POST',headers:{TTL:payload?ttl:'900',Urgency:'high',Authorization:auth,...payload?{'Content-Encoding':'aes128gcm','Content-Type':'application/octet-stream'}:{}},redirect:'error',body:payload||new Uint8Array(0),signal:AbortSignal.timeout(8000)})
  if([404,410].includes(res.status))await env.DB.prepare('DELETE FROM web_devices WHERE endpoint=?').bind(endpoint).run()
  return res.ok||[404,410].includes(res.status)
 }
@@ -64,15 +75,16 @@ async function pushAction(req,env,owner,b){
  const linked=(await sql('SELECT expires FROM web_devices WHERE endpoint=? AND owner=? AND expires>?',endpoint,owner,now).all()).results[0]
  const tick=(await sql('SELECT last_tick FROM web_wakeup WHERE id=?',1).all()).results[0]
  const calls=!!linked&&(await sql('SELECT endpoint FROM voice_devices WHERE endpoint=? AND owner=?',endpoint,owner).all()).results.length>0
- return json({calls,publicKey:publicVapid(JSON.parse(env.VAPID_JWK)),linked:!!linked,scheduler:!!env.CRON_SECRET,recent:!!tick&&now-tick.last_tick<180000})
+ const messages=!!linked&&(await sql('SELECT endpoint FROM message_devices WHERE endpoint=? AND owner=?',endpoint,owner).all()).results.length>0
+ return json({calls,messages,publicKey:publicVapid(JSON.parse(env.VAPID_JWK)),linked:!!linked,scheduler:!!env.CRON_SECRET,recent:!!tick&&now-tick.last_tick<180000})
  }
  if(!validPush(endpoint))return fail('Unsupported push provider. Try another browser.')
  if(!await allowed(db,'subscribe:'+owner,12,3600000))return fail('Please wait before trying again.')
  if(b.op==='pushOn'){
- if(b.calls&&(!/^[\w-]{87}$/.test(b.publicKey)||!/^[\w-]{22}$/.test(b.authKey)))return fail('Reconnect browser alerts.')
+ if((b.calls||b.messages)&&(!/^[\w-]{87}$/.test(b.publicKey)||!/^[\w-]{22}$/.test(b.authKey)))return fail('Reconnect browser alerts.')
  await sql('DELETE FROM web_devices WHERE expires<=?',now).run()
  if((await sql('SELECT endpoint FROM web_devices WHERE owner=? AND endpoint<>? LIMIT 6',owner,endpoint).all()).results.length>=6)return fail('Six browsers are already connected.')
- await db.batch([sql('INSERT OR REPLACE INTO web_devices VALUES(?,?,?,?)',endpoint,owner,now+30*86400000,device),sql('DELETE FROM voice_devices WHERE endpoint=?',endpoint),...b.calls?[sql('INSERT INTO voice_devices VALUES(?,?,?,?)',endpoint,owner,b.publicKey,b.authKey)]:[]])
+ await db.batch([sql('INSERT OR REPLACE INTO web_devices VALUES(?,?,?,?)',endpoint,owner,now+30*86400000,device),sql('DELETE FROM voice_devices WHERE endpoint=?',endpoint),sql('DELETE FROM message_devices WHERE endpoint=?',endpoint),...b.messages?[sql('INSERT INTO message_devices VALUES(?,?,?,?)',endpoint,owner,b.publicKey,b.authKey)]:[],...b.calls?[sql('INSERT INTO voice_devices VALUES(?,?,?,?)',endpoint,owner,b.publicKey,b.authKey)]:[]])
  return json({ok:true})
  }
  if(b.op==='pushTest'&&(await sql('SELECT owner FROM web_devices WHERE endpoint=? AND owner=? AND expires>?',endpoint,owner,now).all()).results.length){

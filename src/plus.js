@@ -276,7 +276,7 @@ function additions(){
  Progress:[btn('go:Insights','Monthly report','soft'),btn('go:Garden','My garden','soft')],
  Habits:[btn('go:Garden','My garden','soft')],
  'Phone break':[tool('Distract','plus','Log distraction'),tool('Challenge','target','Phone-free challenge'),tool('Blocker','shield-check','Website blocker')],
- Friends:[btn('notifications',icon('bell',16)+'Call alerts','soft'),tool('Ranking','trophy','Study challenge'),tool('Customize','user','My profile')],
+ Friends:[btn('notifications',icon('bell',16)+'Message & call alerts','soft'),tool('Ranking','trophy','Study challenge'),tool('Customize','user','My profile')],
  'Study rooms':room?[tool('Zen','expand','Full screen'),btn('lifeMix','Sound mixer','soft'),tool('Group','users',room.permanent?'Save shortcut':'Keep group'),tool('Lobby','door-open','Back to lobby'),tool('Board','pencil','Whiteboard')]:[tool('Groups','users','Saved groups'),btn('lifeBrowse','Public rooms','soft')]
  }
  if(page==='Study rooms'&&room?.direct)return ''

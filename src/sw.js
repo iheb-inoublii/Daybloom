@@ -24,12 +24,22 @@ self.addEventListener('notificationclick',event=>{
  const tabs=await clients.matchAll({type:'window',includeUncontrolled:true})
  const tab=tabs.find(t=>new URL(t.url).pathname==='/')
  const selected=tab?await tab.focus():await clients.openWindow('/')
+ if(selected&&note.data?.type==='chat')selected.postMessage({type:'chatClick',thread:note.data.thread})
  if(selected&&call)selected.postMessage({type:'voiceClick',code:call.code,expires:call.expires,action:event.action})
  })())
 })
 self.addEventListener('push',event=>event.waitUntil((async()=>{
  let call
  try{call=event.data?.json()}catch{}
+ if(call?.type==='chat'&&typeof call.thread==='string'){
+  const tabs=await clients.matchAll({type:'window'})
+  for(const tab of tabs)tab.postMessage({type:'chatRefresh'})
+  const visible=tabs.some(t=>t.visibilityState==='visible'&&t.focused)
+  const opts={body:call.thread.startsWith('room-')?'New study room message':'You have a new private message',icon:'/app-192.png',tag:'chat-'+call.thread,data:call}
+  if(visible)opts.silent=true
+  else {opts.renotify=true;opts.vibrate=[150,70,150]}
+  return self.registration.showNotification('Daybloom',opts)
+ }
  if(call?.type==='voice'){
  const tabs=await clients.matchAll({type:'window'})
  for(const tab of tabs)tab.postMessage({type:'voiceRefresh'})

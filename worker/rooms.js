@@ -291,6 +291,7 @@ async function rooms(req,db,key,upload=null,push=null){
     for(const m of r.members)if(m.backup&&(!m.call||!r.members.some(t=>t.call===m.backup.dest)||r.members.filter(t=>t.call&&now-t.seen<60000).length!==2))delete m.backup
     let out=await sql('UPDATE study_rooms SET revision=revision+1, body=?, expires=? WHERE code=? AND revision=?',JSON.stringify(r),record.expires,code,record.revision).run()
     if(!out.meta.changes)continue
+    if(op==='message'&&push)await pushChat(push.env,push.ctx,req,r.members.filter(m=>m.id!==key&&!m.gone).map(m=>m.id),'room-'+code)
     if(['backup','bye','leave','depart','remove','call'].includes(op))await sql("DELETE FROM room_signals WHERE code=? AND dest GLOB 'bridge:*'",code).run()
   }
   if(['leave','depart','bye'].includes(op))return json({closed:true})
