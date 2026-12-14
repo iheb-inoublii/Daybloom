@@ -19,7 +19,7 @@ function builtInSpeak(word,ticket){
  if(!localTimer)return failed()
  if(!speechWorker){
  speechWorker=new Worker('/german-v1.js')
- toast('Loading German voice…')
+ voiceStatus('Loading German voice…')
  }
  speechWorker.onerror=failed
  speechWorker.onmessage=async({data})=>{
@@ -34,7 +34,7 @@ function builtInSpeak(word,ticket){
  const source=localTimer.createBufferSource()
  source.buffer=buffer;source.connect(localTimer.destination)
  source.onended=()=>{if(speechSource===source)speechSource=null;source.disconnect()}
- speechSource=source;source.start()
+ speechSource=source;source.start();if($('#voiceState'))voiceStatus('Daybloom German · Ready')
  }catch{failed()}
  }
  speechTimeout=setTimeout(failed,25000)
@@ -51,6 +51,7 @@ function speakWord(word,chosen){
  const u=new SpeechSynthesisUtterance(word)
  u.voice=voice;u.lang=voice.lang.replace('_','-');u.rate=.83
  u.onerror=e=>{if(!['interrupted','canceled'].includes(e.error))builtInSpeak(word,ticket)}
+ if($('#voiceState'))voiceStatus(voice.name+' · Ready')
  window.speechSynthesis.speak(u)
  }catch{builtInSpeak(word,ticket)}
 }

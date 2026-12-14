@@ -1,3 +1,13 @@
+dialog .interview .question{margin:16px 0 12px;padding:16px}
+.interview .question p{margin:6px 0 0;font-size:.92rem;font-weight:500}
+.interview .tools{margin:0 0 10px}
+.interview #voiceState,.interview #heard:not(:empty){padding:10px 12px;background:var(--tint);color:var(--purple);font-size:.875rem;line-height:1.55;border-radius:12px;overflow-wrap:anywhere}
+.interview #voiceState:empty{display:none}
+.interview details{font-size:.875rem;margin:10px 0 14px}
+.interview summary{color:var(--purple);cursor:pointer;font-weight:650}
+.interview .outline[aria-pressed=true]{background:var(--accent);color:white}
+.interview #heard:not(:empty){margin:8px 0}
+.interview [disabled]{opacity:.64;cursor:wait}
 [data-dragcall]{cursor:move;touch-action:none;padding:4px 7px;font-size:1.3rem;color:var(--muted)}
 #callDock:not(.compact){resize:horizontal;overflow:auto;min-width:min(220px,90vw);max-width:min(540px,94vw)}
 #callDock.compact [data-dragcall]{display:none}

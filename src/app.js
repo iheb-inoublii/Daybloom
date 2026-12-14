@@ -22,8 +22,8 @@ const progress=n=>`<div class="track"><div style="width:${n}%"></div></div>`
 const empty=(i,t,sub='')=>`<div class="empty">${icon(i,30)}<strong>${t}</strong>${sub}</div>`
 const title=(t,right='')=>`<div class="row heading"><h2>${t}</h2>${right}</div>`
 const tabs=(action,options,chosen)=>`<div class="tabs">${options.map(t=>btn(action+':'+t,t,chosen==t?'on':'')).join('')}</div>`
-function toast(t){clearTimeout(toastId);let el=$('#toast');if(modal.open)modal.appendChild(el);el.textContent=t;el.className='show';toastId=setTimeout(()=>el.className='',3500)}
-modal.addEventListener('close',()=>{if(modal.contains($('#toast')))document.body.appendChild($('#toast'))})
+function toast(t){clearTimeout(toastId);let el=$('#toast');if(modal.open)modal.appendChild(el);el.setAttribute?.('role','status');el.textContent=t;el.className='show';toastId=setTimeout(()=>el.className='',3500)}
+modal.addEventListener('close',()=>{if(!modal.open&&interviewSession)endInterview();if(modal.contains($('#toast')))document.body.appendChild($('#toast'))})
 function samples(){
  const a=[['Review German vocabulary','German',25,'09:00'],['Update my CV','Career',45,'10:00'],['Complete a coding lesson','Study',50,'11:00'],['Go to the gym','Fitness',60,'16:00'],['Evening walk','Health',20,'18:00']]
  return [{id:'prefs',kind:'prefs'},...a.map(([name,cat,min,time],i)=>({id:'demo'+i,kind:'task',date:day(),name,cat,min,time,example:true,high:false})),
@@ -124,6 +124,7 @@ function planner(){
  <section class="card gap">${title('Unfinished from earlier days')}${taskRows(all('task').filter(t=>!t.done&&t.date<date).sort((a,b)=>b.date.localeCompare(a.date)))}</section>`
 }
 function dialog(t,content,submit,save='Save',id=''){
+ if(interviewSession)endInterview()
  if(modal.contains($('#toast')))document.body.appendChild($('#toast'))
  modal.innerHTML=`<form><div class="row heading"><h2>${t}</h2>${ib('close','x','Close')}</div>${content}
  ${submit?`<footer>${id?ib('delete:'+id,'trash-2','Delete','danger'):''}<button class="primary" type="submit">${save}</button></footer>`:''}</form>`

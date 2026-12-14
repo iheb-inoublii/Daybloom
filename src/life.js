@@ -201,22 +201,191 @@ const practiceLines=[
  ['Wann können Sie anfangen?','Ich kann nächsten Monat anfangen.','I can start next month.'],
  ['Haben Sie noch Fragen?','Wie sieht ein typischer Arbeitstag aus?','What does a typical workday look like?']
 ]
+let interviewSession=null,localEar=null,localReady=false,earTimeout,devicePractice=false
+function releaseEar(){
+ clearTimeout(earTimeout)
+ localEar?.terminate();localEar=null;localReady=false
+}
+function endInterview(){
+ const s=interviewSession
+ if(!s)return
+ interviewSession=null
+ s.cancel?.()
+ speechTicket++;stopGerman()
+ if(!localReady)releaseEar()
+ else earTimeout=setTimeout(releaseEar,60000)
+}
+function speechNotice(s,text){
+ if(interviewSession===s&&s.info.isConnected&&s.info.textContent!==text)s.info.textContent=text
+}
+function stopAttempt(s){
+ clearTimeout(s.limit);s.limit=null
+ const stop=s.cancel;s.cancel=null;s.finish=null
+ if(stop)stop()
+ s.button.textContent='Practice aloud';s.button.removeAttribute('aria-pressed')
+ s.local.disabled=false
+}
+function offerLocal(s,message){
+ stopAttempt(s)
+ speechNotice(s,message)
+ s.help.open=true
+}
+function answerText(s,value){
+ if(interviewSession!==s||!s.input.isConnected)return
+ stopAttempt(s)
+ if(!value?.trim())return speechNotice(s,'No words detected. Move closer to the microphone and retry.')
+ s.input.value=value.trim()
+ speechNotice(s,'Here’s what I heard. You can edit the text below.')
+ s.input.form.requestSubmit()
+}
 function dialogue(i){
+ endInterview()
  const [q,a,en]=practiceLines[i]
- dialog('German interview · '+(i+1)+' / '+practiceLines.length,'<h2>'+q+'</h2>'+btn('lifeHear:'+i,'Hear question','soft')+'<div class="question gap">'+a+'<p>'+en+'</p></div>'+strip(btn('lifeModel:'+i,'Hear answer','soft'),btn('lifeMic:'+i,'Practice aloud','outline'))+blank('Optional speech recognition may send audio to your browser provider. Feedback compares recognized words, not accent.')+field('Your answer','spoken','','text','autocomplete=off')+'<p id="heard"></p>'+btn('lifeTalk:'+((i+1)%practiceLines.length),'Next question','link'),v=>{
- const words=s=>s.toLowerCase().replace(/[^a-zäöüß ]/g,'').trim().split(/ +/)
- const said=words(v.spoken),missing=words(a).filter(w=>!said.includes(w))
+ dialog('German interview · '+(i+1)+' / '+practiceLines.length,
+ '<div class="interview"><div class="row wrapline"><h2 lang="de">'+q+'</h2>'+btn('lifeHear:'+i,icon('volume-2',17)+'Hear question','soft')+'</div>'+
+ '<div class="question"><span lang="de">'+a+'</span><p>'+en+'</p></div>'+
+ strip(btn('lifeModel:'+i,icon('volume-2',17)+'Hear answer','soft'),btn('lifeMic:'+i,'Practice aloud','outline'))+
+ '<div id="voiceState" role="status" aria-live="polite"></div>'+
+ '<details id="practiceOptions"><summary>On-device practice & privacy</summary><p>Standard recognition may send audio to your browser provider. On-device practice keeps audio here. It downloads about 133 MB the first time and may take a moment to process.</p>'+btn('lifeLocal','Use on-device German','soft')+(devicePractice&&(window.SpeechRecognition||window.webkitSpeechRecognition)?btn('lifeBrowser:'+i,'Use browser recognition','link'):'')+'</details>'+
+ field('Your answer','spoken','','text','lang="de" autocomplete="off" placeholder="Speak or type in German"')+
+ '<div id="heard" role="status"></div><small>Feedback compares words, not accent.</small></div>'+
+ btn('lifeTalk:'+((i+1)%practiceLines.length),'Next question','link'),v=>{
+ const words=s=>s.toLowerCase().normalize('NFC').replace(/ß/g,'ss').replace(/[^a-zäöü]+/g,' ').trim().split(/ +/).filter(Boolean)
+ const said=words(v.spoken),expected=words(a)
+ if(!said.length){$('#heard').textContent='Speak or type an answer first.';return false}
+ const missing=expected.filter(word=>{const pos=said.indexOf(word);if(pos===-1)return true;said.splice(pos,1);return false})
  $('#heard').textContent=missing.length?'Try these words again · '+missing.join(', '):'You included all the key words.'
  return false
  },'Compare words')
+ const s=interviewSession={button:modal.querySelector('[data-action^="lifeMic:"]'),input:modal.querySelector('[name=spoken]'),info:$('#voiceState'),help:$('#practiceOptions'),local:modal.querySelector('[data-action="lifeLocal"]')}
+ s.input.oninput=()=>{$('#heard').textContent=''}
+ if(devicePractice||!window.SpeechRecognition&&!window.webkitSpeechRecognition){
+  s.help.open=!localReady;s.device=true
+  if(localReady)s.local.textContent='Start on-device practice'
+  speechNotice(s,localReady?'On-device German is ready. Tap Practice aloud to start.':'Use on-device German below to enable speech recognition here.')
+ }else speechNotice(s,'Practice aloud uses your browser’s speech service. Audio may be sent to its provider.')
 }
-function hearGerman(){
+function playLine(text){
+ const s=interviewSession
+ if(s){stopAttempt(s);speechNotice(s,'Preparing German audio…')}
+ speakWord(text)
+}
+function hearGerman(device=false){
+ const s=interviewSession
+ if(!s||!modal.open)return
+ if(s.cancel){
+  if(s.finish)s.finish()
+  else{stopAttempt(s);speechNotice(s,'Stopped. Tap Practice aloud to try again.')}
+  return
+ }
+ speechTicket++;stopGerman();clearTimeout(earTimeout)
+ $('#heard').textContent=''
+ if(device){s.device=true;devicePractice=true}
+ if(s.device){
+  if(!device&&!localReady&&!devicePractice)return offerLocal(s,'Select Use on-device German below to download the speech model.')
+  return startLocal(s)
+ }
  const Rec=window.SpeechRecognition||window.webkitSpeechRecognition
- if(!Rec)return toast('Speech recognition unavailable. Type the answer instead.')
- const el=modal.querySelector('[name=spoken]'),rec=new Rec()
- rec.lang='de-DE';rec.onresult=e=>{if(el.isConnected&&modal.open){el.value=e.results[0][0].transcript;modal.querySelector('form').requestSubmit()}}
- rec.onerror=()=>toast('Could not hear you. Try typing instead.')
- modal.addEventListener('close',()=>rec.abort(),{once:true});rec.start()
+ let rec
+ try{
+  rec=new Rec()
+  rec.lang='de-DE';rec.interimResults=true;rec.continuous=false
+  const current=()=>interviewSession===s&&s.cancel===cancel
+  const cancel=()=>{rec.onresult=rec.onend=rec.onstart=rec.onerror=null;try{rec.abort()}catch{}}
+  s.cancel=cancel;s.button.textContent='Cancel';s.local.disabled=true
+  speechNotice(s,'Waiting for microphone access…')
+  rec.onstart=()=>{
+   if(!current())return
+   speechNotice(s,'Listening… Say your answer in German.')
+   s.button.textContent='Stop listening';s.button.setAttribute('aria-pressed','true')
+   s.finish=()=>{s.finish=null;rec.stop()}
+  }
+  rec.onresult=e=>{
+   if(!current())return
+   const results=Array.from(e.results),text=results.map(r=>r[0].transcript).join(' ')
+   if(results.some(r=>r.isFinal===false)){speechNotice(s,'Listening… '+text);return}
+   answerText(s,text)
+  }
+  rec.onerror=e=>{
+   if(!current())return
+   const errors={'not-allowed':'Microphone access blocked. Allow the microphone for Daybloom in site settings and retry.','audio-capture':'No microphone available. Check the input device and retry.','no-speech':'No speech detected. Tap Practice aloud and speak after Listening appears.'}
+   if(errors[e.error]){stopAttempt(s);speechNotice(s,errors[e.error])}
+   else offerLocal(s,'Browser recognition is unavailable. Try on-device German below or type your answer.')
+  }
+  rec.onend=()=>{if(current()){stopAttempt(s);speechNotice(s,'No final answer received. Try again or choose on-device German.')}}
+  s.limit=setTimeout(()=>{if(current())offerLocal(s,'Recognition timed out. Retry or use on-device German.')},22000)
+  rec.start()
+ }catch{offerLocal(s,'Browser recognition could not start. Try on-device German below.')}
+}
+function startLocal(s){
+ clearTimeout(earTimeout)
+ const current=()=>interviewSession===s&&s.cancel===cancel
+ let stream,input,processor
+ const closeMic=()=>{stream?.getTracks().forEach(t=>t.stop());processor?.disconnect();input?.disconnect();if(processor)processor.onaudioprocess=null}
+ const cancel=()=>{closeMic();clearTimeout(s.limit);if(!localReady||s.processing)releaseEar();s.processing=false}
+ s.cancel=cancel;s.local.disabled=true;s.button.textContent='Cancel'
+ const failed=msg=>{if(!current())return;stopAttempt(s);speechNotice(s,msg)}
+ const failModel=()=>{if(current()){releaseEar();failed('On-device speech could not load. Check your connection and free memory, or type your answer.')}}
+ try{
+  sound()
+  if(!localTimer||!navigator.mediaDevices?.getUserMedia)return failed('Microphone capture is unavailable here. Try a regular browser tab.')
+  localEar??=new Worker('/thorsten-1.js?practice=1')
+  localEar.onerror=failModel
+  localEar.onmessage=({data})=>{
+   if(!current())return
+   if(data.error)return failModel()
+   if(data.progress!=null)return speechNotice(s,'Loading on-device German · '+data.progress+'%')
+   if(data.ready){
+    localReady=true;stopAttempt(s);s.help.open=false
+    s.local.textContent='Start on-device practice'
+    speechNotice(s,'On-device German is ready. Tap Practice aloud to start.')
+    return
+   }
+   s.processing=false;answerText(s,data.text)
+  }
+  if(!localReady){
+   releaseVoice()
+   speechNotice(s,'Loading on-device German…')
+   s.limit=setTimeout(failModel,180000)
+   localEar.postMessage({listen:true});return
+  }
+  speechNotice(s,'Waiting for microphone access…')
+  s.limit=setTimeout(()=>failed('Microphone request timed out. Try again.'),30000)
+  navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true},video:false}).then(media=>{
+   stream=media
+   if(!current()){closeMic();return}
+   clearTimeout(s.limit)
+   const sr=localTimer.sampleRate,pcm=new Float32Array(sr*10)
+   let length=0,last=0
+   s.finish=()=>{
+    if(!current()||!s.finish)return
+    s.finish=null;clearTimeout(s.limit);closeMic()
+    if(!last||length<sr*.25)return failed('No speech detected. Check your microphone and try again.')
+    const samples=new Float32Array(Math.floor(length*16000/sr))
+    for(let i=0;i<samples.length;i++){
+     const a=Math.floor(i*sr/16000),b=Math.max(a+1,Math.floor((i+1)*sr/16000))
+     for(let j=a;j<b;j++)samples[i]+=pcm[j]/(b-a)
+    }
+    s.processing=true;s.button.textContent='Cancel'
+    speechNotice(s,'Checking your German on this device…')
+    s.limit=setTimeout(failModel,60000)
+    localEar.postMessage({listen:true,samples},[samples.buffer])
+   }
+   input=localTimer.createMediaStreamSource(stream)
+   processor=localTimer.createScriptProcessor(4096,1,1)
+   processor.onaudioprocess=e=>{
+    if(!current()||!s.finish)return
+    const frames=e.inputBuffer.getChannelData(0).subarray(0,pcm.length-length)
+    pcm.set(frames,length);length+=frames.length
+    if(frames.some(v=>Math.abs(v)>.012))last=length
+    if(length>=pcm.length||last&&length-last>sr*1.35)s.finish()
+   }
+   input.connect(processor);processor.connect(localTimer.destination)
+   s.button.textContent='Stop listening';s.button.setAttribute('aria-pressed','true')
+   speechNotice(s,'Listening locally… Speak in German, then pause or tap Stop listening.')
+   s.limit=setTimeout(s.finish,10500)
+  }).catch(e=>failed(e.name==='NotAllowedError'?'Allow microphone access in site settings and try again.':'Unable to record. Check your microphone and retry.'))
+ }catch{failModel()}
 }
 document.addEventListener('visibilitychange',()=>{
  if(!ready||signedOut||!document.hidden||!prefs().countAway||timer().mode!=='Focus'||!timer().end||timer().end<Date.now())return
@@ -256,9 +425,11 @@ async function lifeAction(a,id){
  case 'lifeMove':gymReset();tab='Workouts';exercise=gymIndex.find(m=>m.id===id)?.name||'';goto('Fitness');return gymSelect(gymIndex.find(m=>m.id===id))
  case 'lifeMuscle':gymReset();gymFilters.muscle=id;tab='Workouts';indexGym();matchGym();return goto('Fitness')
  case 'lifeTalk':return dialogue(+id)
- case 'lifeHear':return speakWord(practiceLines[+id][0])
- case 'lifeModel':return speakWord(practiceLines[+id][1])
+ case 'lifeHear':return playLine(practiceLines[+id][0])
+ case 'lifeModel':return playLine(practiceLines[+id][1])
  case 'lifeMic':return hearGerman()
+ case 'lifeLocal':return hearGerman(true)
+ case 'lifeBrowser':devicePractice=false;return dialogue(+id)
  case 'lifeOffline':return offlineSetting()
  case 'lifeCalendar':return calendarPlan()
  case 'lifeAway':return dialog('Track interruptions',blank('When enabled, switching tabs or locking the phone during focus logs the time. No websites or app names are recorded.')+check('countAway','Count tab switches',prefs().countAway),v=>change({...prefs(),countAway:!!v.countAway}))

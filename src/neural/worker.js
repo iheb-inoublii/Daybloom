@@ -11,11 +11,13 @@ async function asset(id){
  const response=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer'})
  if(!response.ok)throw Error('Voice download unavailable')
  const reader=response.body.getReader(),pieces=[]
+ let previous=-1
  while(true){
  const {done,value}=await reader.read()
  if(done)break
  loaded+=value.length;pieces.push(value)
- self.postMessage({progress:Math.min(99,Math.floor(loaded/924536))})
+ const progress=Math.min(99,Math.floor(loaded/(id==='asr'||self.location?.search==='?practice=1'?1325166:924536)))
+ if(previous!==progress){previous=progress;self.postMessage({progress})}
  }
  bytes=await new Blob(pieces).arrayBuffer()
  }
@@ -43,7 +45,48 @@ async function pronounce({session,ph,data},text,slow){
  const result=await session.run({input:new ort.Tensor('int64',BigInt64Array.from(ids,BigInt),[1,ids.length]),input_lengths:new ort.Tensor('int64',BigInt64Array.of(BigInt(ids.length)),[1]),scales:new ort.Tensor('float32',Float32Array.of(.5,slow?1.17:1.05,.333),[3])})
  return result.output.data
 }
+// German CTC model by Oliver Guhr, MIT. ONNX int8 export by Rafaelmstori.
+// https://huggingface.co/Rafaelmstori/wav2vec2-base-german-cv9-onnx
+assets.asr='https://huggingface.co/Rafaelmstori/wav2vec2-base-german-cv9-onnx/resolve/23ac47b38595eaeb208415b66c0788bbaaa529c9/model_quantized.onnx'
+hashes.asr='W7s62pIzsXHF/MQLk6CkqvbXoM7NqpwcgL6FY3HZGVE='
+let practiceEngine
+async function openPractice(){
+ const [model,wasm]=await Promise.all(['asr','simd'].map(asset))
+ ort.env.wasm.numThreads=1;ort.env.wasm.simd=true;ort.env.wasm.proxy=false
+ const path=URL.createObjectURL(new Blob([wasm],{type:'application/wasm'}))
+ ort.env.wasm.wasmPaths={'ort-wasm-simd.wasm':path}
+ try{return await ort.InferenceSession.create(model,{executionProviders:['wasm'],enableCpuMemArena:false})}
+ finally{URL.revokeObjectURL(path)}
+}
+async function transcribe(samples){
+ const n=samples.length
+ if(n<4000||n>192000)return ''
+ let mean=0,power=0
+ for(const x of samples){mean+=x;power+=x*x}
+ mean/=n
+ const rms=Math.sqrt(Math.max(0,power/n-mean*mean))
+ if(rms<.0005)return ''
+ for(let i=0;i<n;i++)samples[i]=(samples[i]-mean)/rms
+ const out=await practiceEngine.run({input_values:new ort.Tensor('float32',samples,[1,n])})
+ const logits=out.logits||Object.values(out)[0],width=logits.dims[2],labels=' abcdefghijklmnopqrstuvwxyzßäöü'
+ let prev=-1,text=''
+ for(let i=0;i<logits.data.length;i+=width){
+  let k=0
+  for(let j=1;j<width;j++)if(logits.data[i+j]>logits.data[i+k])k=j
+  if(k!==prev&&k<labels.length)text+=labels[k]
+  prev=k
+ }
+ return text.trim().replace(/ +/g,' ')
+}
+async function practiceMessage({samples}){
+ try{
+  practiceEngine??=await openPractice()
+  if(!samples)self.postMessage({ready:true})
+  else self.postMessage({text:await transcribe(samples)})
+ }catch(e){self.postMessage({error:String(e.message||e).slice(0,200)})}
+}
 self.onmessage=async({data})=>{
+ if(data.listen)return practiceMessage(data)
  pending=data
  if(working)return
  working=true
