@@ -1,0 +1,73 @@
+html.dark,html.scenic{background:var(--canvas);color:var(--ink)}
+html.scenic body{background:radial-gradient(ellipse at 82% 0%,var(--wash),transparent 70%) fixed;min-height:100vh}
+:is(html.dark,html.scenic) :is(aside,.card,dialog,.outline,.mobileDock,:where(#callDock),.notification,.streak,.bubble,.authPanel){background:var(--panel);color:var(--ink);border-color:var(--line)}
+html.dark :is(.settings,.task){background:transparent}
+html.dark :is(.accountLine,.mark:not(.marked),.week button:not(.selected),.question,.round,.pick,.tabs,.filters small,.gymRegions button,.gymPic,.gymPic img,.callControls .ib,.fileBubble,.banner,.authBody,.track,.rounds i:not(.done)){background:var(--raised);border-color:var(--line);color:var(--ink)}
+html.dark :is(input,textarea,select){background:var(--canvas);color:var(--ink);border-color:var(--line)}
+html.dark :is(input,textarea)::placeholder{color:var(--muted)}
+:is(html.dark,html.scenic) :is(.soft,.initial,.friendFace,.purple,.reward,.bubble.own,nav button.active,.tabs button.on,.exerciseRow.chosen,.gymRegions button.chosen,.friendRow.reading,.chosen small,.question.purple){background:var(--tint);color:var(--purple);border-color:var(--line)}
+html.dark :is(.tabs button:not(.on),.fileBubble small,.msgReceipt,.filters button:not(.chosen),.settings,.mobileDock button:not(.picked)){color:var(--muted)}
+html.dark :is(.liftLast,.gymKicker,.gymTrend+p b,.bubble b,.msgReceipt.viewed,.link,.filters button.chosen){color:var(--purple)}
+html.dark :is(.soft:hover,.outline:hover,.ib:hover,.exerciseRow:hover,.friendRow:hover,nav button:hover,.settings:hover){background:var(--tint);color:var(--purple)}
+:is(html.dark,html.scenic) :is(.primary,.marked,.week .selected){color:white;background:var(--accent);border-color:transparent}
+:is(html.dark,html.scenic) .primary:hover{background:color-mix(in srgb,var(--accent),black 10%)}
+html.dark .mint,html.dark .question.mint{background:#153e37;color:#8ce6c2}
+html.dark .gold,html.dark .medal{background:#48351e;color:#ffd48a}
+html.dark .pink{background:#49293d;color:#ffadcc}
+html.dark .blue{background:#213956;color:#a6ceff}
+html.dark .teal{background:#173d46;color:#8fdfeb}
+html.dark .danger{color:#ff9caf}
+html.dark :is(.hero,.roomIntro)>.scenery,html.dark .hero>svg{filter:brightness(.7)}
+html.dark.hasWall .hero{background:var(--wall) center/cover}
+html.dark .hero:after,html.dark .roomIntro:after,html.scenic .stage:after{content:'';position:absolute;inset:0;pointer-events:none;z-index:-1;background:linear-gradient(90deg,var(--veil),color-mix(in srgb,var(--veil) 83%,transparent) 30%,transparent 84%)}
+html.dark :is(.hello,.hello h2,.date,.goal,.roomIntro h2,.roomIntro p){color:var(--ink)}
+html.scenic .myScene:after{display:none}
+html.scenic:not(.dark) .stage:not(:has(.theme3)):after{background:linear-gradient(90deg,var(--tint),color-mix(in srgb,var(--tint) 88%,transparent) 26%,transparent 78%)}
+html.scenic #sharedTime{color:var(--ink)}
+html.scenic .theme3+.stageContent #sharedTime{color:white}
+html.scenic .stageContent :is(.chip,small){background:var(--panel);color:var(--purple)}
+html.scenic .stageContent .outline{background:var(--panel);color:var(--ink)}
+html.scenic .stageContent{position:relative;z-index:1}
+html.scenic .themes .current{outline:2px solid var(--purple);outline-offset:3px}
+html.scenic button:focus-visible{outline-color:var(--purple)}
+html.scenic .studio .gap .flex{flex-wrap:wrap}
+html.scenic .studio input[type=range]{accent-color:var(--purple);width:105px}
+@media(max-width:650px){
+ html.dark .hero:after,html.dark .roomIntro:after,html.scenic .stage:after{background:linear-gradient(90deg,var(--veil),color-mix(in srgb,var(--veil) 79%,transparent) 50%,transparent)}
+ html.scenic:not(.dark) .stage:not(:has(.theme3)):after{background:linear-gradient(90deg,var(--tint),color-mix(in srgb,var(--tint) 80%,transparent) 48%,transparent)}
+}
+@media(prefers-reduced-motion:no-preference){
+ .themes button{transition:transform .25s ease,outline-offset .25s}
+ .themes button:hover{transform:translateY(-3px)}
+ .stage>.scenery svg>g[fill="#fff6ec"],.hero>svg>g[fill="#fff6ec"]{animation:drift 27s ease-in-out infinite alternate}
+ .stage>.scenery svg>circle:first-of-type{transform-origin:839px 93px;animation:breatheSun 7s ease-in-out infinite alternate}
+ @keyframes drift{to{transform:translateX(36px)}}
+ @keyframes breatheSun{to{transform:scale(1.13);opacity:.69}}
+ html.scenic :is(aside,.card,.primary,.soft,nav button){transition:background-color .42s,color .3s,border-color .42s,transform .2s}
+}
+@media(prefers-reduced-motion:reduce){*,*:after,*:before{animation:none!important;transition:none!important}}
+html.dark{color-scheme:dark}
+html.dark :is(nav button,.ib){color:var(--muted)}
+html.dark .mobileDock .picked,html.dark nav button.active{color:var(--purple)}
+html.dark .task,html.dark .settings{color:var(--ink)}
+html.dark .stage>.scenery:not(.theme3){filter:brightness(.78)}
+html.dark .stage>.scenery.theme1{filter:hue-rotate(262deg) saturate(.86) brightness(.78)}
+html.dark .stage>.scenery.theme2{filter:hue-rotate(134deg) saturate(1.32) brightness(.78)}
+html.dark .authShell{background:var(--canvas)}
+html.dark .authArt{color:#28234c}
+html.dark .retryPeer{background:var(--tint);color:var(--purple)}
+html.dark .roomIntro .date{color:var(--purple)}
+html.dark .roomIntro>div:last-child{position:relative}
+html.dark h2>svg,html.dark .filters .chosen{color:var(--purple)}
+html.dark .heat .heat1{background:color-mix(in srgb,var(--accent) 25%,var(--panel))}
+html.dark .heat .heat2{background:color-mix(in srgb,var(--accent) 50%,var(--panel))}
+html.dark .heat .heat3{background:color-mix(in srgb,var(--accent) 76%,var(--panel))}
+html.scenic .person{background:linear-gradient(125deg,var(--wash),color-mix(in srgb,var(--accent) 62%,var(--panel)))}
+html.scenic .person .avatar{background:var(--panel);color:var(--purple)}
+html.scenic .track{background:color-mix(in srgb,var(--purple) 18%,var(--panel))}
+html.scenic .brand>svg{filter:hue-rotate(var(--shift))}
+html.dark .roomIntro p,html.dark .hello h2{ text-shadow:0 1px 5px #0006 }
+html.scenic .stage .scenery.myScene{background:var(--wash)}
+.shower{position:absolute;inset:0;pointer-events:none;overflow:hidden;mask-image:linear-gradient(90deg,transparent 5%,black 68%)}
+.shower i{position:absolute;top:-30px;width:1px;height:24px;background:linear-gradient(transparent,#f4fbff9c);animation:softFall 1.4s linear infinite}
+@keyframes softFall{from{transform:rotate(9deg)}to{transform:translate(-68px,430px) rotate(9deg)}}

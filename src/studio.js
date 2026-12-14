@@ -11,7 +11,7 @@ function closeRoomTab(){
  if(exitRequest?.code===room.code)fetch('/api/room',exitRequest.opts).catch(()=>{})
  else requestRoom('bye').catch(()=>{})
 }
-const themes=['Lavender lake','Evergreen','Golden hour','Midnight'],music=['Quiet','Soft piano','Slow synth','Rainfall']
+const themes=['Lavender lake','Evergreen','Golden hour','Midnight'],music=['Quiet','Soft piano','Slow synth','Gentle rain']
 const roomLeft=()=>room.end?Math.max(0,Math.ceil((room.end-Date.now()-roomClock)/1000)):room.mins*60
 const scene=(idx)=>'<div class="scenery theme'+idx+'">'+landscape+'</div>'
 function studio(){
@@ -178,11 +178,9 @@ function listen(id){
  if(soundtrack){clearInterval(soundtrack.beat);soundtrack.ctx.close().catch(()=>{});soundtrack=null}
  if(id){
  let ctx=new AudioContext(),master=ctx.createGain(),beat
- ctx.resume();master.gain.value=.18;master.connect(ctx.destination)
+ ctx.resume();master.gain.value=roomLevel*.32;master.connect(ctx.destination)
  if(id===3){
- let buf=ctx.createBuffer(1,ctx.sampleRate*5,ctx.sampleRate),samples=buf.getChannelData(0),last=0
- for(let i=0;i<samples.length;i++){last=.9*last+.1*(Math.random()*2-1);samples[i]=last}
- let src=ctx.createBufferSource();src.buffer=buf;src.loop=true;src.connect(master);src.start()
+ softShower(ctx,master)
  }else{
  let j=0,notes=[48,55,64,67,62,55,64,55,45,52,60,64,67,60,64,52,41,48,57,60,64,57,60,48,43,50,59,62,69,62,59,50]
  const play=()=>{let t=ctx.currentTime,freq=440*Math.pow(2,(notes[j++%notes.length]-69)/12)
@@ -192,7 +190,7 @@ function listen(id){
  }}
  play();beat=setInterval(play,id===1?480:900)
  }
- soundtrack={ctx,beat,id}
+ soundtrack={ctx,master,beat,id}
  }
  if(page==='Study rooms'&&room)render()
 }

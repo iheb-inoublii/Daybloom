@@ -88,7 +88,7 @@ function render(){
  ${alerts.length?'<div class="banner">'+icon('bell')+esc(alerts[0]) +ib('dismiss','x','Dismiss')+'</div>':''}
  ${additions()}${pages[page]()}${page==='Phone break'?phoneExtra():''}${mobileDock()}
  </div></main>`
- paintTimer();paintExtras();paintDock();restClock();afterPlus()
+ paintTimer();paintExtras();paintDock();restClock();afterPlus();moveScene()
  if(page==='Study rooms'&&room){bindChat();drawTiles();if(chatActive)$('#chatForm input')?.focus?.({preventScroll:true})}
 }
 function dashboard(){

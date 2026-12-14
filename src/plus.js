@@ -29,8 +29,7 @@ function customize(){
  if(!root)return
  const dark=p.mode==='Dark'||(p.mode==='Automatic'&&matchMedia('(prefers-color-scheme: dark)').matches)
  root.classList.toggle('dark',dark);root.dataset.page=page
- const sw=kits[p.color]||kits.Violet
- ;['--accent','--purple','--tint'].forEach((v,i)=>root.style.setProperty(v,dark?['#795de1','#c4b8ff','#383254'][i]:sw[i]))
+ colorScene(root,dark,p)
  root.style.setProperty('--wall',p.wall?'url("'+p.wall+'")':'none')
  root.classList.toggle('hasWall',!!p.wall)
 }

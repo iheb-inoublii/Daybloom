@@ -58,7 +58,7 @@ async function loadMedia(kind){
    const blob=await res.blob()
    if(slot!==roomUrls[kind])return
    slot.url=URL.createObjectURL(blob)
-   if(kind==='cover'&&$('#roomCover'))$('#roomCover').src=slot.url
+   if(kind==='cover'&&$('#roomCover')){$('#roomCover').src=slot.url;customize()}
    return slot.url
   }catch{slot.error=true;if(kind==='cover'&&room?.cover?.id===id)render();throw Error('Unable to load this file. Please retry.')}
  })()
@@ -69,7 +69,7 @@ function customCover(){
  return '<div class="scenery myScene">'+(url?'<img alt="" id="roomCover" src="'+url+'">':'<img alt="" id="roomCover">')+'</div>'
 }
 function roomSound(r){
- if(!r.track)return '<b>'+music[r.music]+'</b>'+(r.music?btn('roomListen',soundtrack?'Mute':'Listen','soft'):'')
+ if(!r.track)return '<b>'+music[r.music]+'</b>'+(r.music?btn('roomListen',soundtrack?'Mute':'Listen','soft')+(soundtrack?'<input id="ambientLevel" type="range" min="0" max="1" step=".05" aria-label="Soundtrack volume" value="'+roomLevel+'">':''):'')
  return '<b>Uploaded MP3</b>'+btn('mp3Play',trackPlayer?'Mute':'Listen','soft')+(trackPlayer?'<input id="trackLevel" type="range" min="0" max="1" step=".05" aria-label="Music volume" value="'+trackPlayer.volume+'">':'')
 }
 async function localListen(){
