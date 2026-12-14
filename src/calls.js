@@ -35,7 +35,7 @@ function chatHtml(r){
 function callPanel(r){
  const me=selfMember(),joined=onCall(),members=r.members.filter(m=>m.call)
  const deviceButton=(k,i,label)=>me[k+'Locked']?'<small>'+label+' locked by admin</small>':btn('roomDevice:'+k,icon(i+(localDevices[k]?'':'-off'),17)+label+(captureBusy===k?' starting…':queuedDevice===k?' queued…':localDevices[k]?' on':' off'),localDevices[k]?'soft':'outline')
- return `<div class="gather gap"><section class="card meeting">${title(icon('video')+'Video call','<span class="chip mint">'+members.length+' in call</span>')}
+ return `<div class="gather gap ${r.direct?'direct':''}"><section class="card meeting">${title(icon('video')+'Video call','<span class="chip mint">'+members.length+' in call</span>')}
  <div class="tiles ${members.length===1?'solo':''}">${(joined?members:r.members).map((m,i)=>{
  const self=m.tag===r.me
  return `<div class="person shade${i%4}"><span class="avatar">${esc(m.alias.slice(0,1).toUpperCase())}</span>
@@ -47,10 +47,10 @@ function callPanel(r){
  ${joined?`<div class="flex wrapline mediaButtons">${deviceButton('mic','mic','Mic')}${deviceButton('cam','video','Camera')}${btn('lifeBlur','Blur','outline')}${btn('roomHang',icon('phone-off',16)+'Leave call','outline danger')}</div>${bridgePanel(r,members)}<p id="networkHelp" hidden role="status"></p><div id="audioHelp" hidden>${btn('roomAudio','Enable sound','soft')}</div><p>Your call continues across Daybloom sections. Screen sharing stops when you switch sections.</p>`:
  '<p>Join with your camera and mic off. Direct connections may reveal your network address to other callers. Daybloom uses Cloudflare and Google STUN for network discovery.</p>'+btn('roomCall',icon('video',18)+'Join call','primary')}
  </section>
- <section class="card conversation">${title(icon('message-circle')+'Room chat','<small>Last 60</small>')}
+ ${r.direct?'':`<section class="card conversation">${title(icon('message-circle')+'Room chat','<small>Last 60</small>')}
  <div id="messages" role="log" aria-live="polite">${chatHtml(r)}</div>
  <form id="chatForm">${messageTools('room')}<input aria-label="Message everyone" maxlength="600" placeholder="Message everyone…" autocomplete="off" value="${esc(chatDraft)}"><button type="submit" class="primary" aria-label="Send message">${icon('send-horizontal',18)}</button></form>
- <small>Visible to current and future room members.</small></section></div>`
+ <small>Visible to current and future room members.</small></section>`}</div>`
 }
 function bindChat(){
  const form=$('#chatForm')
@@ -82,7 +82,7 @@ function stopTrack(k){
 }
 function stopCall(inform=true){
  endBridge();queuedDevice='';captureBusy=false
- let id=activeCall;activeCall='';dockSmall=false;paintDock()
+ let id=activeCall;activeCall='';phoneAudio();dockSmall=false;paintDock()
  connections.clear()
  stopTrack('cam');stopTrack('mic')
  for(let key of [...links.keys()])disconnectPeer(key)
@@ -158,7 +158,7 @@ async function establish(m,description,state){
   else p.video.addTrack(track)
   drawTiles()
  }
- pc.onconnectionstatechange=()=>drawTiles()
+ pc.onconnectionstatechange=()=>{drawTiles();phoneAudio()}
  if(!offers)await pc.setRemoteDescription({type:'offer',sdp:description})
  for(let [k,kind] of [['mic','audio'],['cam','video']]){
   const tx=offers?pc.addTransceiver(kind,{direction:'sendrecv'}):pc.getTransceivers().find(t=>t.receiver.track.kind===kind)
@@ -306,6 +306,8 @@ async function groupAction(a,id){
   return true
  }
  if(a==='roomCall'){
+  if(phoneRing)return toast('Finish the ringing call first.')
+  sound()
   if(!window.RTCPeerConnection)return toast('Video calling is unavailable in this browser.')
   roomBusy=true
   try{

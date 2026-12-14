@@ -23,7 +23,7 @@ const empty=(i,t,sub='')=>`<div class="empty">${icon(i,30)}<strong>${t}</strong>
 const title=(t,right='')=>`<div class="row heading"><h2>${t}</h2>${right}</div>`
 const tabs=(action,options,chosen)=>`<div class="tabs">${options.map(t=>btn(action+':'+t,t,chosen==t?'on':'')).join('')}</div>`
 function toast(t){clearTimeout(toastId);let el=$('#toast');if(modal.open)modal.appendChild(el);el.setAttribute?.('role','status');el.textContent=t;el.className='show';toastId=setTimeout(()=>el.className='',3500)}
-modal.addEventListener('close',()=>{if(!modal.open&&interviewSession)endInterview();if(modal.contains($('#toast')))document.body.appendChild($('#toast'))})
+modal.addEventListener('close',()=>{if(!modal.open&&modal.querySelector?.('#phoneRing')?.id==='phoneRing')document.body.appendChild($('#phoneRing'));if(!modal.open&&interviewSession)endInterview();if(modal.contains($('#toast')))document.body.appendChild($('#toast'))})
 function samples(){
  const a=[['Review German vocabulary','German',25,'09:00'],['Update my CV','Career',45,'10:00'],['Complete a coding lesson','Study',50,'11:00'],['Go to the gym','Fitness',60,'16:00'],['Evening walk','Health',20,'18:00']]
  return [{id:'prefs',kind:'prefs'},...a.map(([name,cat,min,time],i)=>({id:'demo'+i,kind:'task',date:day(),name,cat,min,time,example:true,high:false})),
@@ -128,10 +128,12 @@ function planner(){
 function dialog(t,content,submit,save='Save',id=''){
  if(interviewSession)endInterview()
  if(modal.contains($('#toast')))document.body.appendChild($('#toast'))
+ if(modal.querySelector?.('#phoneRing')?.id==='phoneRing')document.body.appendChild($('#phoneRing'))
  modal.innerHTML=`<form><div class="row heading"><h2>${t}</h2>${ib('close','x','Close')}</div>${content}
  ${submit?`<footer>${id?ib('delete:'+id,'trash-2','Delete','danger'):''}<button class="primary" type="submit">${save}</button></footer>`:''}</form>`
  draftSubmit=submit
  if(!modal.open)modal.showModal()
+ if(phoneRing)phonePanel()
  modal.scrollTop=0
 }
 modal.onsubmit=e=>{e.preventDefault();if(!draftSubmit)return;let v=Object.fromEntries(new FormData(e.target));for(let k in v)v[k]=v[k].trim()
@@ -252,10 +254,10 @@ function alarmSettings(){
  dialog('Alert sounds',select('Sound','tone',['Chimes','Gentle','Bell'],p.tone)+
  '<label><span>Volume · <output id="alarmLevel">'+p.volume+'%</output></span><input name="volume" type="range" min="0" max="100" step="5" value="'+Number(p.volume)+'" style="padding:0;accent-color:var(--purple)"></label>'+
  strip(...['focus','break','reminders'].map((k,i)=>btn('alarmPreview:'+k,icon('play',14)+['Focus','Break','Reminder'][i],'soft')))+
- check('timers','Focus and break timers, including study rooms',p.timers)+check('reminders','Reminders and scheduled tasks',p.reminders)+check('other','Rest timers, phone breaks and call alerts',p.other)+check('repeat','Play timers and reminders twice',p.repeat)+
+ check('timers','Focus and break timers, including study rooms',p.timers)+check('reminders','Reminders and scheduled tasks',p.reminders)+check('other','Rest timers, phone breaks and call notifications',p.other)+check('calls','Ringing and connected sounds',p.calls!==false)+strip(btn('phonePreview:calling','Ringing','soft'),btn('phonePreview:connected','Connected','soft'))+check('repeat','Play timers and reminders twice',p.repeat)+
  '<small>These sounds play in this browser while Daybloom is open. Interact with the page once after opening it. When the app is closed or asleep, background alerts use your device notification settings.</small>',v=>{
- alertPrefs={tone:v.tone,volume:+v.volume,timers:!!v.timers,reminders:!!v.reminders,other:!!v.other,repeat:!!v.repeat}
- alertBus?.disconnect()
+ alertPrefs={tone:v.tone,volume:+v.volume,timers:!!v.timers,reminders:!!v.reminders,other:!!v.other,calls:!!v.calls,repeat:!!v.repeat}
+ alertBus?.disconnect();silencePhone()
  try{localStorage.daybloomSound=JSON.stringify(alertPrefs);toast('Sound settings saved')}catch{toast('Saved for this tab only')}
  render()
  },'Save sounds')
@@ -476,6 +478,8 @@ document.addEventListener('change',e=>{
 document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-action]');if(!b)return
  const [a,id]=b.dataset.action.split(':'),x=find(id),t=timer()
+ if(a.startsWith('phone')&&['phoneAnswer','phoneDial','phoneEnd','phonePreview'].includes(a))return phoneAction(a,id).catch(e=>toast(e.message))
+ if(a==='roomHang'&&room?.direct)return endPhone()
  if(a==='alarmSettings')return alarmSettings()
  if(a==='alarmPreview')return previewChime(id)
  if(a.startsWith('study'))return studyAction(a,id).catch(e=>toast(e.message))

@@ -25,10 +25,10 @@ function friendMessages(){
 function friendPanel(){
  const f=currentFriend()
  if(!f)return empty('messages-square','Direct messages','Select a friend to open your conversation.')
- return '<div class="row"><div class="flex">'+friendIdentity(f)+'</div>'+ib('friendOptions:'+f.thread,'ellipsis','Friend options')+'</div><div id="dmLog" role="log">'+friendMessages()+'</div><form id="dmForm" class="flex">'+messageTools('dm')+'<input name="dm" maxlength="1000" required aria-label="Private message" placeholder="Write a message…" autocomplete="off" value="'+esc(drafts.get(f.thread))+'"><button class="primary" aria-label="Send private message">'+icon('send-horizontal',18)+'</button></form><small>Only you and this friend can view the conversation. Showing the latest 100 messages.</small>'
+ return '<div class="row"><div class="flex">'+friendIdentity(f)+'</div><div class="flex">'+ib('phoneDial:'+f.thread,'phone-call','Voice call · Microphone on when answered','soft')+ib('friendOptions:'+f.thread,'ellipsis','Friend options')+'</div></div><div id="dmLog" role="log">'+friendMessages()+'</div><form id="dmForm" class="flex">'+messageTools('dm')+'<input name="dm" maxlength="1000" required aria-label="Private message" placeholder="Write a message…" autocomplete="off" value="'+esc(drafts.get(f.thread))+'"><button class="primary" aria-label="Send private message">'+icon('send-horizontal',18)+'</button></form><small>Only you and this friend can view the conversation. Showing the latest 100 messages.</small>'
 }
 function friendsPage(){
- return '<section class="card friendIntro"><div><small>Share your '+(circle.label.startsWith('#')?'friend code':'username')+'</small><div class="flex"><h2>'+esc(circle.label?friendLabel(circle.label):'Connecting…')+'</h2>'+ib('friendCopy','copy','Copy my friend ID')+'</div></div>'+btn('friendAdd',icon('user-plus',18)+'Add friend','primary')+'</section><p>Only accepted friends can message you and see when you’re online. Status updates while Daybloom is open.</p><div id="socialStatus" role="status">'+esc(circleError)+'</div><div class="friendGrid"><section id="friendsList" class="card">'+friendList()+'</section><section id="conversation" class="card">'+friendPanel()+'</section></div>'
+ return '<section class="card friendIntro"><div><small>Share your '+(circle.label.startsWith('#')?'friend code':'username')+'</small><div class="flex"><h2>'+esc(circle.label?friendLabel(circle.label):'Connecting…')+'</h2>'+ib('friendCopy','copy','Copy my friend ID')+'</div></div>'+btn('friendAdd',icon('user-plus',18)+'Add friend','primary')+'</section><p>Only accepted friends can call, message you and see when you’re online. Keep Daybloom open for incoming calls. Answering starts your microphone with the camera off.</p><div id="socialStatus" role="status">'+esc(circleError)+'</div><div class="friendGrid"><section id="friendsList" class="card">'+friendList()+'</section><section id="conversation" class="card">'+friendPanel()+'</section></div>'
 }
 function paintSocial(old){
  const navCount=$('#friendBadge')
@@ -67,7 +67,7 @@ async function refreshSocial(op='',details={}){
   if(seq!==socialSeq||signedOut)return false
   let old=circle;circle=fresh;circleError=''
   if(!currentFriend())chatThread=''
-  paintSocial(old)
+  paintSocial(old);phoneInbox(fresh)
   return true
  }catch(e){
   if(op&&op!=='seen')toast(e.message)
@@ -75,7 +75,7 @@ async function refreshSocial(op='',details={}){
   return false
  }finally{if(posting)socialPosting=false}
 }
-setInterval(()=>{if(!document.hidden&&Date.now()-socialAt>(page==='Friends'?chatThread?2500:6000:22500))refreshSocial()},1000)
+setInterval(()=>{if(Date.now()-socialAt>(phoneRing?.incoming?1200:document.hidden?10000:page==='Friends'?2500:activeFriends().length?4800:22000))refreshSocial()},1000)
 async function friendAction(a,id){
  const f=circle.contacts.find(x=>x.thread===id)
  if(a==='friendCopy'&&circle.label){try{await navigator.clipboard.writeText(friendLabel(circle.label));toast('Copied')}catch{toast(friendLabel(circle.label))}}

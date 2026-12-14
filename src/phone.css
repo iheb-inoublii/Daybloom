@@ -1,0 +1,17 @@
+#phoneRing{position:fixed;inset:max(18px,env(safe-area-inset-top)) 18px auto auto;z-index:90;width:min(342px,calc(100vw - 32px));margin:0;padding:19px;border-radius:20px;border:1px solid var(--line);background:var(--panel);color:var(--ink);box-shadow:0 12px 54px #15102b44}
+#phoneRing[hidden]{display:none}
+dialog #phoneRing{position:sticky;top:0;width:100%;margin-bottom:16px}
+.phWho{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.phWho>svg{color:var(--purple);background:var(--tint);box-sizing:content-box;padding:12px;border-radius:50%}
+.phWho b,.phWho small{display:block;overflow-wrap:anywhere}
+#phoneRing .tools{margin:16px 0 0}
+#phoneRing .primary{background:#08775e;color:white}
+#phoneRing .danger{color:#cb344a}
+html.dark #phoneRing .danger{color:#ff93a3}
+@media(prefers-reduced-motion:no-preference){.phWho>svg{animation:phBuzz 1.65s infinite}@keyframes phBuzz{10%,30%{transform:rotate(12deg)}20%,40%{transform:rotate(-12deg)}50%{transform:rotate(0)}}}
+#conversation>.row>.flex:first-child{min-width:0;overflow-wrap:anywhere}
+#conversation>.row>.flex:last-child{flex-shrink:0;gap:4px}
+#phoneDuration{font-size:12px;white-space:nowrap}
+#callDock.direct .callControls{gap:1px;flex-wrap:wrap}
+#callDock.direct .dockCount{padding:3px}
+.gather.direct{display:block}

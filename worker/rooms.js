@@ -22,6 +22,21 @@ async function rooms(req,db,key,upload=null){
  const clean=(v,n)=>typeof v==='string'?v.replace(/[\u0000-\u001f]/g,'').trim().slice(0,n):''
  const alias=clean(b.alias,24)
  const sql=(q,...args)=>db.prepare(q).bind(...args)
+ if(op==='phoneDial'){
+  if(typeof b.thread!=='string'||typeof b.client!=='string'||b.client.length!==36)return fail('Choose an active friend.')
+  const pair=(await sql("SELECT * FROM circle_edges WHERE thread=? AND state='active' AND (a=? OR b=?)",b.thread,key,key).all()).results[0]
+  if(!pair)return fail('Only accepted friends can call.',403)
+  if(!await allowed(db,'phone:'+key,8,60000))return fail('Please wait before calling again.',429)
+  const other=pair.a===key?pair.b:pair.a
+  const contacts=(await sql('SELECT id,label FROM circle_people WHERE id IN (?,?)',key,other).all()).results
+  const members=[key,other].map(id=>({id,alias:contacts.find(x=>x.id===id).label,tag:crypto.randomUUID(),seen:now}))
+  members[0].client=b.client
+  const value={direct:pair.thread,host:key,recipient:other,ring:true,members,locked:true,theme:0,music:0,title:'Private call',share:'',mins:25,end:0}
+  const code=randomCode()
+  const written=await sql("INSERT INTO study_rooms SELECT ?,?,0,? WHERE NOT EXISTS (SELECT 1 FROM study_rooms WHERE expires>? AND json_extract(body,'$.direct') IS NOT NULL AND (json_extract(body,'$.host') IN (?,?) OR json_extract(body,'$.recipient') IN (?,?)))",code,now+40000,JSON.stringify(value),now,key,other,key,other).run()
+  if(!written.meta.changes)return fail('One of you is already in a call. Try again shortly.',409)
+  return json({code,ringing:true})
+ }
  if(op==='publicRooms'){
   if(!await allowed(db,'discover:'+key,24,60000))return fail('Try again in a minute.',429)
   const rows=(await sql("SELECT code,json_extract(body,'$.title') AS title,json_array_length(json_extract(body,'$.members')) AS size FROM study_rooms WHERE expires>? AND json_extract(body,'$.listed')=1 AND json_extract(body,'$.locked')=0 AND json_extract(body,'$.members[0].seen')>? AND json_extract(body,'$.members[0].gone') IS NULL AND json_array_length(json_extract(body,'$.members'))<8 LIMIT 30",now,now-60000).all()).results
@@ -50,6 +65,27 @@ async function rooms(req,db,key,upload=null){
   let record=(await sql('SELECT * FROM study_rooms WHERE code=? AND expires>?',code,now).all()).results[0]
   if(!record)return fail('Room closed, expired or unknown',404)
   let r=JSON.parse(record.body),admin=key===r.host,who=r.members.find(m=>m.id===key)
+  if(r.direct){
+   if(!who||typeof b.client!=='string'||b.client.length!==36)return fail('Private call',403)
+   const endDirect=async()=>{
+    await db.batch([sql('DELETE FROM study_rooms WHERE code=?',code),sql('DELETE FROM room_signals WHERE code=?',code)])
+    return json({closed:true})
+   }
+   if(!r.ring||admin){
+    if(who.client!==b.client)return fail('Call handled on another tab.',403)
+   }
+   if(['phoneEnd','bye','depart','leave'].includes(b.op)||b.op==='call'&&!b.value)return endDirect()
+   if(r.ring){
+    if(admin&&b.op==='phoneWait')return json({ringing:true})
+    if(admin||b.op!=='phoneAnswer')return fail('Call is still ringing.',403)
+    who.client=b.client;r.ring=false
+    for(const m of r.members){m.call=crypto.randomUUID();m.seen=now}
+    op='poll'
+   }else if(b.op==='phoneWait'&&admin)op='poll'
+   else if(!['poll','media','signal','packet','repair','backup'].includes(b.op))return fail('Private call only.',403)
+   if(r.members.some(m=>now-m.seen>60000))return endDirect()
+   record.expires=now+75000
+  }else if(b.op?.startsWith?.('phone'))return fail('Unknown call.',404)
   r.bans??=[];r.chat??=[]
   const departed=(m,reason,at=now)=>{
    r.departures=[{id:m.id,alias:m.alias,at,reason},...(r.departures||[]).filter(x=>x.id!==m.id)].slice(0,8)
@@ -111,7 +147,7 @@ async function rooms(req,db,key,upload=null){
    await sql('INSERT OR REPLACE INTO room_signals VALUES(?,?,?,?,?)',code,signalKey(who.call,attempt(target)),target.call,b.sdp,now+180000).run()
    return json({ok:true})
   }
-  let write=pruned||op!=='poll'||now-who.seen>15000
+  let write=b.op==='phoneAnswer'||pruned||op!=='poll'||now-who.seen>15000
   if(op==='bye'&&b.client!==who.client)return json({closed:true})
   if(op==='join'||op==='resume'||op==='poll'&&!who.gone){
    if(who.gone||r.departures?.some(x=>x.id===key)){
@@ -261,7 +297,7 @@ async function rooms(req,db,key,upload=null){
    }
   }
   const host=r.members.find(m=>m.id===r.host)
-  return json({code,admin,shared:r.shared||[],access:r.listed?'Public':r.secret?'Password':'Private',permanent:!!r.permanent,board:r.board||[],signals,attempts,chat:r.chat,bans:admin?r.bans.map(m=>({tag:m.tag,alias:m.alias})):[],me:who.tag,now,expires:record.expires,title:r.title,cover:r.cover,track:r.track,theme:r.theme,music:r.music,end:r.end,mins:r.mins,locked:r.locked,share:now-host.seen<60000?r.share:'',
+  return json({code,admin,direct:r.direct||'',shared:r.shared||[],access:r.listed?'Public':r.secret?'Password':'Private',permanent:!!r.permanent,board:r.board||[],signals,attempts,chat:r.chat,bans:admin?r.bans.map(m=>({tag:m.tag,alias:m.alias})):[],me:who.tag,now,expires:record.expires,title:r.direct?r.members.find(m=>m.id!==key).alias:r.title,cover:r.cover,track:r.track,theme:r.theme,music:r.music,end:r.end,mins:r.mins,locked:r.locked,share:now-host.seen<60000?r.share:'',
    multiFrame:!!who.call&&r.members.some(m=>m.call&&m.backup?.dest===who.call&&m.backup?.multi),
    backup:who.backup?.pub,peerKey:r.members.find(m=>m.call&&m.backup?.dest===who.call&&m.backup)?.backup?.pub,
    departures:(r.departures||[]).filter(x=>now-x.at<300000).map(({alias,at,reason})=>({alias,at,reason})),

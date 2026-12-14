@@ -46,7 +46,7 @@ async function friendsApi(req,db,owner,key,path,env){
    await sql("UPDATE circle_edges SET state='active' WHERE thread=? AND state='pending' AND sender<>?",edge.thread,key).run()
   }else if(op==='remove'||op==='block'){
    const action=op==='block'?sql("UPDATE circle_edges SET state='blocked',sender=? WHERE thread=? AND state<>'blocked'",key,edge.thread):sql("DELETE FROM circle_edges WHERE thread=? AND (state<>'blocked' OR sender=?)",edge.thread,key)
-   await db.batch([action,sql('DELETE FROM circle_chat WHERE thread=?',edge.thread),sql('UPDATE room_files SET expires=0 WHERE path GLOB ?', '/api/files/'+edge.thread+'/message/*')])
+   await db.batch([action,sql("DELETE FROM study_rooms WHERE json_extract(body,'$.direct')=?",edge.thread),sql('DELETE FROM circle_chat WHERE thread=?',edge.thread),sql('UPDATE room_files SET expires=0 WHERE path GLOB ?', '/api/files/'+edge.thread+'/message/*')])
    await cleanFiles(env).catch(()=>{})
   }else if(op==='seen'&&edge.state==='active'&&b.thread===edge.thread&&Number.isSafeInteger(b.seq)){
    thread=edge.thread
@@ -85,5 +85,7 @@ async function friendsApi(req,db,owner,key,path,env){
   messages=(await sql('SELECT seq,sender=? AS mine,message,sent,unread,attachment,details FROM circle_chat WHERE thread=? ORDER BY seq DESC LIMIT 100',key,thread).all()).results.reverse()
   for(const m of messages){if(m.attachment)m.attachment=JSON.parse(m.attachment);m.info=JSON.parse(m.details||'{}');delete m.details}
  }
- return json({label:me.label,contacts,messages,thread:opened?.thread||''})
+ const incoming=await one("SELECT code,expires,json_extract(body,'$.direct') AS thread FROM study_rooms WHERE expires>? AND expires<=? AND json_extract(body,'$.recipient')=? AND json_extract(body,'$.ring')=1 LIMIT 1",now,now+40000,key)
+ const phone=incoming&&contacts.some(x=>x.thread===incoming.thread&&x.state==='active')?{code:incoming.code,thread:incoming.thread,left:incoming.expires-now}:null
+ return json({label:me.label,contacts,messages,phone,thread:opened?.thread||''})
 }

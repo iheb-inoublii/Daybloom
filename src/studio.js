@@ -15,6 +15,7 @@ const themes=['Lavender lake','Evergreen','Golden hour','Midnight','Snowfall','F
 const roomLeft=()=>room.end?Math.max(0,Math.ceil((room.end-Date.now()-roomClock)/1000)):room.mins*60
 const scene=roomScene
 function studio(){
+ if(room?.direct)return '<section class="card">'+title('Private call · '+esc(friendLabel(room.title)),btn('go:Friends','Friends','soft'))+'</section>'+callPanel(room)
  if(!room)return `<div class="roomIntro">${scene(0)}<div><div class="date">${icon('users')}Study together</div><h2>Find your focus together.</h2><p>Study face to face, join by audio or just type in chat.</p></div></div>
  <div class="notelist">
  <section class="card roomtile"><i class="tileicon purple">${icon('monitor',26)}</i><h2>Create a room</h2><p>Invite up to seven other people. As admin, you control the timer, music, scenery and screen sharing.</p>${btn('roomCreate',icon('plus',18)+'Create room','primary')}</section>
@@ -43,20 +44,20 @@ function studio(){
  </section></div>`
 }
 async function requestRoom(op,details={},code=room?.code){
- let res=await personalFetch('/api/room',{method:'POST',headers:{'X-Daybloom':account,'Content-Type':'application/json'},body:JSON.stringify({code,op,client:roomClient,...details}),signal:AbortSignal.timeout(12000),keepalive:op==='bye'||op==='call'||op==='unwatch'||op==='share'})
+ let res=await personalFetch('/api/room',{method:'POST',headers:{'X-Daybloom':account,'Content-Type':'application/json'},body:JSON.stringify({code,op,client:roomClient,...details}),signal:AbortSignal.timeout(12000),keepalive:op==='phoneEnd'||op==='bye'||op==='call'||op==='unwatch'||op==='share'})
  if(res.status===401){lockAccount();throw Error('Sign in again')}
  let result=await res.json()
  if(!res.ok){
- if(op==='poll'&&[403,404].includes(res.status)&&code===room?.code){clearRoom();toast(result.error)}
+ if(op==='poll'&&[403,404].includes(res.status)&&code===room?.code){const direct=room.direct;clearRoom();toast(direct?'Call ended':result.error)}
  throw Object.assign(Error(result.error||'Try again'),{status:res.status})
  }
  return result
 }
 function showRoom(r,force=false){
- if(signedOut)return
+ if(signedOut||r.direct&&(!activeCall||!r.members.some(m=>m.tag===r.me&&m.call===activeCall)))return
  let old=room;room=r;roomClock=r.now-Date.now();lastSync=Date.now();roomError=''
  prepareExit(r.code).catch(()=>{})
- sessionStorage.setItem(roomKey,r.code)
+ if(!r.direct)sessionStorage.setItem(roomKey,r.code)
  refreshMedia()
  if(soundtrack&&r.track)listen(0)
  if(soundtrack&&soundtrack.id!==r.music)listen(r.music)
@@ -77,9 +78,11 @@ function showRoom(r,force=false){
  }
 }
 function clearRoom(){
+ const wasPhone=room?.direct
+ if(wasPhone)document.getElementById?.("phoneModalControls")?.remove?.()
  stopMix()
  exitRequest=null
- boardOpen=false;stopCall(false);chatDraft='';invitations=[];inboxFetched=0;room=null;refreshMedia();sessionStorage.removeItem(roomKey);endStream();listen(0);lastPaint='';roomError='';render()
+ boardOpen=false;stopCall(false);chatDraft='';invitations=[];inboxFetched=0;room=null;refreshMedia();sessionStorage.removeItem(roomKey);endStream();listen(0);lastPaint='';roomError='';render();if(wasPhone)restorePhoneRoom()
 }
 async function resumeRoom(){
  let code=sessionStorage.getItem(roomKey)
@@ -95,10 +98,10 @@ async function pollRoom(){
  if(!room||roomBusy||roomPoll||signedOut)return
  roomPoll=true
  let prev=room
- try{let r=await requestRoom('poll',{...roomRead(),away:page!=='Study rooms'||document.hidden});if(prev===room&&!roomBusy)showRoom(r,!!roomError)}
+ try{let r=await requestRoom('poll',{...roomRead(),away:page!=='Study rooms'||document.hidden});if(prev===room&&!roomBusy){if(r.closed){clearRoom();toast('Call ended')}else showRoom(r,!!roomError)}}
  catch(e){if(room&&room===prev){
   roomError='Reconnecting…'
-  if(Date.now()-lastSync>60000)quietRoom()
+  if(Date.now()-lastSync>60000){if(room.direct)return endPhone();quietRoom()}
   if(page==='Study rooms')render();else paintDock()
  }}
  finally{roomPoll=false}

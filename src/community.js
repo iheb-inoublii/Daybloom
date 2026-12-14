@@ -5,8 +5,8 @@ async function communityAPI(op,values={}){
  if(!r.ok)throw Error(v.error||'Try again later.')
  return v
 }
-async function loadRelay(){
- relayServers=[relayServers[0],...await communityAPI('relay',{code:room?.code}).catch(e=>{toast(e.message);return []})]
+async function loadRelay(code=room?.code){
+ relayServers=[relayServers[0],...await communityAPI('relay',{code}).catch(e=>{toast(e.message);return []})]
 }
 function weekly(){
  const days=lastDays(1+(new Date().getDay()+6)%7)
