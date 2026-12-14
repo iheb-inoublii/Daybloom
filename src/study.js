@@ -1,5 +1,5 @@
-function imageDeck(owner,base){
- const pics=all('quizPicture').filter(p=>p.owner===owner.id)
+function imageDeck(owner,base,pictures){
+ const pics=Array.isArray(pictures)?pictures:all('quizPicture').filter(p=>p.owner===owner.id)
  if(!pics.length)return base
  const merged=base.filter(c=>!pics.some(p=>p.q===c.q))
  for(const p of pics){
@@ -227,7 +227,7 @@ async function studyAction(a,id){
  if(a==='studyPics')return picMenu(item)
  if(a==='studyPicNew')return picForm(item)
  if(a==='studyPicEdit')return picForm(data[item.owner],item)
- if(a==='studyPicRemove')return dialog('Remove image answer?', '<p>'+esc(item.q)+'</p>',()=>{change(remove(id),...picForget(item));picMenu(data[item.owner]);return false},'Remove')
+ if(a==='studyPicRemove')return dialog('Remove image answer?', '<p>'+esc(item.q)+'</p>',()=>{if(data[item.owner]?.kind==='note'&&cards(data[item.owner]).length===1&&!data[item.owner].body.trim()){toast('Add another answer first or delete the note.');return false}change(remove(id),...picForget(item));picMenu(data[item.owner]);return false},'Remove')
  if(a==='studyChoose')return studyGrade(studyRun.images[+id]===studyRun.deck[studyRun.i].pic)
  if(a==='studyQuick')return showCard(quiz.images[+id]===quiz.queue[0].pic?'correct':'wrong')
  if(a==='studyOpen'){

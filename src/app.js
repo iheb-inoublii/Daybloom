@@ -270,7 +270,7 @@ function ics(r){
  let clean=s=>s.replace(/[\\,;]/g,c=>'\\'+c).replace(/[\r\n]/g,' ')
  download('Daybloom.ics',['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Daybloom//Planner//EN','BEGIN:VEVENT','UID:'+r.id+'@daybloom','DTSTAMP:'+stamp(new Date()),'DTSTART:'+stamp(new Date(r.when)),'DURATION:PT15M','SUMMARY:'+clean(r.name),r.deadline?'DESCRIPTION:Deadline '+r.deadline:'DESCRIPTION:Daybloom','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+clean(r.name),'TRIGGER:PT0S','END:VALARM','END:VEVENT','END:VCALENDAR',''].join('\r\n'),'text/calendar')
 }
-function cards(note){
+function cards(note,pictures){
  let lines=note.body.split(/\n+|(?<=[.!?])\s+(?=[A-ZÄÖÜ])/).map(x=>x.trim()).filter(Boolean)
  return imageDeck(note,lines.map((s,i)=>{
  let m=s.match(/^(.+?)\s*(?:=|:| — | - |→)\s*(.+)$/)
@@ -281,7 +281,7 @@ function cards(note){
  else{q=s.replace(w,'_____');a=w}}
  let key=note.id+'|'+i+'|'+q+'|'+a,record=note.memory?.[key]
  return {q,a,key,due:record?.due||0,level:record?.level||0,note:note.id}
- }))
+ }),pictures)
 }
 function notes(){
  let list=all('note').reverse(),setAll=list.flatMap(cards),due=setAll.filter(c=>c.due<=Date.now()),next=Math.min(...setAll.map(c=>c.due))
@@ -290,14 +290,48 @@ function notes(){
  <div class="row wrapline">${btn('studyPics:'+n.id,'Image answers','soft')}${btn('note:'+n.id,'Open note','link')}${btn('quiz:'+n.id,icon('brain')+'Quiz me','soft')}</div></section>`}).join('')||empty('book-open','Write a note to make your first quiz.')}</div>`
 }
 function noteForm(id){
- let n=find(id)
- dialog(id?'Study note':'New note',field('Title','name',n.name,'text','required maxlength=90 autofocus')+category(n.cat||'German')+'<label>Notes<textarea required name="body" maxlength="7000" placeholder="der Beruf = profession">'+esc(n.body)+'</textarea></label><p>Write one question = answer per line, or write sentences for fill-in-the-blank questions. German accents and articles count.</p>',v=>{
- let note={...v,id:id||uid(),kind:'note'}
- let set=cards(note)
+ const n=find(id),owner=id||uid(),initial=all('quizPicture').filter(p=>p.owner===owner),draft=new Map()
+ dialog(id?'Study note':'New note',field('Title','name',n.name,'text','required maxlength=90 autofocus')+category(n.cat||'German')+
+ '<div class="row wrapline"><b>Quiz answers</b><button type="button" class="soft" id="addNotePic">+ Image answer</button></div><div id="notePics"></div><datalist id="notePrompts"></datalist>'+
+ '<label>Notes (optional with images)<textarea name="body" maxlength="7000" placeholder="der Beruf = profession">'+esc(n.body)+'</textarea></label><small>Write one question = answer per line. Use the same question above to replace a text answer with a picture.</small>',v=>{
+ const note={...v,id:owner,kind:'note'},pics=[],questions=new Set()
+ for(const [row,p] of draft){
+ const q=row.querySelector('.picQ').value.trim(),caption=row.querySelector('.picCaption').value.trim()
+ if(!q||questions.has(q)){row.querySelector('.picQ').focus();toast('Enter a unique question for each picture.');return false}
+ if(p.loading||!p.photo){row.querySelector('input[type=file]').focus();toast(p.loading?'Wait for the picture to finish loading.':'Choose an image or remove the empty answer.');return false}
+ questions.add(q)
+ const old=initial.find(x=>x.id===p.id)
+ pics.push({id:p.id,owner,kind:'quizPicture',photo:p.photo,q,caption,version:old&&old.photo===p.photo&&old.q===q?old.version:uid()})
+ }
+ if(!v.body&&!pics.length){toast('Add notes or an image answer.');return false}
+ const set=cards(note,pics)
  if(set.length>150){toast('Keep each note to 150 cards or fewer');return false}
  note.memory=Object.fromEntries(set.filter(c=>n.memory?.[c.key]).map(c=>[c.key,n.memory[c.key]]))
- change(note);toast('Note saved · '+set.length+' cards ready')
+ change(note,...pics.filter(p=>!initial.some(x=>x.id===p.id&&x.version===p.version&&x.caption===p.caption)),...initial.filter(p=>!pics.some(x=>x.id===p.id)).map(p=>remove(p.id)));toast('Note saved · '+set.length+' cards ready')
  },'Save note',id)
+ const add=$('#addNotePic'),list=$('#notePics'),area=modal.querySelector('textarea')
+ if(!add||!area)return
+ const prompts=()=>{$('#notePrompts').innerHTML=cards({id:owner,body:area.value,name:n.name||'note'},[]).slice(0,150).map(x=>'<option value="'+esc(x.q)+'"></option>').join('')}
+ area.oninput=prompts
+ function insert(old){
+ const p={id:old?.id||uid(),photo:old?.photo||''},row=document.createElement('div')
+ row.className='notePic'
+ row.innerHTML='<div class="row"><b>Image answer</b><button type="button" class="link">Remove</button></div><label>Question<input class="picQ" list="notePrompts" maxlength="500" placeholder="Choose or type a question" value="'+esc(old?.q)+'"></label><label>Picture · JPG, PNG or WebP up to 16 MB<input type="file" accept="image/jpeg,image/png,image/webp"></label><div role="status">'+quizImg(p.photo)+'</div><label>Caption (optional)<input class="picCaption" maxlength="200" value="'+esc(old?.caption)+'"></label>'
+ const upload=row.querySelector('input[type=file]'),preview=row.querySelector('[role=status]')
+ row.querySelector('button').onclick=()=>{draft.delete(row);row.remove()}
+ upload.onchange=async()=>{
+ if(!upload.files.length)return
+ p.loading=upload.disabled=true;preview.textContent='Preparing image…'
+ try{p.photo=await resizePhoto(upload.files[0],true);preview.innerHTML=quizImg(p.photo)}
+ catch(e){p.photo='';preview.textContent=e.message}
+ finally{p.loading=upload.disabled=false}
+ }
+ draft.set(row,p);list.appendChild(row)
+ if(!old){prompts();row.querySelector('.picQ').focus();row.scrollIntoView({block:'nearest'})}
+ }
+ initial.forEach(insert)
+ add.onclick=()=>insert()
+ prompts()
 }
 function showCard(feedback){
  let c=quiz.queue[0]
