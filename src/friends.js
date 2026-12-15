@@ -19,8 +19,19 @@ function friendList(){
  (others.length?'<h2 class="gap">Requests & privacy</h2>'+others.map(f=>'<div class="requestLine"><div class="flex">'+friendIdentity(f)+'</div><div class="flex">'+
  (f.state==='incoming'?btn('friendAccept:'+f.thread,'Accept','soft')+btn('friendBlock:'+f.thread,'Block','link'):'')+btn('friendRemove:'+f.thread,f.state==='blocked'?'Unblock':f.state==='sent'?'Cancel':'Decline','outline')+'</div></div>').join(''):'')
 }
+function callRecord(m){
+ const state=m.info.call,incoming=!m.mine
+ const label=state==='ringing'?(incoming?'Incoming call':'Calling…'):
+  state==='declined'?(incoming?'You declined the call':'Call declined'):
+  state==='missed'?(incoming?'Missed call':'No answer'):
+  incoming?'Incoming call · Answered':'Outgoing call · Answered'
+ const when=new Date(m.sent).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})
+ const missed=state==='missed'||state==='declined'
+ return '<div class="callRecord '+(missed?'missed':'')+'">'+icon(missed?'phone-off':'phone-call',19)+'<div><strong>'+label+'</strong><small>'+esc(when)+'</small></div>'+
+ (missed?btn('phoneDial:'+chatThread,incoming?'Call back':'Retry','soft'):'')+'</div>'
+}
 function friendMessages(){
- return (circle.thread===chatThread?circle.messages:[]).map(m=>'<div class="bubble '+(m.mine?'own':'')+'" '+(!m.mine&&m.unread?'data-unseen="'+m.seq+'"':'')+'><div>'+esc(m.message)+'</div>'+attachmentLink(m.attachment)+messageExtras(m,false)+'<small>'+new Date(m.sent).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})+'</small>'+(m.mine?receipt(!m.unread):'')+'</div>').join('')||empty('message-circle',circle.thread===chatThread?'Say hello':'Opening chat…')
+ return (circle.thread===chatThread?circle.messages:[]).map(m=>m.info?.call?callRecord(m):'<div class="bubble '+(m.mine?'own':'')+'" '+(!m.mine&&m.unread?'data-unseen="'+m.seq+'"':'')+'><div>'+esc(m.message)+'</div>'+attachmentLink(m.attachment)+messageExtras(m,false)+'<small>'+new Date(m.sent).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})+'</small>'+(m.mine?receipt(!m.unread):'')+'</div>').join('')||empty('message-circle',circle.thread===chatThread?'Say hello':'Opening chat…')
 }
 function friendPanel(){
  const f=currentFriend()

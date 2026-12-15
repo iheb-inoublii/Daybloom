@@ -16,7 +16,11 @@
 .gifResults button:hover{box-shadow:inset 0 0 0 2px var(--purple)}
 .gifResults .gifTile img{position:absolute;inset:5%;width:90%;height:90%;max-height:none;object-fit:contain;opacity:0}
 .gifResults .gifTile.loaded img{opacity:1}
-.gifResults .gifMore{grid-column:1/-1;width:100%;min-height:40px}
+#dmLog .callRecord{display:flex;align-items:center;gap:10px;flex-shrink:0;align-self:center;max-width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--ink);font-size:.875rem;overflow-wrap:anywhere}
+.callRecord>svg{flex:none;color:var(--purple)}
+.callRecord.missed>svg{color:#e45770}
+.callRecord small{display:block;font-size:.78rem;margin-top:3px}
+.callRecord button{padding:7px;min-height:36px;font-size:.82rem}
 .gifSource a,dialog small a{color:var(--purple)}
 .bubble:has(.chatPhoto) .msgExtra .ib{background:var(--panel);border-radius:50%}
 @media(max-width:420px){.gifTabs button{font-size:.76rem;padding:5px 7px}}

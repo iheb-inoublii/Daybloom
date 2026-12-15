@@ -53,7 +53,7 @@ function browseGifs(recipient,send){
  let web=false,timer,controller,busy=false
  const active=()=>root.isConnected&&modal.open
  const urls=new Set()
- function clearGrid(){for(const url of urls)URL.revokeObjectURL(url);urls.clear();grid.replaceChildren()}
+ function clearGrid(){grid.onscroll=null;for(const url of urls)URL.revokeObjectURL(url);urls.clear();grid.replaceChildren()}
  function request(){
   if(busy)return
   clearTimeout(timer);controller?.abort()
@@ -85,12 +85,18 @@ function browseGifs(recipient,send){
      }catch{if(!task.signal.aborted)img.onerror()}
      finally{loading--;pump()}
     }
-    const next=document.createElement('button')
-    next.type='button';next.className='soft gifMore';next.textContent='Show more'
-    grid.append(next)
-    next.onclick=more
+    let pending=false
+    function nearEnd(){
+     if(pending||pos>=rows.length||task.signal.aborted||!active())return
+     pending=true
+     requestAnimationFrame(()=>{
+      pending=false
+      if(!task.signal.aborted&&active()&&grid.clientHeight&&grid.scrollHeight-grid.scrollTop-grid.clientHeight<grid.clientHeight*.65)more()
+     })
+    }
+    grid.onscroll=nearEnd
     function more(){
-     const first=pos,tiles=document.createDocumentFragment()
+     const tiles=document.createDocumentFragment()
      const end=Math.min(pos+12,rows.length)
      for(;pos<end;pos++){
       const row=rows[pos],button=document.createElement('button'),img=new Image()
@@ -122,13 +128,9 @@ function browseGifs(recipient,send){
        finally{busy=false;input.disabled=false}
       }
      }
-     const start=tiles.firstElementChild
-     grid.insertBefore(tiles,next)
-     if(pos>=rows.length)next.remove()
-     if(first&&start){
-      grid.scrollTop+=start.getBoundingClientRect().top-grid.getBoundingClientRect().top
-      start.focus({preventScroll:true})
-     }
+     grid.append(tiles)
+     if(pos>=rows.length)grid.onscroll=null
+     else nearEnd()
      if(rows.length)status.textContent='Showing '+pos+' of '+rows.length+' GIFs'
     }
     more()

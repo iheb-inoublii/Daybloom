@@ -18,6 +18,9 @@ async function circleFind(db,handle){
  const row=(await db.prepare('SELECT uid FROM bloom_profiles WHERE handle=?').bind(handle).all()).results[0]
  if(row)return circlePerson(db,await fingerprint('bloom:'+row.uid),handle)
 }
+function callStatus(db,code,thread,state){
+ return db.prepare("UPDATE circle_chat SET details=? WHERE thread=? AND json_extract(details,'$.ref')=? AND json_extract(details,'$.call')='ringing'").bind(JSON.stringify({call:state}),thread,code).run()
+}
 async function friendsApi(req,db,owner,key,path,env,ctx){
  const sql=(q,...args)=>db.prepare(q).bind(...args),one=async(...q)=>(await sql(...q).all()).results[0]
  const now=Date.now(),post=req.method==='POST'
@@ -56,6 +59,7 @@ async function friendsApi(req,db,owner,key,path,env,ctx){
    let msg=await one('SELECT sender,details,attachment FROM circle_chat WHERE thread=? AND seq=?',thread,b.seq)
    if(!msg)return fail('Message unavailable')
    const info=JSON.parse(msg.details||'{}'),mine=msg.sender===key
+   if(info.call)return fail('Call history is read-only.',403)
    if(b.action==='delete'&&mine){
     await sql('DELETE FROM circle_chat WHERE thread=? AND seq=? AND sender=?',thread,b.seq,key).run()
     if(msg.attachment)await sql('UPDATE room_files SET expires=0 WHERE path=?','/api/files/'+thread+'/message/'+JSON.parse(msg.attachment).id).run()
@@ -86,7 +90,14 @@ async function friendsApi(req,db,owner,key,path,env,ctx){
  let messages=[]
  if(opened){
   messages=(await sql('SELECT seq,sender=? AS mine,message,sent,unread,attachment,details FROM circle_chat WHERE thread=? ORDER BY seq DESC LIMIT 100',key,thread).all()).results.reverse()
-  for(const m of messages){if(m.attachment)m.attachment=JSON.parse(m.attachment);m.info=JSON.parse(m.details||'{}');delete m.details}
+  for(const m of messages){
+   if(m.attachment)m.attachment=JSON.parse(m.attachment)
+   m.info=JSON.parse(m.details||'{}');delete m.details
+   if(m.info.call==='ringing'){
+    const live=m.sent+40000>now&&await one("SELECT code FROM study_rooms WHERE code=? AND expires>? AND json_extract(body,'$.direct')=? AND json_extract(body,'$.ring')=1",m.info.ref,now,thread)
+    m.info={call:live?'ringing':'missed'}
+   }
+  }
  }
  const incoming=await one("SELECT code,expires,json_extract(body,'$.direct') AS thread FROM study_rooms WHERE expires>? AND expires<=? AND json_extract(body,'$.recipient')=? AND json_extract(body,'$.ring')=1 LIMIT 1",now,now+40000,key)
  const phone=incoming&&contacts.some(x=>x.thread===incoming.thread&&x.state==='active')?{code:incoming.code,thread:incoming.thread,left:incoming.expires-now}:null

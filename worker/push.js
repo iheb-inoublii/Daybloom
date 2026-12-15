@@ -43,7 +43,8 @@ async function pushChat(env,ctx,req,owners,thread){
 async function declineVoice(req,db){
  const b=await req.json().catch(()=>null)
  if(!/^[A-Z2-9]{10}$/.test(b?.code)||typeof b.reject!=='string'||b.reject.length!==36)return fail('Unavailable',400)
- await db.prepare("DELETE FROM study_rooms WHERE code=? AND expires>? AND json_extract(body,'$.ring')=1 AND json_extract(body,'$.reject')=?").bind(b.code,Date.now(),b.reject).run()
+ const declined=await db.prepare("DELETE FROM study_rooms WHERE code=? AND expires>? AND json_extract(body,'$.ring')=1 AND json_extract(body,'$.reject')=? RETURNING json_extract(body,'$.direct') AS thread").bind(b.code,Date.now(),b.reject).all()
+ if(declined.results[0])await callStatus(db,b.code,declined.results[0].thread,'declined')
  return json({ok:true})
 }
 async function sendWebPush(env,endpoint,origin,payload=null,ttl='35'){
