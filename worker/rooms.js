@@ -35,7 +35,7 @@ async function rooms(req,db,key,upload=null,push=null){
   const code=randomCode()
   const written=await sql("INSERT INTO study_rooms SELECT ?,?,0,? WHERE NOT EXISTS (SELECT 1 FROM study_rooms WHERE expires>? AND json_extract(body,'$.direct') IS NOT NULL AND (json_extract(body,'$.host') IN (?,?) OR json_extract(body,'$.recipient') IN (?,?)))",code,now+40000,JSON.stringify(value),now,key,other,key,other).run()
   if(!written.meta.changes)return fail('One of you is already in a call. Try again shortly.',409)
-  await sql("INSERT INTO circle_chat(thread,sender,message,sent,unread,details) SELECT thread,?,'Voice call',?,0,? FROM circle_edges WHERE thread=? AND state='active'",key,now,JSON.stringify({call:'ringing',ref:code}),pair.thread).run()
+  await sql("INSERT INTO circle_chat(thread,sender,message,sent,unread,details) SELECT thread,?,'Voice call',?,0,? FROM circle_edges WHERE thread=? AND state='active'",key,now,JSON.stringify({call:'ringing',ref:code,track:true}),pair.thread).run()
   if(push?.env?.VAPID_JWK){
    const work=voicePush(push.env,other,new URL(req.url).origin,{type:'voice',code,expires:now+40000,reject:value.reject}).catch(()=>{})
    if(push.ctx?.waitUntil)push.ctx.waitUntil(work)
@@ -75,6 +75,8 @@ async function rooms(req,db,key,upload=null,push=null){
    if(!who||typeof b.client!=='string'||b.client.length!==36)return fail('Private call',403)
    const endDirect=async()=>{
     if(r.ring&&!admin&&b.op==='phoneEnd')await callStatus(db,code,r.direct,'declined')
+    else if(r.ring)await finishMissed(db,code,r.direct,r.recipient,push,new URL(req.url).origin)
+    else await finishDuration(db,code,r.direct,now)
     await db.batch([sql('DELETE FROM study_rooms WHERE code=?',code),sql('DELETE FROM room_signals WHERE code=?',code)])
     return json({closed:true})
    }
@@ -293,7 +295,7 @@ async function rooms(req,db,key,upload=null,push=null){
     for(const m of r.members)if(m.backup&&(!m.call||!r.members.some(t=>t.call===m.backup.dest)||r.members.filter(t=>t.call&&now-t.seen<60000).length!==2))delete m.backup
     let out=await sql('UPDATE study_rooms SET revision=revision+1, body=?, expires=? WHERE code=? AND revision=?',JSON.stringify(r),record.expires,code,record.revision).run()
     if(!out.meta.changes)continue
-    if(r.direct&&b.op==='phoneAnswer')await callStatus(db,code,r.direct,'answered')
+    if(r.direct&&b.op==='phoneAnswer')await callStatus(db,code,r.direct,'answered',now)
     if(op==='message'&&push)await pushChat(push.env,push.ctx,req,r.members.filter(m=>m.id!==key&&!m.gone).map(m=>m.id),'room-'+code)
     if(['backup','bye','leave','depart','remove','call'].includes(op))await sql("DELETE FROM room_signals WHERE code=? AND dest GLOB 'bridge:*'",code).run()
   }

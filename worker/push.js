@@ -27,7 +27,7 @@ async function voicePayload(device,notice){
 async function voicePush(env,owner,origin,notice){
  if(!env.VAPID_JWK)return
  const list=(await env.DB.prepare('SELECT c.endpoint,c.publicKey,c.authKey FROM voice_devices c JOIN web_devices w ON w.endpoint=c.endpoint AND w.owner=c.owner WHERE c.owner=? AND w.expires>? LIMIT 6').bind(owner,Date.now()).all()).results
- await Promise.allSettled(list.map(async d=>sendWebPush(env,d.endpoint,origin,await voicePayload(d,notice))))
+ await Promise.allSettled(list.map(async d=>sendWebPush(env,d.endpoint,origin,await voicePayload(d,notice),notice.type==='missed'?'86400':'35')))
 }
 async function pushChat(env,ctx,req,owners,thread){
  if(!env?.VAPID_JWK||!owners.length)return

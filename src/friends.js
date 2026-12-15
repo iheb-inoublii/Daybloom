@@ -19,12 +19,16 @@ function friendList(){
  (others.length?'<h2 class="gap">Requests & privacy</h2>'+others.map(f=>'<div class="requestLine"><div class="flex">'+friendIdentity(f)+'</div><div class="flex">'+
  (f.state==='incoming'?btn('friendAccept:'+f.thread,'Accept','soft')+btn('friendBlock:'+f.thread,'Block','link'):'')+btn('friendRemove:'+f.thread,f.state==='blocked'?'Unblock':f.state==='sent'?'Cancel':'Decline','outline')+'</div></div>').join(''):'')
 }
-function callRecord(m){
- const state=m.info.call,incoming=!m.mine
- const label=state==='ringing'?(incoming?'Incoming call':'Calling…'):
+function callLabel(state,incoming,duration){
+ const length=Number.isFinite(duration)?' · '+(duration>=3600?Math.floor(duration/3600)+':':'')+pad(Math.floor(duration/60)%60)+':'+pad(duration%60):''
+ return state==='ringing'?(incoming?'Incoming call':'Calling…'):
   state==='declined'?(incoming?'You declined the call':'Call declined'):
   state==='missed'?(incoming?'Missed call':'No answer'):
-  incoming?'Incoming call · Answered':'Outgoing call · Answered'
+  (incoming?'Incoming call':'Outgoing call')+(length||' · Answered')
+}
+function callRecord(m){
+ const state=m.info.call,incoming=!m.mine
+ const label=callLabel(state,incoming,m.info.duration)
  const when=new Date(m.sent).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})
  const missed=state==='missed'||state==='declined'
  return '<div class="callRecord '+(missed?'missed':'')+'">'+icon(missed?'phone-off':'phone-call',19)+'<div><strong>'+label+'</strong><small>'+esc(when)+'</small></div>'+
@@ -97,7 +101,7 @@ async function friendAction(a,id){
  },'Send request')
  if(!f)return
  if(a==='friendOpen'){
-  chatThread=id;render();$('#conversation')?.scrollIntoView?.({block:'nearest'});await refreshSocial()
+  readThread=chatThread=id;render();$('#conversation')?.scrollIntoView?.({block:'nearest'});await refreshSocial()
   const log=$('#dmLog');if(log)log.scrollTop=log.scrollHeight
  }
  if(a==='friendOptions')dialog('Manage '+esc(friendLabel(f.label)),strip(tool('Profile:'+id,'user','Profile'),tool('ReportUser:'+id,'shield-check','Report'))+btn('friendRemove:'+id,'Remove friend','outline')+' '+btn('friendBlock:'+id,'Block','outline danger'))

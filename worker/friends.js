@@ -18,8 +18,19 @@ async function circleFind(db,handle){
  const row=(await db.prepare('SELECT uid FROM bloom_profiles WHERE handle=?').bind(handle).all()).results[0]
  if(row)return circlePerson(db,await fingerprint('bloom:'+row.uid),handle)
 }
-function callStatus(db,code,thread,state){
- return db.prepare("UPDATE circle_chat SET details=? WHERE thread=? AND json_extract(details,'$.ref')=? AND json_extract(details,'$.call')='ringing'").bind(JSON.stringify({call:state}),thread,code).run()
+function callStatus(db,code,thread,state,start){
+ const info=start?{call:state,ref:code,start}:{call:state}
+ return db.prepare("UPDATE circle_chat SET details=? WHERE thread=? AND json_extract(details,'$.ref')=? AND json_extract(details,'$.call')='ringing'").bind(JSON.stringify(info),thread,code).run()
+}
+async function finishMissed(db,code,thread,recipient,push,origin){
+ const done=await callStatus(db,code,thread,'missed')
+ if(!done.meta.changes||!push?.env?.VAPID_JWK)return
+ const task=voicePush(push.env,recipient,origin,{type:'missed',thread,code}).catch(()=>{})
+ if(push.ctx?.waitUntil)push.ctx.waitUntil(task)
+ else await task
+}
+function finishDuration(db,code,thread,end){
+ return db.prepare("UPDATE circle_chat SET details=json_object('call','answered','duration',max(0,cast((?-json_extract(details,'$.start'))/1000 AS INTEGER))) WHERE thread=? AND json_extract(details,'$.ref')=? AND json_extract(details,'$.call')='answered' AND json_extract(details,'$.start') IS NOT NULL").bind(end,thread,code).run()
 }
 async function friendsApi(req,db,owner,key,path,env,ctx){
  const sql=(q,...args)=>db.prepare(q).bind(...args),one=async(...q)=>(await sql(...q).all()).results[0]
@@ -51,6 +62,8 @@ async function friendsApi(req,db,owner,key,path,env,ctx){
    const action=op==='block'?sql("UPDATE circle_edges SET state='blocked',sender=? WHERE thread=? AND state<>'blocked'",key,edge.thread):sql("DELETE FROM circle_edges WHERE thread=? AND (state<>'blocked' OR sender=?)",edge.thread,key)
    await db.batch([action,sql("DELETE FROM study_rooms WHERE json_extract(body,'$.direct')=?",edge.thread),sql('DELETE FROM circle_chat WHERE thread=?',edge.thread),sql('UPDATE room_files SET expires=0 WHERE path GLOB ?', '/api/files/'+edge.thread+'/message/*')])
    await cleanFiles(env).catch(()=>{})
+  }else if(op==='dismissCall'&&edge.state==='active'&&b.thread===edge.thread&&Number.isSafeInteger(b.seq)){
+   await sql("UPDATE circle_chat SET details=json_set(details,'$.dismissed',1) WHERE thread=? AND seq=? AND sender<>? AND json_extract(details,'$.call')='missed'",edge.thread,b.seq,key).run()
   }else if(op==='seen'&&edge.state==='active'&&b.thread===edge.thread&&Number.isSafeInteger(b.seq)){
    thread=edge.thread
    await sql('UPDATE circle_chat SET unread=0 WHERE thread=? AND sender<>? AND unread=1 AND seq<=? AND EXISTS (SELECT 1 FROM circle_chat WHERE thread=? AND seq=? AND sender<>?)',thread,key,b.seq,thread,b.seq,key).run()
@@ -86,6 +99,26 @@ async function friendsApi(req,db,owner,key,path,env,ctx){
  FROM circle_edges e JOIN circle_people p ON p.id=CASE WHEN e.a=? THEN e.b ELSE e.a END
  WHERE (e.a=? OR e.b=?) AND (e.state<>'blocked' OR e.sender=?) ORDER BY recent DESC, p.label`,key,key,key,key,key,key,key).all()).results
  const contacts=results.map(x=>({thread:x.thread,label:x.label,state:x.state==='pending'?(x.outgoing?'sent':'incoming'):x.state,online:x.state==='active'&&now-x.seen<55000,unread:x.unread,latestUnread:x.latestUnread}))
+ const recentCalls=(await sql(`SELECT c.seq,c.sent,c.thread,c.sender,c.details,e.a,e.b,s.expires
+ FROM circle_edges e JOIN circle_chat c ON c.thread=e.thread
+ LEFT JOIN study_rooms s ON s.code=json_extract(c.details,'$.ref')
+ WHERE (e.a=? OR e.b=?) AND e.state='active' AND json_extract(c.details,'$.call') IS NOT NULL
+ ORDER BY c.seq DESC LIMIT 20`,key,key).all()).results
+ const calls=[]
+ for(const row of recentCalls){
+  const info=JSON.parse(row.details)
+  if(info.call==='ringing'&&info.track&&row.sent+40000<=now){
+   await finishMissed(db,info.ref,row.thread,row.a===row.sender?row.b:row.a,{env,ctx},new URL(req.url).origin)
+   info.call='missed'
+  }
+  if(info.call==='answered'&&info.start&&row.expires&&row.expires<=now){
+   const end=Math.max(info.start,row.expires-75000)
+   await finishDuration(db,info.ref,row.thread,end)
+   info.duration=Math.floor((end-info.start)/1000)
+  }
+  if(info.call==='ringing'&&!info.track)continue
+  calls.push({thread:row.thread,seq:row.seq,sent:row.sent,mine:row.sender===key,call:info.call,duration:info.duration,dismissed:!!info.dismissed})
+ }
  const opened=contacts.find(x=>x.thread===thread&&x.state==='active')
  let messages=[]
  if(opened){
@@ -97,9 +130,10 @@ async function friendsApi(req,db,owner,key,path,env,ctx){
     const live=m.sent+40000>now&&await one("SELECT code FROM study_rooms WHERE code=? AND expires>? AND json_extract(body,'$.direct')=? AND json_extract(body,'$.ring')=1",m.info.ref,now,thread)
     m.info={call:live?'ringing':'missed'}
    }
+   delete m.info.ref
   }
  }
  const incoming=await one("SELECT code,expires,json_extract(body,'$.direct') AS thread FROM study_rooms WHERE expires>? AND expires<=? AND json_extract(body,'$.recipient')=? AND json_extract(body,'$.ring')=1 LIMIT 1",now,now+40000,key)
  const phone=incoming&&contacts.some(x=>x.thread===incoming.thread&&x.state==='active')?{code:incoming.code,thread:incoming.thread,left:incoming.expires-now}:null
- return json({label:me.label,contacts,messages,phone,thread:opened?.thread||''})
+ return json({label:me.label,contacts,messages,calls,phone,thread:opened?.thread||''})
 }

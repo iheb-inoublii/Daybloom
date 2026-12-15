@@ -71,7 +71,7 @@ function score(){
  while(active.has(d)){streak++;d=shift(d,-1)}
  return {total,level:Math.floor(total/100)+1,streak}
 }
-function goto(p){if(p!=='Focus')document.body?.classList?.remove('immerse');if(modal.open)modal.close();if(p==='Friends')socialAt=0;if(p==='Reminders'||p==='Study rooms'&&!room)loadInvites().catch(()=>{});page=p;if(room)lastSync=Math.min(lastSync,Date.now()-21000);date=day();filter='All';menu=false;window.scrollTo(0,0);render()}
+function goto(p){if(p!==page)readThread=String();if(p!=='Focus')document.body?.classList?.remove('immerse');if(modal.open)modal.close();if(p==='Friends')socialAt=0;if(p==='Reminders'||p==='Study rooms'&&!room)loadInvites().catch(()=>{});page=p;if(room)lastSync=Math.min(lastSync,Date.now()-21000);date=day();filter='All';menu=false;window.scrollTo(0,0);render()}
 function render(){
  if(!ready||!data.prefs)return
  let openStages=page==='Life Missions'&&document.querySelectorAll?$$('.lifeCard details[open]').map(d=>d.id):[]
@@ -488,6 +488,8 @@ document.addEventListener('click',async e=>{
  if(a.startsWith('life'))return lifeAction(a,id).catch(e=>toast(e.message))
  if(a==='dockSize'){dockSmall=!dockSmall;paintDock();return}
  if(a==='dockBack'){goto('Study rooms');$('.meeting')?.scrollIntoView?.({block:'center'});return}
+ if(a==='returnCall')return returnCall(id)
+ if(a==='dismissCall')return dismissCall(missedCalls().find(c=>c.seq===+id))
  if(a==='openChat')return openChat(id)
  if(a==='closeChatAlert'){$('#chatNotice').hidden=true;return}
  if(a==='addReaction'||a.startsWith('pickEmoji'))return Promise.resolve(optionsForMessage(id,a)).catch(e=>toast(e.message))

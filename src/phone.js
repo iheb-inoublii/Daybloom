@@ -4,9 +4,17 @@ if(typeof navigator!=='undefined'&&navigator.serviceWorker?.addEventListener){
  const msg=event.data
  if(msg?.type==='voiceRefresh'){socialAt=0;return}
  if(msg?.type==='chatRefresh'){socialAt=0;if(room)pollRoom();return}
- if(msg?.type!=='voiceClick'&&msg?.type!=='chatClick')return
+ if(!['voiceClick','chatClick','missedClick'].includes(msg?.type))return
  for(let n=0;n<80&&(!ready||!data.prefs||!account);n++)await new Promise(ok=>setTimeout(ok,250))
  if(!ready||signedOut||!data.prefs)return
+ if(msg.type==='missedClick'){
+  for(let n=0;n<4&&!activeFriends().some(f=>f.thread===msg.thread);n++){
+   if(await refreshSocial())break
+   await new Promise(ok=>setTimeout(ok,350))
+  }
+  if(msg.action==='callback'&&activeFriends().some(f=>f.thread===msg.thread))return returnCall(msg.thread)
+  return goto('Reminders')
+ }
  if(msg.type==='chatClick'){
   if(msg.thread?.startsWith('room-')){
    if(room&&'room-'+room.code===msg.thread)return openChat(msg.thread)
@@ -17,7 +25,7 @@ if(typeof navigator!=='undefined'&&navigator.serviceWorker?.addEventListener){
   return openChat(msg.thread)
  }
  if(activeCall)return
- if(!modal.open)goto('Friends')
+ readThread=''
  for(let n=0;n<4;n++){
  if(await refreshSocial())break
  await new Promise(ok=>setTimeout(ok,400))
@@ -84,6 +92,7 @@ function phonePanel(){
  strip(p.incoming?btn('phoneAnswer',icon('phone-call',17)+'Answer','primary'):'',btn('phoneEnd',icon('phone-off',17)+(p.incoming?'Decline':'Cancel'),'outline danger'))
 }
 function phoneShow(p){
+ readThread=''
  phoneRing=p;phonePanel();phoneAudio()
  if(p.incoming&&document.hidden&&!localStorage.getItem("voiceEnabled"+account)&&window.Notification?.permission==='granted')try{new Notification('Incoming Daybloom call',{body:friendLabel(p.label),tag:'phone',silent:true})}catch{}
 }
@@ -127,7 +136,7 @@ async function phoneEnter(r,p){
  phoneReset()
  activeCall=r.members.find(m=>m.tag===r.me).call
  showRoom(r,true)
- if(page==='Study rooms'&&!modal.open){chatThread=r.direct;goto('Friends')}
+ readThread=''
  paintDock();phoneAudio()
  }catch(e){if(phoneRing===p)phoneReset('Call ended');requestRoom('phoneEnd',{},p.code).catch(()=>{})}
  finally{roomBusy=false}
@@ -167,7 +176,7 @@ async function phoneTick(){
  phoneAudio()
  const p=phoneRing
  if(!p||phonePosting||phoneCheck)return
- if(Date.now()>p.until){phoneReset('No answer');return}
+ if(Date.now()>p.until){phoneReset('No answer');socialAt=0;return}
  if(p.incoming)return
  phoneCheck=true
  try{
@@ -179,7 +188,7 @@ async function phoneTick(){
 function endPhone(){
  const code=room?.code
  if(!room?.direct)return
- clearRoom();requestRoom('phoneEnd',{},code).catch(()=>{})
+ clearRoom();requestRoom('phoneEnd',{},code).catch(()=>{}).finally(()=>{socialAt=0})
 }
 function restorePhoneRoom(){
  const old=phoneOldRoom;phoneOldRoom=''

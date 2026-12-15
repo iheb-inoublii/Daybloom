@@ -1,6 +1,44 @@
 // The dock remains mounted when a different planner section renders.
 let dockSmall=false,dockState=''
 let chatNoticeTimer,lastInboxView='',lastMessagePing=0
+let readThread=''
+function missedCalls(){
+ return (circle.calls||[]).filter(c=>!c.mine&&c.call==='missed'&&!c.dismissed)
+}
+async function dismissCall(c){
+ const f=c&&activeFriends().find(x=>x.thread===c.thread)
+ if(f)await refreshSocial('dismissCall',{thread:f.thread,label:f.label,seq:c.seq})
+}
+async function returnCall(thread){
+ const c=missedCalls().find(x=>x.thread===thread)
+ const notice=$('#chatNotice')
+ if(notice)notice.hidden=true
+ await phoneAction('phoneDial',thread)
+ if(c&&phoneRing?.thread===thread)await dismissCall(c)
+}
+function callInbox(){
+ const rows=(circle.calls||[]).filter(c=>!c.dismissed)
+ if(!rows.length)return ''
+ return '<section class="card gap">'+title('Recent calls')+rows.map(c=>{
+  const f=activeFriends().find(x=>x.thread===c.thread)
+  if(!f)return ''
+  const missed=!c.mine&&c.call==='missed'
+  const when=new Date(c.sent).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})
+  return '<div class="line callAlert">'+icon(missed?'phone-off':'phone-call',18)+
+   '<div class="grow">'+btn('openChat:'+c.thread,esc(friendLabel(f.label)),'link')+
+   '<small class="block">'+callLabel(c.call,!c.mine,c.duration)+' · '+esc(when)+'</small></div>'+
+   (missed?btn('returnCall:'+c.thread,'Call back','soft')+ib('dismissCall:'+c.seq,'x','Dismiss missed call'):'')+'</div>'
+ }).join('')+'</section>'
+}
+function showMissed(c){
+ const f=activeFriends().find(x=>x.thread===c.thread),notice=$('#chatNotice')
+ if(!f||!notice?.dataset)return
+ notice.dataset.key='missed-'+c.seq
+ notice.innerHTML=btn('returnCall:'+c.thread,icon('phone-off',22)+'<span><small>Missed call · Call back</small><strong>'+esc(friendLabel(f.label))+'</strong></span>','chatJump','Call back '+friendLabel(f.label))+ib('closeChatAlert','x','Close')
+ notice.hidden=false
+ clearTimeout(chatNoticeTimer)
+ chatNoticeTimer=setTimeout(()=>notice.hidden=true,10000)
+}
 function unreadChats(){
  const rows=activeFriends().filter(f=>f.unread).map(f=>({key:f.thread,name:friendLabel(f.label),count:f.unread}))
  if(room&&!room.direct){
@@ -10,16 +48,16 @@ function unreadChats(){
  return rows
 }
 function messageInbox(rows=unreadChats()){
- return rows.length?'<section class="card">'+title('Unread messages',btn('alarmSettings',icon('volume-2',15)+'Sounds','soft'))+rows.map(r=>btn('openChat:'+r.key,icon('message-circle',18)+'<span>'+esc(r.name)+'</span><b class="socialCount">'+r.count+'</b>','friendRow')).join('')+'</section>':''
+ return (rows.length?'<section class="card">'+title('Unread messages',btn('alarmSettings',icon('volume-2',15)+'Sounds','soft'))+rows.map(r=>btn('openChat:'+r.key,icon('message-circle',18)+'<span>'+esc(r.name)+'</span><b class="socialCount">'+r.count+'</b>','friendRow')).join('')+'</section>':'')+callInbox()
 }
 function refreshChatBadge(){
- const rows=unreadChats(),view=JSON.stringify(rows)
+ const rows=unreadChats(),view=JSON.stringify([rows,circle.calls])
  if(view===lastInboxView)return
  lastInboxView=view
  const bell=$('.inviteBell'),list=$('#chatInbox'),notice=$('#chatNotice')
  if(bell)bell.outerHTML=inviteBell()
  if(list)list.innerHTML=messageInbox(rows)
- if(notice?.dataset?.key&&!rows.some(r=>r.key===notice.dataset.key))notice.hidden=true
+ if(notice?.dataset?.key&&!rows.some(r=>r.key===notice.dataset.key)&&!missedCalls().some(c=>'missed-'+c.seq===notice.dataset.key))notice.hidden=true
 }
 async function openChat(key){
  const notice=$('#chatNotice')
@@ -60,6 +98,8 @@ function incomingChat(key,name){
 }
 function chatUpdates(old){
  refreshChatBadge()
+ const missed=missedCalls().find(c=>!old.calls?.some(x=>x.seq===c.seq&&x.call==='missed')&&(old.label||Date.now()-c.sent<300000))
+ if(missed)showMissed(missed)
  if(!old.label||old.label!==circle.label)return
  const fresh=activeFriends().find(f=>f.unread&&f.latestUnread>(old.contacts.find(c=>c.thread===f.thread)?.latestUnread||0))
  if(fresh)incomingChat(fresh.thread,friendLabel(fresh.label))
@@ -180,7 +220,11 @@ function roomRead(){
  return seen?{seen}:{}
 }
 let sendingSeen=false
+for(const name of ['pointerdown','keydown','wheel'])document.addEventListener(name,e=>{
+ if(e.isTrusted&&page==='Friends'&&e.target.closest?.('#dmLog,#dmForm')&&!phoneRing)readThread=chatThread
+},{passive:true})
 setInterval(async()=>{
+ if(readThread!==chatThread||phoneRing||document.hasFocus?.()===false)return
  if(page!=='Friends'||chatThread!==circle.thread||socialPosting||circleError||sendingSeen)return
  const f=currentFriend()
  if(!f?.unread)return

@@ -24,6 +24,7 @@ self.addEventListener('notificationclick',event=>{
  const tabs=await clients.matchAll({type:'window',includeUncontrolled:true})
  const tab=tabs.find(t=>new URL(t.url).pathname==='/')
  const selected=tab?await tab.focus():await clients.openWindow('/')
+ if(selected&&note.data?.type==='missed')selected.postMessage({type:'missedClick',thread:note.data.thread,action:event.action})
  if(selected&&note.data?.type==='chat')selected.postMessage({type:'chatClick',thread:note.data.thread})
  if(selected&&call)selected.postMessage({type:'voiceClick',code:call.code,expires:call.expires,action:event.action})
  })())
@@ -31,6 +32,16 @@ self.addEventListener('notificationclick',event=>{
 self.addEventListener('push',event=>event.waitUntil((async()=>{
  let call
  try{call=event.data?.json()}catch{}
+ if(call?.type==='missed'){
+  if(self.registration.getNotifications){
+   for(const n of await self.registration.getNotifications({tag:'phone'}))if(n.data?.code===call.code)n.close()
+  }
+  const tabs=await clients.matchAll({type:'window'})
+  for(const tab of tabs)tab.postMessage({type:'voiceRefresh'})
+  const opts={body:'You missed a voice call. Tap to see your calls.',icon:'/app-192.png',tag:'missed-'+call.thread,data:call,actions:[{action:'callback',title:'Call back'}]}
+  try{return await self.registration.showNotification('Daybloom · Missed call',opts)}
+  catch{delete opts.actions;return self.registration.showNotification('Daybloom · Missed call',opts)}
+ }
  if(call?.type==='chat'&&typeof call.thread==='string'){
   const tabs=await clients.matchAll({type:'window'})
   for(const tab of tabs)tab.postMessage({type:'chatRefresh'})
