@@ -18,7 +18,9 @@
 .gymDemo .gymPic{flex:1;height:auto;min-height:120px;aspect-ratio:1.28;max-height:260px}
 .gymDemo img{object-fit:contain}
 .logSets{width:100%;margin-top:12px}
-.gymNumbers{margin:21px 0;justify-content:space-between;padding:18px 14px;border-radius:14px;background:linear-gradient(115deg,#f3efff,#f4f7ff)}
+.gymNumbers{margin:21px 0;justify-content:space-between;padding:18px 14px;border-radius:14px;background:var(--tint);color:var(--ink)}
+.gymNumbers small{color:var(--ink);font-weight:600}
+.gymNumbers strong{color:var(--ink)}
 .gymNumbers strong{display:block;font-size:1.125rem;letter-spacing:-.03em}.gymNumbers>div{flex:1;text-align:center}
 .gymTrend{margin:18px 0 14px}.gymTrend h2,.gymDetail .heading h2{font-size:1.15rem}#gymRange{width:110px}
 .firstSet{align-items:flex-start;padding:21px 6px;color:var(--purple);gap:14px}.firstSet p{margin:4px 0}
