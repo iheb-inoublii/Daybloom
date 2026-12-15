@@ -1,0 +1,37 @@
+# Project history
+
+The original 48 commits were imported with their original IDs, timestamps, author fields and automated commit messages. They record the project as it was built. The Git author field for those commits reads “unknown”. Project creator and maintainer: Iheb Inoubli.
+
+## Milestones
+
+| Commit | Change |
+| --- | --- |
+| `b8c37d1` | Initial application and server entry point |
+| `629624e` | Study rooms and wellness features |
+| `29cd38e` | Personal accounts |
+| `55d86dd` | Calling and email recovery modules |
+| `26ba6ec` | Exercise library, friends and uploads |
+| `2e5b091` | Messaging and attachments |
+| `cddccbd` | Push notifications |
+| `97e5267` | Neural German voice |
+| `9b2da87` | Backup call transport |
+| `a7dcbf2` | Life Missions and additional room controls |
+| `c683335` | Study Center |
+| `b040613` | Spaced repetition scheduler |
+| `12e053c` | Anki import and daily review |
+| `10aa5f9` | Garden rewards |
+| `7bfd0f0` | Spotify integration |
+| `75ade2a` | Direct friend calls |
+| `226c45d` | Group chats and social features |
+| `cf8bffd` | Daybloom 2.0 dashboard |
+| `5990728` | Fitness theme contrast |
+| `e0fc60f` | Workout grouping and lifting progress |
+
+## Inspect every original commit
+
+```sh
+git log --reverse --format="%h %as %s" --stat e0fc60f
+git show --stat e0fc60f
+```
+
+The GitHub edition adds documentation, sample screenshots, a loopback preview and tests after the original history.

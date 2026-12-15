@@ -1,28 +1,65 @@
-# Sites Worker ESM starter
+# Daybloom
 
-Use this starter for a static microsite, click counter, or simple internal UI whose state is browser-scoped. It has no dependencies and needs no install.
+**A planner, study companion and workout log in one place.** Created by **Iheb Inoubli**.
 
-Edit `worker/index.js`, then publish through the Sites hosting workflow with this starter's build and validation in `commands`.
+[Open Daybloom](https://daybloom-study-2v7k.ihebihebiheb.chatgpt.site/) · [User guide](docs/USER_GUIDE.md) · [Architecture](docs/ARCHITECTURE.md) · [Deployment](docs/DEPLOYMENT.md) · [Project history](docs/HISTORY.md)
 
-The build copies only `worker/index.js` and `.openai/hosting.json`. Do not add standalone asset files. Embed any essential raster bytes in `worker/index.js` and serve or reference them as a data URL.
+I started Daybloom to answer two questions at the end of a busy day. What did I actually get done? What should I work on tomorrow? I wanted my German vocabulary, job preparation, focus sessions and gym progress to fit into the same daily routine.
 
-Pass these argument arrays as `commands`:
+![Daybloom dashboard with a daily plan and focus timer](docs/screenshots/dashboard.png)
 
-```json
-[
-  ["bash", "scripts/build.sh"],
-  ["node", "scripts/validate-artifact.mjs"]
-]
+## A day with Daybloom
+
+| Goal | Where to start | What you can track |
+| --- | --- | --- |
+| Organize the day | My day → Plan my day | Priorities, fixed commitments, habits and reminders |
+| Study a topic | Study Center or Notes & quiz | Exam dates, flashcard reviews, mistakes and recall history |
+| Practice German | German → A1 – C2 | Vocabulary, listening and spoken answers |
+| Work with friends | Friends or Study rooms | Group chats, shared timers, music and video calls |
+| Track lifting | Fitness → Progress | Top sets, personal records, volume and muscle distribution |
+| Reflect | My day → Weekly recap | Study time, workouts, reviews, habits and XP |
+
+<details>
+<summary>See the phone layout and lifting dashboard</summary>
+
+<img src="docs/screenshots/mobile.png" width="300" alt="My day in dark mode on a phone-sized screen">
+
+![Fitness progress with exercise comparisons and set distribution](docs/screenshots/fitness.png)
+
+Screenshots use sample entries from the local test environment.
+
+</details>
+
+## Run a local preview
+
+Use Node.js 24 and run these commands from the repository root. The build uses checked-in dependencies and Node built-ins.
+
+```sh
+node scripts/build.mjs
+node scripts/validate-artifact.mjs
+node scripts/preview.mjs
 ```
 
-The deterministic build produces:
+Open [the local signup page](http://127.0.0.1:4286/signup) and create a disposable test account. The preview binds to loopback. Its database and uploads disappear when the process stops. Use a separate browser profile for a second participant. Restart after rebuilding.
 
-```text
-dist/
-├── .openai/
-│   └── hosting.json
-└── server/
-    └── index.js
+With npm available, `npm start` builds and launches the preview. No install step is needed.
+
+## Run the tests
+
+```sh
+node scripts/build.mjs
+node scripts/validate-artifact.mjs
+node --test --test-concurrency=1 tests/*.test.mjs
 ```
 
-`dist/server/index.js` is an ES module with a default export containing `fetch(request, env, ctx)`. Edit `worker/index.js`, not the generated file under `dist/`.
+Alternatively run `npm test`. Seven test files exercise the application against temporary SQLite databases and simulated services. Browser permissions, cross-network media and real email delivery need separate checks.
+
+## How it works
+
+The client uses JavaScript, CSS, SVG and browser APIs. A JavaScript Worker serves the app and authenticated API. SQL migrations define the persistent data model. Object storage holds uploads and backups. The build assembles the application into a Worker module and a deployment manifest.
+
+The hosted application and this Git repository are separate. Pushing code here does not update the live site. GitHub Pages alone cannot run the Worker or database. [Deployment requirements](docs/DEPLOYMENT.md) cover the infrastructure and optional integrations.
+
+## Ownership and credits
+
+Iheb Inoubli created and directs Daybloom. Development included assistance from OpenAI Codex. The original source history and third-party notices are preserved. See [Third-party components](docs/THIRD_PARTY.md) before redistributing any part of the project.

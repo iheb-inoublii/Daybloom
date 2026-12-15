@@ -1,0 +1,47 @@
+# Using Daybloom
+
+[Dashboard](https://daybloom-study-2v7k.ihebihebiheb.chatgpt.site/) · [Project overview](../README.md)
+
+## Plan your first day
+
+1. Create your account. Choose a password of at least 12 characters. If email recovery is offered, verify an address you control.
+2. Open **My day** and add three tasks. Give each a duration and category. Use a fixed start for commitments that cannot move.
+3. Choose **Plan my day**. Set your available hours and break length. Check the preview and resolve any overlap before saving.
+4. Start a task from its play button. Focus uses 25-minute sessions, with 5- and 15-minute breaks. Set your study target from **Study today**.
+5. For a deadline, add a reminder for the date you need to *start*. Enable alerts separately on each device. Background alerts depend on browser support, system permissions and server configuration.
+
+## Build a review habit
+
+Create a note in **Notes & quiz**. Put one question and answer on each line.
+
+```text
+die Bewerbung = application
+das Vorstellungsgespräch = job interview
+der Lebenslauf = résumé
+```
+
+You can attach answer images, import Anki material or extract text from a selectable PDF. Scanned pages need OCR first. Proofread imported cards before studying.
+
+Open **Mastery map** to find weak cards. Try to recall the answer before revealing it. Rate each recall honestly to schedule the next review. For larger topics, use **Study Center** to create a subject, chapters and an exam date.
+
+In **German**, try a starter deck or a conversation exercise. Thorsten downloads voice assets on first use. Practice aloud compares recognized words. Check microphone permissions if speech input fails. Local AI features depend on browser model availability.
+
+## Track a workout
+
+1. In **Fitness → Workouts**, filter by body region, muscle or equipment. Use **Custom** for a missing movement.
+2. Choose **Log sets**, give the workout a name such as *Upper A*, and enter weight, reps and sets. Add a row when the weight or rep count changes. Use 0 kg for bodyweight with no added weight.
+3. Use the same date and name for exercises in one session. In **History → Organize**, select exercises and assign a different name to split two workouts on the same day.
+4. In **Progress**, choose a period and exercise. Tap a chart point for the underlying sets. The top set is the highest weight, then the most reps at that weight. A set of 10 at 22 kg repeated three times adds 660 kg of recorded volume.
+5. Choose **Muscle**, **Split** or **Workout** to see how sets were divided. A set counts once under the primary muscle. Automatic splits are approximate. **Body weight** keeps weigh-ins separate.
+
+## Study with friends
+
+Share a username or friend code privately. Accept a request in **Friends**, then open the conversation. Swipe right to reply, use the message menu to pin or forward text, and choose the attachment button to record a short video.
+
+Select **New group** to invite at least two accepted friends. **Group call** sends a private room code to the conversation. Anyone with the code may join until the host locks the room. Keep it private. Check which tab is being shared before enabling screen sharing. Leaving the room page can keep media active, so explicitly stop sharing and end the call when finished.
+
+**Friends → Challenges & gardens → Sharing & status** controls optional social sharing. Public league participation exposes your username and weekly study minutes to signed-in members. Invisible status does not suppress read receipts.
+
+## Review and protect your work
+
+Use **Weekly recap** to compare the last seven days with the previous seven. **Garden** shows XP, coins, pet care and unlocks. In settings, export a copy of your own records before changing devices. Enable offline storage only on a trusted device. Avoid editing the same entry offline on two devices. Sign out on shared devices.

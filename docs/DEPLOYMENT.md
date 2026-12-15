@@ -1,0 +1,27 @@
+# Running Daybloom
+
+## Local development
+
+Use Node.js 24. From the repository root run `node scripts/build.mjs`, then `node scripts/preview.mjs`. The server binds to `127.0.0.1:4286`. Set the PORT environment variable to use another port. The preview creates an in-memory database from the migrations and temporary object storage. Use a disposable account. Never expose this preview server to the internet.
+
+## Worker deployment
+
+1. Build with `node scripts/build.mjs`. Run `node scripts/validate-artifact.mjs` and the test suite. The entry point is `dist/server/index.js`.
+2. Provision a separate deployment with D1-compatible SQL storage bound as **DB** and R2-compatible object storage bound as **BUCKET**. The project ID in `.openai/hosting.json` belongs to the original Sites deployment. Replace it with your own identifier for an independent deployment.
+3. Apply the numbered SQL files in `drizzle/` once, in ascending order. Back up existing data before migrations. Keep a record of applied files.
+4. Serve the Worker on HTTPS at the root of its own origin. Configure the ingress to remove any client-supplied `oai-authenticated-user-id` header. Only a trusted identity gateway may populate it. Without a trusted gateway, strip the header and use Daybloom accounts. Do not expose a raw Worker route that bypasses these rules.
+5. Configure the optional integrations below in the host's secret manager. Keep credentials, backups and exports outside the repository. Never place private keys in browser code.
+6. Verify account isolation, uploads, media permissions, notification delivery and sign-out using test accounts. The hosted database and live user uploads are separate from this source tree.
+
+## Optional integrations
+
+| Capability | Server configuration | Verification |
+| --- | --- | --- |
+| Verification and reset email | `DAYBLOOM_FROM` and one of `BREVO_API_KEY` or `RESEND_API_KEY` | Verify the sender with the provider. Test a new signup and a reset with a disposable inbox. |
+| Web Push | `VAPID_JWK` as a private P-256 JWK in JSON | Enable notifications on each device and send a test. Keep the key stable across deployments. |
+| Scheduled reminders | `CRON_SECRET` and Web Push | Schedule authenticated GET requests to `/api/wake` using a Bearer authorization header. Never put this value in a URL. |
+| Cloudflare TURN | `TURN_KEY_ID` and `TURN_KEY_API_TOKEN` | Test two participants on different networks. |
+| Alternate TURN | `TURN_URL` and `TURN_SECRET` | Use a compatible time-limited credential service. |
+| Spotify | Public client ID in the in-app Spotify settings | Register the site's `/spotify-callback` redirect URI. Full playback requires a compatible account. Never enter a client secret. |
+
+External services can have usage limits or charges. The local preview does not provision them. Push behavior depends on the device, browser and notification permissions. Audio and video require user consent.
