@@ -53,15 +53,24 @@ async function friendsApi(req,db,owner,key,path,env,ctx){
  let thread=path.split('/')[3]||''
  if(post){
   const op=b.op
+  if(op==='pinChat'||op==='chatLookup'){
+   if(!await allowed(db,'search:'+key,60,60000))return fail('Please wait a moment.')
+   return chatLookup(db,key,b)
+  }
   if(op==='typing'){
    if(typeof b.thread!=='string'||typeof b.active!=='boolean')return fail('Invalid status')
    if(!await allowed(db,'typing:'+key,100,60000))return fail('Please wait.',429)
    if(!b.active)await sql('DELETE FROM circle_typing WHERE thread=? AND sender=?',b.thread,key).run()
-   else await sql("INSERT OR REPLACE INTO circle_typing SELECT thread,?,? FROM circle_edges WHERE thread=? AND state='active' AND (a=? OR b=?)",key,now+5500,b.thread,key,key).run()
+   else await sql("INSERT OR REPLACE INTO circle_typing SELECT thread,?,? FROM circle_edges WHERE thread=? AND state='active' AND (a=? OR b=?) UNION SELECT thread,member,? FROM chat_members WHERE thread=? AND member=?",key,now+5500,b.thread,key,key,now+5500,b.thread,key).run()
    return json({ok:true})
   }
   if(!await allowed(db,'social:'+key,40,60000))return fail('Please wait a minute.',429)
   if(op==='request'&&!await allowed(db,'friends:'+key,25,3600000))return fail('Please try again in an hour.',429)
+  if(b.group||op==='newChat'||op==='leaveChat'){
+   const response=await groupOperation(req,env,ctx,key,b)
+   if(response)return response
+   thread=b.thread
+  }else{
   const them=await circleFind(db,b.label)
   if(!them)return fail('Check the username or friend code.')
   if(them.id===key)return fail('That is your own account.')
@@ -75,7 +84,7 @@ async function friendsApi(req,db,owner,key,path,env,ctx){
    await sql("UPDATE circle_edges SET state='active' WHERE thread=? AND state='pending' AND sender<>?",edge.thread,key).run()
   }else if(op==='remove'||op==='block'){
    const action=op==='block'?sql("UPDATE circle_edges SET state='blocked',sender=? WHERE thread=? AND state<>'blocked'",key,edge.thread):sql("DELETE FROM circle_edges WHERE thread=? AND (state<>'blocked' OR sender=?)",edge.thread,key)
-   await db.batch([action,sql("DELETE FROM study_rooms WHERE json_extract(body,'$.direct')=?",edge.thread),sql('DELETE FROM circle_chat WHERE thread=?',edge.thread),sql('UPDATE room_files SET expires=0 WHERE path GLOB ?', '/api/files/'+edge.thread+'/message/*')])
+   await db.batch([action,...(op==='block'?[sql("DELETE FROM chat_members WHERE member=? AND thread IN (SELECT thread FROM chat_members WHERE member=?)",key,them.id)]:[]),sql("DELETE FROM study_rooms WHERE json_extract(body,'$.direct')=?",edge.thread),sql('DELETE FROM circle_chat WHERE thread=?',edge.thread),sql('UPDATE room_files SET expires=0 WHERE path GLOB ?', '/api/files/'+edge.thread+'/message/*')])
    await cleanFiles(env).catch(()=>{})
   }else if(op==='dismissCall'&&edge.state==='active'&&b.thread===edge.thread&&Number.isSafeInteger(b.seq)){
    await sql("UPDATE circle_chat SET details=json_set(details,'$.dismissed',1) WHERE thread=? AND seq=? AND sender<>? AND json_extract(details,'$.call')='missed'",edge.thread,b.seq,key).run()
@@ -108,6 +117,7 @@ async function friendsApi(req,db,owner,key,path,env,ctx){
    if(!sent.meta.changes&&!await one("SELECT seq FROM circle_chat WHERE thread=? AND sender=? AND json_extract(details,'$.clientId')=?",thread,key,clientId))return fail('This conversation has closed.',403)
    if(sent.meta.changes)await pushChat(env,ctx,req,[them.id],thread,ticket)
   }else return fail('Action unavailable.',403)
+ }
  }
  const results=(await sql(`SELECT e.thread,e.state,e.sender=? AS outgoing,p.label,p.seen,
  (SELECT delivery_key FROM circle_chat m WHERE m.thread=e.thread AND m.sender=p.id AND m.delivery_key IS NOT NULL ORDER BY seq DESC LIMIT 1) AS ticket,
@@ -142,10 +152,13 @@ async function friendsApi(req,db,owner,key,path,env,ctx){
   if(info.call==='ringing'&&!info.track)continue
   calls.push({thread:row.thread,seq:row.seq,sent:row.sent,mine:row.sender===key,call:info.call,duration:info.duration,dismissed:!!info.dismissed})
  }
- const opened=contacts.find(x=>x.thread===thread&&x.state==='active')
+ contacts.push(...await extraChats(db,key,now))
+ const opened=contacts.find(x=>x.thread===thread&&['active','group'].includes(x.state))
+ const members=opened?.group?await chatMembers(db,thread,key):[]
+ if(opened?.group)opened.people=members.map(x=>x.label)
  let messages=[]
  if(opened){
-  messages=(await sql('SELECT seq,sender=? AS mine,message,sent,unread,delivered,attachment,details FROM circle_chat WHERE thread=? ORDER BY seq DESC LIMIT 100',key,thread).all()).results.reverse()
+  messages=(await sql('SELECT seq,sender,sender=? AS mine,message,sent,unread,delivered,attachment,details FROM circle_chat WHERE thread=? ORDER BY seq DESC LIMIT 100',key,thread).all()).results.reverse()
   for(const m of messages){
    if(m.attachment)m.attachment=JSON.parse(m.attachment)
    m.info=JSON.parse(m.details||'{}');delete m.details
@@ -153,6 +166,12 @@ async function friendsApi(req,db,owner,key,path,env,ctx){
     const live=m.sent+40000>now&&await one("SELECT code FROM study_rooms WHERE code=? AND expires>? AND json_extract(body,'$.direct')=? AND json_extract(body,'$.ring')=1",m.info.ref,now,thread)
     m.info={call:live?'ringing':'missed'}
    }
+   if(opened.group){
+    m.author=members.find(x=>x.member===m.sender)?.label||'Former member'
+    m.views=members.filter(x=>x.member!==m.sender&&x.seen>=m.seq).length
+    m.unread=Number(!m.mine&&members.find(x=>x.member===key).seen<m.seq)
+   }
+   delete m.sender
    delete m.info.ref
    if(!m.mine)delete m.info.clientId
   }

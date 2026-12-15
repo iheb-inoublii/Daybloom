@@ -67,10 +67,11 @@ async function accountCenter(){
 }
 const chatEmoji=['❤️','👍','😂','😮','😢','🔥','👏','🎉']
 function reactionsFor(m,group){
+ if(!group&&currentFriend()?.group)return m.info?.votes||{}
  return group?m.reactions||Object.fromEntries((m.hearts||[]).map(tag=>[tag,'❤️'])):{author:m.info?.author,recipient:m.info?.recipient}
 }
 function myReaction(m,group){
- return reactionsFor(m,group)[group?room.me:m.mine?'author':'recipient']
+ return reactionsFor(m,group)[group?room.me:currentFriend()?.group?currentFriend().tag:m.mine?'author':'recipient']
 }
 function reactionPicker(m,group,id){
  return '<div class="reactionPicker">'+chatEmoji.map((e,i)=>btn('pickEmoji'+i+':'+id,e,e===myReaction(m,group)?'soft':'outline',(e===myReaction(m,group)?'Remove ':'React with ')+e)).join('')+'</div>'
@@ -95,7 +96,7 @@ function optionsForMessage(id,op){
   if(modal.open)modal.close()
   return send('react',chatEmoji[Number(op.slice(9))])
  }
- if(op==='Message')return dialog('Message',reactionPicker(m,group,id)+gifCredit(m.attachment?.name)+strip(m.attachment?btn('msgGet:'+m.attachment.id,icon('download',16)+'Download','soft'):'',tool('Reply:'+id,'message-circle','Reply'),mine?tool('EditMsg:'+id,'pencil','Edit'):'',mine||group&&room.admin?tool('DeleteMsg:'+id,'trash-2','Delete'):'' ))
+ if(op==='Message')return dialog('Message',reactionPicker(m,group,id)+gifCredit(m.attachment?.name)+strip(!group?btn('talkPin:'+id,m.info?.pinned?'Unpin':'Pin','soft'):'',m.attachment?btn('msgGet:'+m.attachment.id,icon('download',16)+'Download','soft'):'',tool('Reply:'+id,'message-circle','Reply'),mine?tool('EditMsg:'+id,'pencil','Edit'):'',mine||group&&room.admin?tool('DeleteMsg:'+id,'trash-2','Delete'):'' ))
  if(op==='Reply'){
  modal.close();let input=$(group?'#chatForm input':'#dmForm input')
  input.value='“'+(body||(/\.(jpe?g|png|gif|webp)$/i.test(m.attachment?.name)?'Photo':m.attachment?.name)||'').slice(0,120)+'” '+input.value;input.dispatchEvent(new Event('input',{bubbles:true}));input.focus();return
@@ -114,6 +115,7 @@ async function voiceNote(scope){
  const rec=new MediaRecorder(stream),chunks=[]
  dialog('Recording voice note',blank('Up to two minutes. Stop to preview before sending.'),()=>{finish();return false},'Stop recording')
  const form=modal.querySelector('form')
+ try{voiceWave(stream,form)}catch{}
  const finish=()=>{if(rec.state==='recording')rec.stop();stop()}
  modal.addEventListener('close',finish,{once:true})
  const timeout=setTimeout(finish,120000)
@@ -169,6 +171,7 @@ async function communityAction(a,id){
  if(!r.ok)throw Error('Voice note unavailable.')
  const url=URL.createObjectURL(await r.blob())
  dialog('Voice note','<audio controls autoplay src="'+url+'"></audio>')
+ try{voiceWave(modal.querySelector('audio'),modal.querySelector('form'))}catch{}
  modal.addEventListener('close',()=>URL.revokeObjectURL(url),{once:true});return
  }
  }

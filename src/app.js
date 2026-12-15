@@ -95,7 +95,7 @@ function render(){
  </div></main>`
  for(const key of openStages){const el=document.getElementById(key);if(el)el.open=true}
  if(room){syncSound();paintMusicStrip()}
- paintTimer();paintExtras();paintDock();restClock();afterPlus();moveScene()
+ paintTimer();paintExtras();paintDock();restClock();afterPlus();loadFriendPhotos();moveScene()
  if(page==='Study rooms'&&room){bindChat();drawTiles();if(chatActive)$('#chatForm input')?.focus?.({preventScroll:true})}
 }
 function dashboard(){
@@ -493,6 +493,7 @@ document.addEventListener('click',async e=>{
  if(a==='openChat')return openChat(id)
  if(a==='closeChatAlert'){$('#chatNotice').hidden=true;return}
  if(a==='addReaction'||a.startsWith('pickEmoji'))return Promise.resolve(optionsForMessage(id,a)).catch(e=>toast(e.message))
+ if(a.startsWith('talk'))return talkAction(a,id,b).catch(e=>toast(e.message))
  if(a.startsWith('msg'))return messageAction(a,id,b)
  if(a.startsWith('more'))return moreAction(a,id).catch(e=>toast(e.message))
  if(a.startsWith('gym'))return gymAction(a,id,b)

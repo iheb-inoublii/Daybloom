@@ -60,7 +60,7 @@ function guestList(r){
  <p>${r.admin?'Lock to restrict entry to invited accounts. Allowing a device never turns it on.':'Join the call to see or hear others. You control when your camera and microphone turn on.'}</p></section>`
 }
 function chatHtml(r){
- return r.chat.map(m=>`<div class="bubble ${m.tag===r.me?'own':''}" ${m.tag!==r.me&&!m.readers?.includes(r.me)?'data-unseen="'+m.id+'"':''}><div class="flex"><b>${esc(m.name)}${m.host?' · Admin':''}</b><small>${new Date(m.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</small>${r.admin?ib('roomErase:'+m.id,'x','Remove message','',14):''}</div><div>${esc(m.text)}</div>${attachmentLink(m.attachment)}${messageExtras(m,true)}${m.tag===r.me?receipt(m.readers?.length,true):''}</div>`).join('')||empty('messages-square','Start the conversation','You can type without joining the call.')
+ return r.chat.map(m=>`<div data-mid="${esc(m.id)}" class="bubble ${m.tag===r.me?'own':''}" ${m.tag!==r.me&&!m.readers?.includes(r.me)?'data-unseen="'+m.id+'"':''}><div class="flex"><b>${esc(m.name)}${m.host?' · Admin':''}</b><small>${new Date(m.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</small>${r.admin?ib('roomErase:'+m.id,'x','Remove message','',14):''}</div><div>${chatBody(m.text)}</div>${attachmentLink(m.attachment)}${messageExtras(m,true)}${m.tag===r.me?receipt(m.readers?.length,true):''}</div>`).join('')||empty('messages-square','Start the conversation','You can type without joining the call.')
 }
 // A separate playback bus keeps boost and output changes off the mic and room music.
 let speakerBus=null
@@ -140,7 +140,7 @@ function callPanel(r){
  '<p>Join with your camera and mic off. Direct connections may reveal your network address to other callers. Daybloom uses Cloudflare and Google STUN for network discovery.</p>'+btn('roomCall',icon('video',18)+'Join call','primary')}
  </section>
  ${r.direct?'':`<section class="card conversation">${title(icon('message-circle')+'Room chat','<small>Last 60</small>')}
- <div id="messages" role="log" aria-live="polite">${chatHtml(r)}</div>
+ <div id="messages" class="${chatClass()}" role="log" aria-live="polite">${chatHtml(r)}</div>
  <form id="chatForm">${messageTools('room')}<input aria-label="Message everyone" maxlength="600" placeholder="Message everyone…" autocomplete="off" value="${esc(chatDraft)}"><button type="submit" class="primary" aria-label="Send message">${icon('send-horizontal',18)}</button></form>
  <small>Visible to current and future room members.</small></section>`}</div>`
 }

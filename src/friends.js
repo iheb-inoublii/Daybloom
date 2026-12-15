@@ -25,7 +25,7 @@ function typingInput(value){
 function dmActivity(f){
  const pending=sendingDM.get(f.thread)
  if(pending)return pending.failed?'Send unconfirmed '+btn('friendRetry:'+f.thread,'Retry','soft'):'Sending…'
- return f.typing?'<span class="typingDots" aria-hidden="true"><i></i><i></i><i></i></span>'+esc(friendLabel(f.label))+' is typing…':''
+ return f.typing?'<span class="typingDots" aria-hidden="true"><i></i><i></i><i></i></span>'+esc(f.group?'Someone':friendLabel(f.label))+' is typing…':''
 }
 function paintDMActivity(){
  const f=currentFriend(),el=$('#dmActivity')
@@ -52,19 +52,20 @@ function receivedDM(fresh){
  },5500)
 }
 const friendLabel=t=>t?.startsWith('#')?t:'@'+(t||'')
-const currentFriend=()=>circle.contacts.find(c=>c.thread===chatThread&&c.state==='active')
+const currentFriend=()=>circle.contacts.find(c=>c.thread===chatThread&&(c.state==='active'||c.group))
 const activeFriends=()=>circle.contacts.filter(c=>c.state==='active')
 function friendBadge(){
  let count=sum(circle.contacts,x=>x.unread+Number(x.state==='incoming'))
  return count?'<span class="socialCount">'+count+'</span>':''
 }
 function friendIdentity(f){
- let active=f.state==='active'
- return '<span class="friendFace">'+esc(f.label.replace('#','').slice(0,1).toUpperCase())+(active&&f.online?'<i></i>':'')+'</span><span class="friendName"><b>'+esc(friendLabel(f.label))+'</b><small>'+(active?(f.typing?'Typing…':f.online?'Online':'Offline'):({incoming:'Wants to connect',sent:'Request sent',blocked:'Blocked'})[f.state])+'</small></span>'
+ if(f.group)return '<span class="friendFace">'+icon('users',19)+'</span><span class="friendName"><b>'+esc(f.label)+'</b><small>'+(f.typing?'Typing…':f.total+' members')+'</small></span>'
+ let active=f.state==='active',face=active&&photos.get(f.label)
+ return '<span class="friendFace">'+(face?'<img alt="" src="'+esc(face)+'">':esc(f.label.replace('#','').slice(0,1).toUpperCase()))+(active&&f.online?'<i></i>':'')+'</span><span class="friendName"><b>'+esc(friendLabel(f.label))+'</b><small>'+(active?(f.typing?'Typing…':f.online?'Online':'Offline'):({incoming:'Wants to connect',sent:'Request sent',blocked:'Blocked'})[f.state])+'</small></span>'
 }
 function friendList(){
- const active=activeFriends(),others=circle.contacts.filter(c=>c.state!=='active')
- return title('Friends','<small>'+active.filter(f=>f.online).length+' online · '+active.length+' total</small>')+
+ const active=activeFriends(),others=circle.contacts.filter(c=>!c.group&&c.state!=='active')
+ return groupList()+title('Friends','<small>'+active.filter(f=>f.online).length+' online · '+active.length+' total</small>')+
  active.map(f=>btn('friendOpen:'+f.thread,friendIdentity(f)+(f.unread?'<span class="socialCount">'+f.unread+'</span>':icon('message-circle',18)),'friendRow '+(f.thread===chatThread?'reading':''),'Message '+friendLabel(f.label))).join('')+
  (active.length?'':'<p>Share your username or code with someone you study with. Once you both connect, you can chat here.</p>')+
  (others.length?'<h2 class="gap">Requests & privacy</h2>'+others.map(f=>'<div class="requestLine"><div class="flex">'+friendIdentity(f)+'</div><div class="flex">'+
@@ -86,12 +87,12 @@ function callRecord(m){
  (missed?btn('phoneDial:'+chatThread,incoming?'Call back':'Retry','soft'):'')+'</div>'
 }
 function friendMessages(){
- return (circle.thread===chatThread?circle.messages:[]).map(m=>m.info?.call?callRecord(m):'<div class="bubble '+(m.mine?'own':'')+'" '+(!m.mine&&m.unread?'data-unseen="'+m.seq+'"':'')+'><div>'+esc(m.message)+'</div>'+attachmentLink(m.attachment)+messageExtras(m,false)+'<small>'+new Date(m.sent).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})+'</small>'+(m.mine?receipt(!m.unread,false,m.delivered):'')+'</div>').join('')||empty('message-circle',circle.thread===chatThread?'Say hello':'Opening chat…')
+ return (circle.thread===chatThread?circle.messages:[]).map(m=>m.info?.call?callRecord(m):'<div data-mid="'+m.seq+'" class="bubble '+(m.mine?'own':'')+'" '+(!m.mine&&m.unread?'data-unseen="'+m.seq+'"':'')+'><div>'+(m.author&&!m.mine?'<b>'+esc(friendLabel(m.author))+'</b><br>':'')+(m.info?.pinned?'📌 ':'')+chatBody(m.message)+'</div>'+attachmentLink(m.attachment)+messageExtras(m,false)+'<small>'+new Date(m.sent).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})+'</small>'+(m.mine?currentFriend()?.group?receipt(m.views,true):receipt(!m.unread,false,m.delivered):'')+'</div>').join('')||empty('message-circle',circle.thread===chatThread?'Say hello':'Opening chat…')
 }
 function friendPanel(){
  const f=currentFriend()
  if(!f)return empty('messages-square','Direct messages','Select a friend to open your conversation.')
- return '<div class="row"><div class="flex">'+friendIdentity(f)+'</div><div class="flex">'+ib('phoneDial:'+f.thread,'phone-call','Voice call · Microphone on when answered','soft')+ib('friendOptions:'+f.thread,'ellipsis','Friend options')+'</div></div><div id="dmLog" role="log">'+friendMessages()+'</div><div id="dmActivity" role="status">'+dmActivity(f)+'</div><form id="dmForm" class="flex">'+messageTools('dm')+'<input name="dm" maxlength="1000" required aria-label="Private message" placeholder="Write a message…" autocomplete="off" value="'+esc(drafts.get(f.thread))+'"><button class="primary" aria-label="Send private message">'+icon('send-horizontal',18)+'</button></form><small>Only you and this friend can view the conversation. Showing the latest 100 messages.</small>'
+ return '<div class="row"><div class="flex" id="activePerson">'+friendIdentity(f)+'</div><div class="flex">'+(f.group?btn('talkMembers','Members','soft'):ib('phoneDial:'+f.thread,'phone-call','Voice call · Microphone on when answered','soft')+ib('friendOptions:'+f.thread,'ellipsis','Friend options'))+'</div></div>'+chatBar()+'<div id="dmLog" class="'+chatClass()+'" role="log">'+friendMessages()+'</div><div id="dmActivity" role="status">'+dmActivity(f)+'</div><form id="dmForm" class="flex">'+messageTools('dm')+'<input name="dm" maxlength="1000" required aria-label="Private message" placeholder="Write a message…" autocomplete="off" value="'+esc(drafts.get(f.thread))+'"><button class="primary" aria-label="Send private message">'+icon('send-horizontal',18)+'</button></form><small>Swipe right to reply · Latest 100 messages. Search for older messages.</small>'
 }
 function friendsPage(){
  return '<section class="card friendIntro"><div><small>Share your '+(circle.label.startsWith('#')?'friend code':'username')+'</small><div class="flex"><h2>'+esc(circle.label?friendLabel(circle.label):'Connecting…')+'</h2>'+ib('friendCopy','copy','Copy my friend ID')+'</div></div>'+btn('friendAdd',icon('user-plus',18)+'Add friend','primary')+'</section><p>Only accepted friends can call, message you and see when you’re online. Open Message &amp; call alerts to enable notifications on this device when Daybloom is closed. Answering starts your microphone with the camera off.</p><div id="socialStatus" role="status">'+esc(circleError)+'</div><div class="friendGrid"><section id="friendsList" class="card">'+friendList()+'</section><section id="conversation" class="card">'+friendPanel()+'</section></div>'
@@ -103,6 +104,7 @@ function paintSocial(old){
  if(!feedback||page!=='Friends')return
  feedback.textContent=circleError
  if(old.label!==circle.label){render();return}
+ if($('#activePerson')&&currentFriend())$('#activePerson').innerHTML=friendIdentity(currentFriend())
  if(JSON.stringify(old.contacts)!==JSON.stringify(circle.contacts))$('#friendsList').innerHTML=friendList()
  const log=$('#dmLog'),f=currentFriend()
  if(!log||!f||old.thread!==chatThread||old.contacts.find(c=>c.thread===chatThread)?.online!==f.online){
@@ -129,7 +131,8 @@ async function refreshSocial(op='',details={}){
  const seq=++socialSeq,when=page==='Friends'?chatThread:''
  socialAt=Date.now()
  try{
-  const fresh=await contactApi(op,details,when)
+  const target=details.thread||when,multi=circle.contacts.find(f=>f.thread===target&&f.group)
+  const fresh=await contactApi(op,multi?{...details,group:true,thread:target}:details,when)
   if(seq!==socialSeq||signedOut)return false
   let old=circle;circle=fresh;circleError=''
   receivedDM(fresh)
@@ -167,7 +170,7 @@ async function friendAction(a,id){
  if(a==='friendAccept')await refreshSocial('accept',{label:f.label})
  if(a==='friendRemove'||a==='friendBlock'){
   const block=a==='friendBlock',act=()=>refreshSocial(block?'block':'remove',{label:f.label})
-  if(f.state==='active'||block)dialog((block?'Block ':'Remove ')+esc(friendLabel(f.label))+'?','<p>This clears your shared message history for both of you and stops sharing online status.'+(block?' They won’t be able to send another request unless you unblock them.':'')+'</p>',()=>{act()},block?'Block':'Remove')
+  if(f.state==='active'||block)dialog((block?'Block ':'Remove ')+esc(friendLabel(f.label))+'?','<p>This clears your shared message history for both of you and stops sharing online status.'+(block?' You will also leave any group chats you share with them. They won’t be able to send another request unless you unblock them.':'')+'</p>',()=>{act()},block?'Block':'Remove')
   else await act()
  }
 }
@@ -195,7 +198,7 @@ async function sendDM(f,body){
  const pending={id:old?.body===body?old.id:uid(),body}
  sendingDM.set(f.thread,pending)
  paintDMActivity()
- if(await refreshSocial('send',{label:f.label,text:body,clientId:pending.id}))finishDM(f.thread,pending)
+ if(await refreshSocial('send',{thread:f.thread,label:f.label,text:body,clientId:pending.id}))finishDM(f.thread,pending)
  else pending.failed=true
  paintDMActivity()
 }

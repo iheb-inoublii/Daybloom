@@ -6,7 +6,7 @@ async function messageFile(req,env,key,path,ctx){
  if(!match)return fail('Invalid file path.')
  const [,scope,id]=match,group=scope.length===10
  const sql=(q,...args)=>db.prepare(q).bind(...args),one=async(...q)=>(await sql(...q).all()).results[0]
- let recipient,chat,expires=Number.MAX_SAFE_INTEGER
+ let groupList,recipient,chat,expires=Number.MAX_SAFE_INTEGER
  if(group){
   const record=await one('SELECT body,expires FROM study_rooms WHERE code=? AND expires>?',scope,Date.now())
   const room=record&&JSON.parse(record.body)
@@ -14,8 +14,10 @@ async function messageFile(req,env,key,path,ctx){
   chat=room.chat||[];expires=record.expires
  }else{
   const edge=await one("SELECT thread,a,b FROM circle_edges WHERE thread=? AND state='active' AND (a=? OR b=?)",scope,key,key)
-  if(!edge)return fail('Friendship required.',403)
-  recipient=edge.a===key?edge.b:edge.a
+  if(!edge){
+   groupList=await chatMembers(db,scope,key)
+   if(!groupList.length)return fail('Friendship required.',403)
+  }else recipient=edge.a===key?edge.b:edge.a
  }
  if(req.method==='GET'){
   const found=group?chat.some(m=>m.attachment?.id===id):await one("SELECT seq FROM circle_chat WHERE thread=? AND json_extract(attachment,'$.id')=? LIMIT 1",scope,id)
@@ -48,6 +50,13 @@ async function messageFile(req,env,key,path,ctx){
    const response=await rooms(req,db,key,{op:'message',code:scope,text,attachment},{env,ctx})
    success=response.ok
    return response
+  }
+  if(groupList){
+   const sent=await sql("INSERT INTO circle_chat(thread,sender,message,sent,attachment) SELECT thread,member,?,?,? FROM chat_members WHERE thread=? AND member=?",text,Date.now(),JSON.stringify(attachment),scope,key).run()
+   if(!sent.meta.changes)return fail('Group closed.',403)
+   success=true
+   await pushChat(env,ctx,req,groupList.filter(m=>m.member!==key).map(m=>m.member),scope)
+   return json({ok:true})
   }
   const ticket=crypto.randomUUID()
   const sent=await sql("INSERT INTO circle_chat(thread,sender,message,sent,attachment,delivery_key) SELECT thread,?,?,?,?,? FROM circle_edges WHERE thread=? AND state='active' AND (a=? OR b=?)",key,text,Date.now(),JSON.stringify(attachment),ticket,scope,key,key).run()

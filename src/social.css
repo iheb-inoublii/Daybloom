@@ -1,0 +1,37 @@
+.friendFace img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+.friendName,#activePerson{min-width:0;overflow-wrap:anywhere}
+.chatRule{border:none;border-top:1px solid var(--border,#8884);margin:18px 0}
+.talkBar{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0}
+.talkBar .link{padding:7px;font-size:.88rem;border-radius:12px}
+.talkBar .link:hover,.friendRow:hover,.chatResult:hover{background:var(--tint)}
+.selectPeople,.wallPicker,.stickerPicker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.selectPeople{max-height:42dvh;overflow:auto;overflow-wrap:anywhere}
+.selectPeople input,.wallPicker input{width:auto;accent-color:var(--purple)}
+.wallPicker label{cursor:pointer}
+.skySample{height:74px;border-radius:14px;border:2px solid #9994;background:var(--tint)}
+.wallPicker label:has(:checked) .skySample{border-color:var(--purple)}
+#chatHits{max-height:50dvh;overflow:auto}
+.chatResult{padding:12px;overflow-wrap:anywhere;border-bottom:1px solid #8884}
+.chatCanvas:not(.sky0),.skySample:not(.sky0){background-image:var(--paint)!important;background-size:196% 170%!important;animation:skyFlow 21s ease-in-out infinite alternate;border-radius:18px}
+.sky1{--paint:radial-gradient(ellipse at 42% 34%,#64dbb9,transparent 37%),linear-gradient(128deg,#193462,#5671ad,#bd91ef,#203775)}
+.sky2{--paint:radial-gradient(circle at 54% 60%,#ffedbc 0 7%,transparent 7.3%),linear-gradient(165deg,#7458bf,#ff91a0 40%,#ffc587 64%,#ba567d 65%,#513476)}
+.sky3{--paint:repeating-radial-gradient(ellipse at 50% 160%,transparent 0 31px,#fff2 33px,transparent 36px),linear-gradient(126deg,#007288,#87eddb,#4288be)}
+.sky4{--paint:radial-gradient(circle at 40% 30%,#fff 1px,transparent 2px),radial-gradient(circle at 65% 60%,#fff 1px,transparent 2px),radial-gradient(ellipse at 40% 60%,#595391,transparent 48%),linear-gradient(150deg,#111936,#202555)}
+.chatCanvas.sky4,.skySample.sky4{background-size:61px 71px,98px 83px,200% 180%,100% 100%!important}
+@keyframes skyFlow{from{background-position:0 10%}to{background-position:100% 90%}}
+#dmLog.chatCanvas:not(.sky0),#messages.chatCanvas:not(.sky0){padding:12px}
+.chatCanvas:not(.sky0) .bubble,.chatCanvas:not(.sky0) .callRecord,.chatCanvas:not(.sky0) .empty{background:var(--panel,#fff)!important;color:var(--ink);box-shadow:0 3px 14px #15133c15}
+.chatCanvas:not(.sky0) .bubble.own{background:var(--tint)!important}
+.bubble[data-mid]{touch-action:pan-y pinch-zoom;transition:transform .12s}
+.stickerPicker{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.stickerPicker button{padding:4px;min-width:0;height:auto}
+.stickerKey{font-size:22px}
+.bloomSticker{width:130px;max-width:100%;height:auto;display:block}
+.bud,.budProp{transform-origin:center;transform-box:fill-box;animation:sprout 2.5s ease-in-out infinite}
+.budProp{animation:sprout 1.4s ease-in-out infinite reverse;transform-origin:bottom}
+@keyframes sprout{0%,100%{transform:rotate(-5deg)}50%{transform:translateY(-5px) rotate(6deg)}}
+.waveNote{display:block;width:100%;height:62px;color:var(--purple);background:var(--tint);border-radius:16px}
+.chatCanvas.still,.still .bud,.still .budProp,.stillPicker *,.stillPicker .skySample{animation:none!important}
+@media(max-width:940px){.friendGrid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.selectPeople{grid-template-columns:1fr}.talkBar .link{font-size:.8rem;padding:5px}.stickerPicker{gap:3px}}
+@media(prefers-reduced-motion:reduce){.chatCanvas,.skySample,.bud,.budProp{animation:none!important}.bubble[data-mid]{transition:none}}

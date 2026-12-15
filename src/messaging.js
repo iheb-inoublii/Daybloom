@@ -40,7 +40,7 @@ function showMissed(c){
  chatNoticeTimer=setTimeout(()=>notice.hidden=true,10000)
 }
 function unreadChats(){
- const rows=activeFriends().filter(f=>f.unread).map(f=>({key:f.thread,name:friendLabel(f.label),count:f.unread}))
+ const rows=inboxContacts().filter(f=>f.unread).map(f=>({key:f.thread,name:displayChat(f),count:f.unread}))
  if(room&&!room.direct){
   const count=(room.chat||[]).filter(m=>m.tag!==room.me&&!m.readers?.includes(room.me)).length
   if(count)rows.push({key:'room-'+room.code,name:room.title,count})
@@ -66,7 +66,7 @@ async function openChat(key){
   goto('Study rooms')
   const log=$('#messages')
   if(log){log.scrollTop=log.scrollHeight;log.scrollIntoView({block:'center'})}
- }else if(activeFriends().some(f=>f.thread===key)){
+ }else if(inboxContacts().some(f=>f.thread===key)){
   chatThread=key;goto('Friends')
   await friendAction('friendOpen',key)
  }else goto('Reminders')
@@ -101,8 +101,8 @@ function chatUpdates(old){
  const missed=missedCalls().find(c=>!old.calls?.some(x=>x.seq===c.seq&&x.call==='missed')&&(old.label||Date.now()-c.sent<300000))
  if(missed)showMissed(missed)
  if(!old.label||old.label!==circle.label)return
- const fresh=activeFriends().find(f=>f.unread&&f.latestUnread>(old.contacts.find(c=>c.thread===f.thread)?.latestUnread||0))
- if(fresh)incomingChat(fresh.thread,friendLabel(fresh.label))
+ const fresh=inboxContacts().find(f=>f.unread&&f.latestUnread>(old.contacts.find(c=>c.thread===f.thread)?.latestUnread||0))
+ if(fresh)incomingChat(fresh.thread,displayChat(fresh))
 }
 function roomUpdates(old,r){
  refreshChatBadge()
@@ -187,7 +187,7 @@ if(typeof MutationObserver!=='undefined'){
 }
 function messageTools(scope){
  const clip='<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 11 11 21a6 6 0 0 1-8-9L14 2a4 4 0 0 1 6 6L9 18a2 2 0 1 1-3-3l10-9"/></svg>'
- return ib('moreVoice:'+scope,'mic','Record voice note','msgTool')+ib('msgEmoji:'+scope,'smile','Add emoji','msgTool')+btn('msgGif:'+scope,'GIF','ib msgTool gifKey','Send a GIF')+btn('msgAttach:'+scope,clip,'ib msgTool','Attach file')
+ return ib('moreVoice:'+scope,'mic','Record voice note','msgTool')+ib('msgEmoji:'+scope,'smile','Add emoji','msgTool')+btn('talkSticker:'+scope,'✿','ib msgTool stickerKey','Send sticker')+btn('msgGif:'+scope,'GIF','ib msgTool gifKey','Send a GIF')+btn('msgAttach:'+scope,clip,'ib msgTool','Attach file')
 }
 function receipt(seen,group=false,delivered=false){
  const label=seen?group?'Seen by '+seen:'Seen':delivered?'Delivered':'Sent'
@@ -277,7 +277,7 @@ async function messageAction(a,id){
  }
  const gif=a==='msgGif'
  if(!gif&&a!=='msgAttach'||filePosting)return
- const recipient=group?room.title:friendLabel(currentFriend()?.label)
+ const recipient=group?room.title:displayChat(currentFriend())
  if(gif)return browseGifs(recipient,chosen=>{
   if(!here())return toast('Reopen the conversation.')
   if(chosen)uploadChat(chosen,{caption:''},$('.gifBrowser'),$('.gifBrowser [role=status]'),document.createElement('button'),true)
