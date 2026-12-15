@@ -105,7 +105,7 @@ async function friendsApi(req,db,owner,key,path,env,ctx){
     if(!['❤️','👍','😂','😮','😢','🔥','👏','🎉'].includes(emoji))return fail('Invalid reaction')
     await sql("UPDATE circle_chat SET details=json_set(coalesce(details,'{}'),?,?) WHERE thread=? AND seq=?",'$.'+k,info[k]===emoji?'':emoji,thread,b.seq).run()
    }else if(b.action==='edit'&&mine&&typeof b.text==='string'&&b.text.trim()&&b.text.length<=1000){
-    await sql("UPDATE circle_chat SET message=?,unread=1,delivered=0,delivery_key=?,details=json_set(coalesce(details,'{}'),'$.edited',1) WHERE thread=? AND seq=? AND sender=?",b.text.trim(),crypto.randomUUID(),thread,b.seq,key).run()
+    await sql("UPDATE circle_chat SET message=?,unread=1,delivered=0,delivery_key=?,details=json_set(coalesce(details,'{}'),'$.edited',1,'$.history',json_insert(CASE WHEN json_array_length(details,'$.history')>=10 THEN json_remove(json_extract(details,'$.history'),'$[0]') ELSE coalesce(json_extract(details,'$.history'),'[]') END,'$[#]',message)) WHERE thread=? AND seq=? AND sender=?",b.text.trim(),crypto.randomUUID(),thread,b.seq,key).run()
    }else return fail('Action unavailable',403)
   }else if(op==='send'&&edge.state==='active'){
    const msg=typeof b.text==='string'?b.text.trim():''
@@ -120,6 +120,7 @@ async function friendsApi(req,db,owner,key,path,env,ctx){
  }
  }
  const results=(await sql(`SELECT e.thread,e.state,e.sender=? AS outgoing,p.label,p.seen,
+ (SELECT json_extract(body,'$.presence') FROM member_cards WHERE owner=p.id) AS presence,
  (SELECT delivery_key FROM circle_chat m WHERE m.thread=e.thread AND m.sender=p.id AND m.delivery_key IS NOT NULL ORDER BY seq DESC LIMIT 1) AS ticket,
  (SELECT expires FROM circle_typing t WHERE t.thread=e.thread AND t.sender=p.id) AS typingUntil,
  (SELECT max(seq) FROM circle_chat m WHERE m.thread=e.thread AND m.sender<>? AND unread=1) AS latestUnread,
@@ -127,7 +128,7 @@ async function friendsApi(req,db,owner,key,path,env,ctx){
  (SELECT max(seq) FROM circle_chat m WHERE m.thread=e.thread) AS recent
  FROM circle_edges e JOIN circle_people p ON p.id=CASE WHEN e.a=? THEN e.b ELSE e.a END
  WHERE (e.a=? OR e.b=?) AND (e.state<>'blocked' OR e.sender=?) ORDER BY recent DESC, p.label`,key,key,key,key,key,key,key).all()).results
- const contacts=results.map(x=>({thread:x.thread,label:x.label,state:x.state==='pending'?(x.outgoing?'sent':'incoming'):x.state,online:x.state==='active'&&now-x.seen<55000,unread:x.unread,latestUnread:x.latestUnread}))
+ const contacts=results.map(x=>({thread:x.thread,label:x.label,state:x.state==='pending'?(x.outgoing?'sent':'incoming'):x.state,online:x.state==='active'&&x.presence!=='Invisible'&&now-x.seen<55000,...x.state==='active'&&now-x.seen<55000&&['Busy','Studying'].includes(x.presence)?{presence:x.presence}:{},unread:x.unread,latestUnread:x.latestUnread}))
  for(const [i,f] of contacts.entries())if(f.state==='active'){
   f.typing=results[i].typingUntil>now
   if(results[i].ticket)f.ticket=results[i].ticket

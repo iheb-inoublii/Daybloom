@@ -61,10 +61,10 @@ function friendBadge(){
 function friendIdentity(f){
  if(f.group)return '<span class="friendFace">'+icon('users',19)+'</span><span class="friendName"><b>'+esc(f.label)+'</b><small>'+(f.typing?'Typing…':f.total+' members')+'</small></span>'
  let active=f.state==='active',face=active&&photos.get(f.label)
- return '<span class="friendFace">'+(face?'<img alt="" src="'+esc(face)+'">':esc(f.label.replace('#','').slice(0,1).toUpperCase()))+(active&&f.online?'<i></i>':'')+'</span><span class="friendName"><b>'+esc(friendLabel(f.label))+'</b><small>'+(active?(f.typing?'Typing…':f.online?'Online':'Offline'):({incoming:'Wants to connect',sent:'Request sent',blocked:'Blocked'})[f.state])+'</small></span>'
+ return '<span class="friendFace">'+(face?'<img alt="" src="'+esc(face)+'">':esc(f.label.replace('#','').slice(0,1).toUpperCase()))+(active&&f.online?'<i></i>':'')+'</span><span class="friendName"><b>'+esc(friendLabel(f.label))+'</b><small>'+(active?(f.typing?'Typing…':f.online?esc(f.presence||'Online'):'Offline'):({incoming:'Wants to connect',sent:'Request sent',blocked:'Blocked'})[f.state])+'</small></span>'
 }
 function friendList(){
- const active=activeFriends(),others=circle.contacts.filter(c=>!c.group&&c.state!=='active')
+ const active=activeFriends().filter(x=>!dbArchived(x)),others=circle.contacts.filter(c=>!c.group&&c.state!=='active')
  return groupList()+title('Friends','<small>'+active.filter(f=>f.online).length+' online · '+active.length+' total</small>')+
  active.map(f=>btn('friendOpen:'+f.thread,friendIdentity(f)+(f.unread?'<span class="socialCount">'+f.unread+'</span>':icon('message-circle',18)),'friendRow '+(f.thread===chatThread?'reading':''),'Message '+friendLabel(f.label))).join('')+
  (active.length?'':'<p>Share your username or code with someone you study with. Once you both connect, you can chat here.</p>')+

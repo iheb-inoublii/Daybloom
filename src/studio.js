@@ -27,7 +27,7 @@ function studio(){
  <div class="row heading wrapline"><div><h2>${esc(r.title)}</h2><small>${r.admin?'You’re the admin':'Study room'} · ${r.locked?'Locked':r.access==='Public'?'Public':r.access==='Password'?'Password required':'Open by code'} · ${r.permanent?'Saved group':'Expires '+new Date(r.expires).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</small></div>
  <div class="flex">${btn('roomCopy',esc(r.code)+icon('copy',16),'soft','Copy room code')}${btn('roomLeave',r.admin?'End room':'Leave','outline')}</div></div>
  ${roomError?'<p class="danger">'+esc(roomError)+'</p>':''}
- <div class="stage">${r.cover?customCover():scene(r.theme)}<div class="stageContent"><span class="chip">${live?'In progress':r.end?'Round complete':r.mins===25?'Focus':'Break'}</span><div id="sharedTime"></div>
+ <div class="stage">${r.cover?customCover():scene(r.theme)}${dbRoomDecor()}<div class="stageContent"><span class="chip">${live?'In progress':r.end?'Round complete':r.mins===25?'Focus':'Break'}</span><div id="sharedTime"></div>
  ${r.admin?`<div class="flex wrapline">${r.end?btn('roomReset',icon('rotate-ccw',16)+'Reset','outline'):''}${!live?[25,5,15].map(m=>btn('roomStart:'+m,m===25?'Focus · 25m':'Break · '+m+'m',m===25?'primary':'outline')).join(''):''}</div>`:'<small>The admin runs the timer</small>'}</div></div>
  ${finished?(data['round'+r.end]?'<p>Round saved in Progress.</p>':btn('roomLog','I studied this round · Log 25 min','soft gap')):''}
  <div class="row wrapline gap"><div class="flex wrapline roomMusicBar">${roomSound(r)}</div>
@@ -167,7 +167,7 @@ async function studioAction(a,id){
  if(a==='roomShare'){
  if(stream){endStream();render();return command('share',{value:false})}
  if(!navigator.mediaDevices?.getDisplayMedia||!window.RTCPeerConnection)return toast('Use a supported desktop browser to share your screen.')
- dialog('Share a tab or window','<p>All current members can watch. Close private tabs and notifications first. Direct connections may reveal your network address. Sharing continues across Daybloom sections. Anything visible in the selected tab or window may be seen by others. Sharing locks the room.</p>'+check('withAudio','Include tab audio if available',false),v=>startStream(!!v.withAudio).catch(e=>toast(e.message)),'Choose screen')
+ dialog('Share a tab or window','<p>To watch together, choose a video tab and include tab audio. All current members can watch. Close private tabs and notifications first. Direct connections may reveal your network address. Sharing continues across Daybloom sections. Anything visible in the selected tab or window may be seen by others. Sharing locks the room.</p>'+check('withAudio','Include tab audio if available',false),v=>startStream(!!v.withAudio).catch(e=>toast(e.message)),'Choose screen')
  }
  if(a==='roomWatch'){
  if(watching){endStream();render();return command('unwatch')}

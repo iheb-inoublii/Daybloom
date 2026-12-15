@@ -198,6 +198,7 @@ function attachmentLink(a){
  if(!a)return ''
  const image=/\.(jpe?g|png|gif|webp)$/i.test(a.name)&&/^[a-f0-9-]{36}$/.test(a.id)
  const scope=page==='Study rooms'?room?.code:chatThread
+ if(/\.(mp4|mov|webm)$/i.test(a.name)&&!/^Voice-note\./.test(a.name))return btn('dbVideo:'+a.id,icon('play',18)+'Video · '+fileSize(a.size),'soft')
  const preview=image&&scope?btn('msgPhoto:'+a.id,'<img alt="Shared image" data-photo="'+esc(messagePath(scope,a.id))+'">','chatPhoto','View image'):''
  return preview||btn('msgGet:'+a.id,icon('file-text',20)+'<span>'+esc(a.name)+'<small>'+fileSize(a.size)+'</small></span>'+icon('download',16),'fileBubble','Download '+a.name)
 }
@@ -311,7 +312,7 @@ async function messageAction(a,id){
  }
  function uploadDialog(){
  dialog(gif?'Send a GIF':'Send a file','<p>To <b>'+esc(recipient)+'</b>'+(group?' · Current and future room members can download it.':'')+'</p>'+
- '<label>'+(gif?'Or upload your own GIF':'Choose a file')+'<input type="file" id="msgFile" accept="'+(gif?'image/gif,.gif':attachmentTypes)+'"></label><small>Up to 10 MB</small><img id="photoDraft" hidden alt="Attachment preview">'+
+ (gif?'':btn('dbRecord',icon('video',16)+'Record video · 30s','soft'))+'<label>'+(gif?'Or upload your own GIF':'Choose a file')+'<input type="file" id="msgFile" accept="'+(gif?'image/gif,.gif':attachmentTypes)+'"></label><small>Up to 10 MB · Select a short video or other file</small><img id="photoDraft" hidden alt="Attachment preview">'+
  field('Message (optional)','caption',before,'text','maxlength='+(group?600:1000))+'<p id="fileStatus" role="status"></p>',v=>{
   const picker=$('#msgFile')
   return uploadChat(picker.files[0],v,picker,$('#fileStatus'),modal.querySelector('[type=submit]'))

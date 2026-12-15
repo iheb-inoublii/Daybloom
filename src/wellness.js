@@ -94,7 +94,7 @@ function paintExtras(){
 }
 async function extraAction(a,id,x,b){
  if(a==='setup')dialog('Create your profile',field('First name or nickname','name','','text','required maxlength=24 autofocus')+check('examples','Include starter tasks and a German note',true),v=>{
- firstLoad=true;change({kind:'prefs',id:'prefs',name:v.name},...v.examples?samples().slice(1):[]);resumeRoom()
+ firstLoad=true;change({kind:'prefs',id:'prefs',name:v.name},...v.examples?samples().slice(1):[]);resumeRoom();setTimeout(()=>{if(!modal.open&&page==='My day')dbWelcome()},400)
  },'Create account')
  if(a==='habit')habitForm(id)
  if(a==='mark'){

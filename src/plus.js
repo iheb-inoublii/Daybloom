@@ -27,7 +27,8 @@ const blank=t=>'<p>'+t+'</p>'
 function customize(){
  const p=prefs(),root=document.documentElement
  if(!root)return
- const dark=p.mode==='Dark'||(p.mode==='Automatic'&&matchMedia('(prefers-color-scheme: dark)').matches)
+ root.classList.toggle('oled',p.mode==='OLED')
+ const dark=p.mode==='OLED'||p.mode==='Dark'||(p.mode==='Automatic'&&matchMedia('(prefers-color-scheme: dark)').matches)
  root.classList.toggle('dark',dark);root.dataset.page=page
  colorScene(root,dark,p)
  root.style.setProperty('--wall',p.wall?'url("'+p.wall+'")':'none')
@@ -35,8 +36,8 @@ function customize(){
 }
 function appearance(){
  const p=prefs()
- dialog('Make it yours',group(select('Theme','mode',['Light','Dark','Automatic'],p.mode),select('Accent','color',Object.keys(kits),p.color))+
- '<label>Wallpaper<input type="file" id="wall" accept="image/png,image/webp,image/jpeg"></label>'+check('removeWall','Clear wallpaper',false)+
+ dialog('Make it yours',group(select('Theme','mode',['Light','Dark','Automatic','OLED'],p.mode),select('Accent','color',Object.keys(kits),p.color))+
+ select('My day weather effect','weather',['Clear','Fireflies','Rain','Snow'],p.weather)+'<label>Wallpaper<input type="file" id="wall" accept="image/png,image/webp,image/jpeg"></label>'+check('removeWall','Clear wallpaper',false)+
  '<label>Profile picture<input type="file" id="profilePic" accept="image/png,image/webp,image/jpeg"></label>'+check('removePic','Clear profile picture',false)+smallField('Bio','bio',p.bio,120)+
  check('publish','Share my name, bio and photo with accepted friends',p.publish)+check('rank','Share my weekly study minutes with friends',p.rank)+
  '<h2>My day</h2>'+select('First widget','first',['Focus timer','Reminders','Study review'],p.first)+check('hideQuote','Hide daily quote',p.hideQuote)+check('hideHabits','Hide habits',p.hideHabits)+check('hideTimer','Hide timer',p.hideTimer)+check('hideAlerts','Hide reminders',p.hideAlerts)+check('hideReview','Hide study review',p.hideReview),v=>{
@@ -57,8 +58,8 @@ function sideWidgets(){
  return widgetOrder().map(k=>widgets[k]||'').join('')
 }
 function dailyLine(){
- let next=tasks(day()).find(t=>!t.done),p=prefs()
- return '<div class="dailyLine">'+(p.hideQuote?'':'<div>'+icon('sparkles',19)+'<span>'+quote()+'</span>'+ib('moreQuote','refresh-cw','Another quote','',16)+'</div>')+(next?btn('focus:'+next.id,icon('play',16)+'<span>Next · '+esc(next.name)+'</span>','soft'):'')+'</div>'
+ let next=bloomNext(),p=prefs()
+ return '<div class="dailyLine">'+(p.hideQuote?'':'<div>'+icon('sparkles',19)+'<span>'+quote()+'</span>'+ib('moreQuote','refresh-cw','Another quote','',16)+'</div>')+'<div class="dbQuick">'+ib('go:Life Missions','target','Life Missions')+ib('tunesOpen','headphones','Spotify')+btn('dbTools',icon('settings',15)+'Customize','soft')+'</div>'+'</div>'
 }
 function mobileDock(){
  return '<div class="mobileDock">'+['My day','Planner','Focus','Friends','Menu'].map((l,i)=>btn(i===4?'menu':'go:'+l,icon(nav[l]||'menu')+'<span>'+l+'</span>',page===l?'picked':'')).join('')+'</div>'
@@ -268,17 +269,18 @@ const coins=()=>groveMax()
 function additions(){
  const buttons={
  'My day':[btn('go:Life Missions',icon('target',17)+'Missions','soft'),btn('lifeWidgets','Widgets','soft'),tool('Customize','settings','Personalize'),tool('Routines','repeat-2','Routines')],
- Planner:[btn('lifeCalendar','Export calendar','soft'),btn('go:Life Missions','Missions','soft'),tool('Routines','repeat-2','Routines')],
- German:[btn('lifeTalk:0','Practice an interview','soft')],Focus:[btn('lifeAway','Track interruptions','soft'),tool('Zen','expand','Full screen'),btn('go:Phone break','Phone break','soft')],
- 'Notes & quiz':[btn('dayCardsImport',icon('upload',16)+'Import Anki','soft'),btn('go:Study Center','Study Center','soft'),tool('PDF','upload','Import PDF'),btn('go:German','German practice','soft')],
+ Planner:[btn('dbCalendar','Google Calendar','soft'),btn('lifeCalendar','Export calendar','soft'),btn('go:Life Missions','Missions','soft'),tool('Routines','repeat-2','Routines')],
+ German:[btn('dbLevels','A1 – C2','soft'),btn('dbTalk','Conversation','soft'),btn('lifeTalk:0','Practice an interview','soft')],Focus:[btn('lifeAway','Track interruptions','soft'),tool('Zen','expand','Full screen'),btn('go:Phone break','Phone break','soft')],
+ 'Notes & quiz':[btn('dbStudy','Study assistant','soft'),btn('dbHeat','Mastery map','soft'),btn('dayCardsImport',icon('upload',16)+'Import Anki','soft'),btn('go:Study Center','Study Center','soft'),tool('PDF','upload','Import PDF'),btn('go:German','German practice','soft')],
  Fitness:[btn('lifeMap','Muscle map','soft'),btn('go:Health log','Health log','soft'),btn('go:Training','Programs & measurements','soft'),btn('moreRest',icon('timer',17)+'<span id="restClock">Rest timer</span>','soft')],
  Training:[btn('go:Fitness','Exercise library','soft'),btn('moreRest',icon('timer',17)+'<span id="restClock">Rest timer</span>','soft')],
- Progress:[btn('go:Insights','Monthly report','soft'),btn('go:Garden','My garden','soft')],
+ Progress:[btn('dbRecap','Weekly recap','soft'),btn('go:Insights','Monthly report','soft'),btn('go:Garden','My garden','soft')],
  Habits:[btn('go:Garden','My garden','soft')],
  'Phone break':[tool('Distract','plus','Log distraction'),tool('Challenge','target','Phone-free challenge'),tool('Blocker','shield-check','Website blocker')],
- Friends:[btn('notifications',icon('bell',16)+'Message & call alerts','soft'),tool('Ranking','trophy','Study challenge'),tool('Customize','user','My profile')],
- 'Study rooms':room?[tool('Zen','expand','Full screen'),btn('lifeMix','Sound mixer','soft'),tool('Group','users',room.permanent?'Save shortcut':'Keep group'),tool('Lobby','door-open','Back to lobby'),tool('Board','pencil','Whiteboard')]:[tool('Groups','users','Saved groups'),btn('lifeBrowse','Public rooms','soft')]
+ Friends:[btn('dbClub','Challenges & gardens','soft'),btn('notifications',icon('bell',16)+'Message & call alerts','soft'),tool('Ranking','trophy','Study challenge'),tool('Customize','user','My profile')],
+ 'Study rooms':room?[btn('dbSpace','Decorate','soft'),tool('Zen','expand','Full screen'),btn('lifeMix','Sound mixer','soft'),tool('Group','users',room.permanent?'Save shortcut':'Keep group'),tool('Lobby','door-open','Back to lobby'),tool('Board','pencil','Whiteboard')]:[tool('Groups','users','Saved groups'),btn('lifeBrowse','Public rooms','soft')]
  }
+ if(page==='My day')return ''
  if(page==='Study rooms'&&room?.direct)return ''
  if(['My day','Focus','Study rooms','Notes & quiz','Study Center'].includes(page))(buttons[page]??=[]).unshift(spotifyButton())
  return buttons[page]?strip(...buttons[page]):''

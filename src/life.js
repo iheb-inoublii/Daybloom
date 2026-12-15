@@ -241,7 +241,7 @@ function answerText(s,value){
 function dialogue(i){
  endInterview()
  const [q,a,en]=practiceLines[i]
- dialog('German interview · '+(i+1)+' / '+practiceLines.length,
+ dialog(i<dbSceneStart?'German interview · '+(i+1)+' / '+dbSceneStart:dbScenes[i-dbSceneStart][0],
  '<div class="interview"><div class="row wrapline"><h2 lang="de">'+q+'</h2>'+btn('lifeHear:'+i,icon('volume-2',17)+'Hear question','soft')+'</div>'+
  '<div class="question"><span lang="de">'+a+'</span><p>'+en+'</p></div>'+
  strip(btn('lifeModel:'+i,icon('volume-2',17)+'Hear answer','soft'),btn('lifeMic:'+i,'Practice aloud','outline'))+
@@ -249,7 +249,7 @@ function dialogue(i){
  '<details id="practiceOptions"><summary>On-device practice & privacy</summary><p>Standard recognition may send audio to your browser provider. On-device practice keeps audio here. It downloads about 133 MB the first time and may take a moment to process.</p>'+btn('lifeLocal','Use on-device German','soft')+(devicePractice&&(window.SpeechRecognition||window.webkitSpeechRecognition)?btn('lifeBrowser:'+i,'Use browser recognition','link'):'')+'</details>'+
  field('Your answer','spoken','','text','lang="de" autocomplete="off" placeholder="Speak or type in German"')+
  '<div id="heard" role="status"></div><small>Feedback compares words, not accent.</small></div>'+
- btn('lifeTalk:'+((i+1)%practiceLines.length),'Next question','link'),v=>{
+ btn('lifeTalk:'+(i<dbSceneStart?(i+1)%dbSceneStart:dbSceneStart+(i-dbSceneStart+1)%dbScenes.length),'Next question','link'),v=>{
  const words=s=>s.toLowerCase().normalize('NFC').replace(/ß/g,'ss').replace(/[^a-zäöü]+/g,' ').trim().split(/ +/).filter(Boolean)
  const said=words(v.spoken),expected=words(a)
  if(!said.length){$('#heard').textContent='Speak or type an answer first.';return false}

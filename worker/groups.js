@@ -33,7 +33,7 @@ async function groupOperation(req,env,ctx,key,b){
    const path='$.votes."'+me.tag+'"'
    await sql("UPDATE circle_chat SET details=json_set(coalesce(details,'{}'),?,CASE WHEN json_extract(details,?)=? THEN '' ELSE ? END) WHERE thread=? AND seq=?",path,path,b.text,b.text,thread,b.seq).run()
   }else if(b.action==='edit'&&msg.sender===key&&typeof b.text==='string'&&b.text.trim()&&b.text.length<=1000){
-   await sql("UPDATE circle_chat SET message=?,details=json_set(coalesce(details,'{}'),'$.edited',1) WHERE thread=? AND seq=?",b.text.trim(),thread,b.seq).run()
+   await sql("UPDATE circle_chat SET message=?,details=json_set(coalesce(details,'{}'),'$.edited',1,'$.history',json_insert(CASE WHEN json_array_length(details,'$.history')>=10 THEN json_remove(json_extract(details,'$.history'),'$[0]') ELSE coalesce(json_extract(details,'$.history'),'[]') END,'$[#]',message)) WHERE thread=? AND seq=?",b.text.trim(),thread,b.seq).run()
   }else if(b.action==='delete'&&msg.sender===key){
    await sql('DELETE FROM circle_chat WHERE thread=? AND seq=?',thread,b.seq).run()
    if(msg.attachment)await sql('UPDATE room_files SET expires=0 WHERE path=?','/api/files/'+thread+'/message/'+JSON.parse(msg.attachment).id).run()

@@ -15,12 +15,12 @@ const groveThemes=[
 const groveCosts=[0,100,200,300,400,500,600,700,800,1000,1500,2000]
 const grovePets=[['Cat','Mochi','#f5a459',0],['Rabbit','Clover','#fff1e0',0],['Puppy','Biscuit','#c98759',200],['Fox','Maple','#f67a3e',450],['Panda','Bamboo','#fff7eb',900],['Bear','Honey','#d6935e',1200],['Moon cat','Luna','#aca5fc',1750]]
 const groveShop=[['Flower beds',8,'Extra blossoms in the foreground'],['Lanterns',12,'Warm lights across the trees'],['Pet cottage',20,'A home beside the lake'],['Butterflies',15,'Visitors among the flowers']]
-function grovePet(i,bond=0){
+function grovePet(i,bond=0,look){
  const color=grovePets[i][2],ink='#37293d',cream='#fff4db',rabbit=i===1,bear=i===4||i===5,dog=i===2
  const ear=rabbit?'<ellipse cx="32" cy="33" rx="11" ry="28" fill="'+color+'" transform="rotate(-12 32 33)"/><ellipse cx="32" cy="33" rx="5" ry="20" fill="#ffb5ab" transform="rotate(-12 32 33)"/>':bear?'<circle cx="24" cy="42" r="15" fill="'+(i===4?ink:color)+'"/><circle cx="24" cy="42" r="8" fill="#915157"/>':dog?'<path d="M37 39Q8 31 5 69Q6 87 28 72Z" fill="#804638"/>':'<path d="M17 59Q10 19 20 24L48 42" fill="'+color+'"/><path d="M21 51L20 32L37 44" fill="#ef8e88"/>'
  const eye=(i===4?'<ellipse cx="39" cy="66" rx="13" ry="15" fill="'+ink+'"/>':'')+'<g class="gpEye"><ellipse cx="39" cy="66" rx="4.7" ry="6.3" fill="'+(i===4?'#171228':ink)+'"/><circle cx="40" cy="64" r="1.8" fill="white"/></g><ellipse cx="30" cy="75" rx="7" ry="3.5" fill="#ff8c90" opacity=".8"/>'
  const pair=s=>s+'<g transform="translate(120 0) scale(-1 1)">'+s+'</g>'
- return '<svg viewBox="0 0 120 132" aria-hidden="true"><ellipse cx="60" cy="123" rx="49" ry="7" fill="#171437" opacity=".2"/><g class="gpBuddy">'+
+ return '<svg viewBox="0 0 120 132" aria-hidden="true"><ellipse cx="60" cy="123" rx="49" ry="7" fill="#171437" opacity=".2"/><g transform="translate(60 126) scale('+(bond>=24?1.03:bond>=12?1:bond>=4?.94:.87)+') translate(-60 -126)"><g class="gpBuddy">'+
  '<path d="M79 111 Q111 114 105 88" fill="none" stroke="'+color+'" stroke-width="15" stroke-linecap="round"/><ellipse cx="60" cy="98" rx="32" ry="27" fill="'+(i===4?ink:color)+'"/><ellipse cx="60" cy="102" rx="19" ry="21" fill="'+cream+'"/>'+pair('<ellipse cx="39" cy="118" rx="13" ry="7" fill="'+cream+'"/>')+
  pair(ear)+'<rect x="15" y="36" width="90" height="58" rx="29" fill="'+color+'"/>'+
  (i===0||i===6?'<path d="M45 37l4 10 5-11h4l4 14 5-14h3l3 10 6-8" fill="'+ink+'" opacity=".22"/>':'')+
@@ -28,10 +28,10 @@ function grovePet(i,bond=0){
  '<path d="M56 73Q60 70 64 73L60 77Z" fill="'+ink+'"/><path d="M53 79q4 5 7-2 3 7 7 2" stroke="'+ink+'" stroke-width="2" fill="none" stroke-linecap="round"/>'+
  (bond>=3?'<path d="M35 90Q60 99 85 90L82 98Q60 107 38 98Z" fill="#e94e6d"/><circle cx="60" cy="101" r="5" fill="#ffd24d"/>':'')+
  (bond>=10?'<path d="M45 38L41 20L53 27L60 14L67 27L79 20L75 38Z" fill="#ffda50" stroke="#dc912e" stroke-width="2"/>':'')+
- (bond>=20?'<path d="M23 51L26 58L34 60L27 64L26 71L22 65L14 64L20 58Z" fill="#fff49c"/>':'')+'</g></svg>'
+ (bond>=20?'<path d="M23 51L26 58L34 60L27 64L26 71L22 65L14 64L20 58Z" fill="#fff49c"/>':'')+dbPetStyle(i,bond,look)+'</g></g></svg>'
 }
-function groveArt(index,total){
- const [label,sky,haze,far,mid,deep,grass,bank]=groveThemes[index],built=i=>!!data['groveBuild'+i]
+function groveArt(index,total,items){
+ const [label,sky,haze,far,mid,deep,grass,bank]=groveThemes[index],built=i=>items?items.includes(i):!!data['groveBuild'+i]
  const repeat=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('')
  const pine=(x,y,h,color)=>'<path transform="translate('+x+' '+y+') scale('+h/100+')" d="M0 -100L-17 -59L-10 -61L-24 -30L-14 -34L-30 0H30L14 -34L24 -30L10 -61L17 -59Z" fill="'+color+'"/>'
  const night=[3,5,9,11].includes(index)
@@ -73,7 +73,7 @@ function garden(){
  '<p>Every 100 XP adds a level. Every 500 XP earns 10 bonus coins, with no final level.</p>'+strip(btn('grovePath','All milestones','soft'),btn('groveLedger','XP breakdown','outline')))
  const shop=pane('Garden upgrades',groveShop.map(([name,cost,desc],k)=>listRow(name,desc,data['groveBuild'+k]?'<b class="gpOwned">Built</b>':btn('groveBuild:'+k,cost+' coins','soft'))).join(''))
  const scenes=pane('Landscapes','<div class="gpSwatches">'+groveThemes.map(([name,sky,haze,far,mid,deep],k)=>btn('moreScene:'+k,'<i style="background:linear-gradient(145deg,'+sky+','+haze+' 55%,'+mid+' 56%,'+deep+')"></i><b>'+name+'</b><small>'+(sceneId===k?'Selected':total>=groveCosts[k]?'Use scene':groveCosts[k]+' XP')+'</small>',sceneId===k?'gpSelected':'')).join('')+'</div>')
- return '<div class="stack"><div class="gpSplit">'+levelCard+'<div class="stack">'+path+shop+'</div></div>'+scenes+
+ return '<div class="stack"><div class="gpSplit">'+levelCard+'<div class="stack">'+path+shop+'</div></div>'+btn('dbSpace','Decorate my study room','soft')+dbPetShop()+scenes+
  pane('Streak & badges',strip(tool('Badges','award','Badges'),tool('RestDay','moon',data['rest'+day()]?'Cancel rest day':'Rest today'))+blank('A rest day protects the daily streak without earning XP.'))+
 achievements()+pane('Personal rewards',all('prize').map(x=>listRow(x.name,x.cost+' coins',ib('morePrize:'+x.id,'pencil','Edit reward')+btn('moreBuy:'+x.id,'Redeem','soft'))).join('')||blank('Choose a reward you will enjoy, such as a movie night.'),tool('Prize','plus','Add reward'))+
  pane('Redeemed',all('spent').reverse().slice(0,20).map(x=>listRow(x.name,dateLabel(x.date)+' · '+x.cost+' coins')).join('')||blank('Redeemed rewards will appear here.'))+'</div>'

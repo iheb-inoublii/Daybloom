@@ -14,8 +14,8 @@ function weekly(){
 }
 async function publishCard(force=false){
  const p=prefs()
- if(file||!force&&!p.rank&&!p.publish)return
- const body={...p.publish?{photo:p.photo,name:p.name,bio:p.bio}:{},...p.rank?weekly():{}}
+ if(file||!force&&!p.rank&&!p.publish&&!p.presence&&!p.league&&!p.shareActivity&&!p.shareGarden)return
+ const body={...dbShare(p),...p.publish?{photo:p.photo,name:p.name,bio:p.bio}:{},...p.rank?weekly():{}}
  const key=account+JSON.stringify(body)
  if(!force&&key===cardState)return
  cardState=key
@@ -96,14 +96,14 @@ function optionsForMessage(id,op){
   if(modal.open)modal.close()
   return send('react',chatEmoji[Number(op.slice(9))])
  }
- if(op==='Message')return dialog('Message',reactionPicker(m,group,id)+gifCredit(m.attachment?.name)+strip(!group?btn('talkPin:'+id,m.info?.pinned?'Unpin':'Pin','soft'):'',m.attachment?btn('msgGet:'+m.attachment.id,icon('download',16)+'Download','soft'):'',tool('Reply:'+id,'message-circle','Reply'),mine?tool('EditMsg:'+id,'pencil','Edit'):'',mine||group&&room.admin?tool('DeleteMsg:'+id,'trash-2','Delete'):'' ))
+ if(op==='Message')return dialog('Message',reactionPicker(m,group,id)+gifCredit(m.attachment?.name)+strip(!group&&body?btn('dbForward:'+id,'Forward text','soft'):'',!group&&m.info?.history?.length?btn('dbHistory:'+id,'History','soft'):'',!group?btn('talkPin:'+id,m.info?.pinned?'Unpin':'Pin','soft'):'',m.attachment?btn('msgGet:'+m.attachment.id,icon('download',16)+'Download','soft'):'',tool('Reply:'+id,'message-circle','Reply'),mine?tool('EditMsg:'+id,'pencil','Edit'):'',mine||group&&room.admin?tool('DeleteMsg:'+id,'trash-2','Delete'):'' ))
  if(op==='Reply'){
  modal.close();let input=$(group?'#chatForm input':'#dmForm input')
  input.value='“'+(body||(/\.(jpe?g|png|gif|webp)$/i.test(m.attachment?.name)?'Photo':m.attachment?.name)||'').slice(0,120)+'” '+input.value;input.dispatchEvent(new Event('input',{bubbles:true}));input.focus();return
  }
  if(op==='Heart'){modal.close();return send('react')}
  const edit=op==='EditMsg'
- mailStep(edit?'Edit message':'Delete this message?',edit?field('Message','text',body,'text','required maxlength='+(group?600:1000)):blank('This removes the message for everyone.'),async(v,current)=>{await send(edit?'edit':'delete',v.text);if(current())modal.close()},edit?'Save':'Delete')
+ mailStep(edit?'Edit message':'Delete this message?',edit?field(group?'Message':'Message · Last 10 versions stay visible in this chat','text',body,'text','required maxlength='+(group?600:1000)):blank('This removes the message for everyone.'),async(v,current)=>{await send(edit?'edit':'delete',v.text);if(current())modal.close()},edit?'Save':'Delete')
 }
 async function voiceNote(scope){
  if(!window.MediaRecorder||!navigator.mediaDevices)return toast('Recording is unavailable in this browser.')
@@ -152,7 +152,7 @@ async function communityAction(a,id){
  }
  case 'Profile':{
  const x=(await communityAPI('directory')).find(x=>x.label===f.label)
- dialog(esc(friendLabel(f.label)),(x?.photo?'<img class="miniPhoto" src="'+esc(x.photo)+'">':'')+listRow(x?.name||'',x?.bio||'No bio shared.'));return
+ dialog(esc(friendLabel(f.label)),'<div class="dbCover about'+(x?.banner||0)+'">'+(x?.garden?'<h2>'+esc(x.garden.title)+'</h2><p>Level '+(1+Math.floor(x.garden.total/100))+' · '+x.garden.total+' XP</p>':'')+(x?.photo?'<img class="miniPhoto" src="'+esc(x.photo)+'">':'')+listRow(x?.name||'',x?.bio||'No bio shared.')+'</div>');return
  }
  case 'ReportUser':return mailStep('Report account',field('What happened?','details','','text','required maxlength=1000'),async(v,current)=>{await communityAPI('report',{label:f.label,details:v.details});if(current())modal.close();toast('Report saved for review')},'Report')
  case 'Blocker':return dialog('Desktop website blocker',blank('Download and unzip the extension. Open Extensions in Brave or Chrome, turn on Developer mode, select Load unpacked and choose the extracted folder. Open the extension and choose sites for a 25-minute break. On phones use the built-in Screen Time or Digital Wellbeing controls.')+'<a href="/blocker.zip" download>Download extension</a>')

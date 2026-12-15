@@ -96,10 +96,21 @@ async function community(req,env,owner,key){
  const credential=btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.sign('HMAC',h,packText(username)))))
  return json([{urls:env.TURN_URL,username,credential}])
  }
+ if(b.op==='league'&&/^\d{4}-\d\d-\d\d$/.test(b.week)){
+  if(!await allowed(db,'leagues:'+key,30,60000))return fail('Try again later.',429)
+  return json((await sql("SELECT p.label,json_extract(c.body,'$.publicMinutes') AS minutes FROM member_cards c JOIN circle_people p ON p.id=c.owner WHERE json_extract(c.body,'$.publicWeek')=? AND NOT EXISTS(SELECT 1 FROM circle_edges e WHERE e.state='blocked' AND ((e.a=? AND e.b=c.owner) OR (e.b=? AND e.a=c.owner))) ORDER BY minutes DESC,p.label LIMIT 50",b.week,key,key).all()).results)
+ }
  if(b.op==='card'){
  const photo=typeof b.photo==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(b.photo)?b.photo:''
  const body={photo,bio:String(b.bio||'').slice(0,120),name:String(b.name||'').slice(0,24),week:String(b.week||'').slice(0,10),minutes:Number.isInteger(b.minutes)?Math.min(10080,Math.max(0,b.minutes)):null}
- await sql('INSERT OR REPLACE INTO member_cards VALUES(?,?)',key,JSON.stringify(body)).run()
+ const count=(n,max=1000000)=>Number.isInteger(n)&&n>=0&&n<=max?n:0
+  if(['Studying','Busy','Invisible'].includes(b.presence))body.presence=b.presence
+  if(b.league&&/^\d{4}-\d\d-\d\d$/.test(b.publicWeek)){body.publicWeek=b.publicWeek;body.publicMinutes=count(b.publicMinutes,10080)}
+  const g=b.garden,v=b.activity
+  if(b.banner)body.banner=count(b.banner,2)
+  if(g)body.garden={i:count(g.i,6),bond:count(g.bond),total:count(g.total),build:[0,1,2,3].filter(i=>Array.isArray(g.build)&&g.build.includes(i)),look:count(g.look,3),scene:count(g.scene,11),title:String(g.title||'').slice(0,30)}
+  if(v)body.activity={week:String(v.week).slice(0,10),minutes:count(v.minutes,10080),tasks:count(v.tasks),workouts:count(v.workouts,7),habits:count(v.habits),cards:count(v.cards)}
+  await sql('INSERT OR REPLACE INTO member_cards VALUES(?,?)',key,JSON.stringify(body)).run()
  return json({ok:true})
  }
  if(b.op==='directory'){

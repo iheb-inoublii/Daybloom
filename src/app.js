@@ -82,7 +82,7 @@ function render(){
  let pages={'Study Center':studyCenter,'Life Missions':lifePage,'Health log':healthLog,German:german,Training:trainingHub,Career:career,Garden:garden,Insights:analysisPage,Habits:habits,'Phone break':phonePage,'Study rooms':studio,Friends:friendsPage,'My day':dashboard,Planner:planner,Focus:focusPage,'Notes & quiz':notes,Fitness:fitness,Progress:stats,Reminders:reminderPage}
  $('#app').innerHTML=`
  ${menu?'<div class="shade" data-action="menu"></div>':''}
- <aside class="frame${prefs().frame||0} ${menu?'visible':''}"><div class="brand">${logo}Daybloom</div>
+ <aside class="frame${prefs().frame||0} ${menu?'visible':''}"><div class="brand">${logo}Daybloom<small class="versionTag">2.0</small></div>
  <nav>${lifeMenu()}</nav>
  <div class="bottom">
  ${btn('rewards',`<div class="row"><i class="medal">${icon('trophy',22)}</i><div><b>Level ${level}</b><small>${total%100} / 100 XP</small></div>${icon('chevron-right',17)}</div>${progress(total%100)}`,'reward')}
@@ -101,11 +101,11 @@ function render(){
 function dashboard(){
  let list=tasks(day()),done=list.filter(t=>t.done).length,pct=list.length?Math.round(done/list.length*100):0
  let h=new Date().getHours(),g=h<12?'morning':h<18?'afternoon':'evening'
- return `<section class="hero">${landscape}<div class="hello">
+ return `<section class="hero dbHero">${groveArt(h<6||h>=20?3:h>=17?2:h<10?10:0,score().total)}<i class="dbMist"></i>${dbWeather()}<div class="hello">
  <div class="date">${icon('calendar-days',17)}${fmt(day(),{weekday:'long',month:'long',day:'numeric',year:'numeric'})}</div>
  <h2>Good ${g}${data.prefs.name?', '+esc(data.prefs.name):''}!</h2>
  <div class="goal"><div class="row"><span>${done} of ${list.length} tasks completed</span><strong>${pct}%</strong></div>${progress(pct)}</div></div>${myDayFriend()}</section>
- ${dailyLine()}<div class="grid"><div class="stack"><section class="card taskcard">${title("Today's tasks",btn('plan',icon('wand-sparkles',17)+'Plan my day','soft'))}
+ ${prefs().showStart?'<div class="banner">'+btn('dbWelcome','Welcome · Get started with Daybloom','link')+ib('dbDismiss','x','Dismiss welcome')+'</div>':''}${bloomHome()}${dailyLine()}<div class="grid"><div class="stack"><section class="card taskcard">${title("Today's tasks",btn('plan',icon('wand-sparkles',17)+'Plan my day','soft'))}
  <div class="filters">${['All','To do','Done'].map((f,i)=>btn('filter:'+f,f+' <small>'+[list.length,list.length-done,done][i]+'</small>',filter===f?'chosen':'')).join('')}</div>
  ${taskRows(list.filter(t=>filter==='All'||Boolean(t.done)===(filter==='Done')))}
  ${btn('task',icon('plus',18)+'Add task','link add')}</section>
@@ -493,6 +493,8 @@ document.addEventListener('click',async e=>{
  if(a==='openChat')return openChat(id)
  if(a==='closeChatAlert'){$('#chatNotice').hidden=true;return}
  if(a==='addReaction'||a.startsWith('pickEmoji'))return Promise.resolve(optionsForMessage(id,a)).catch(e=>toast(e.message))
+ if(a==='dbDismiss')return change({...prefs(),showStart:false})
+ if(a.startsWith('db'))return bloomAction(a,id,b).catch(e=>toast(e.message))
  if(a.startsWith('talk'))return talkAction(a,id,b).catch(e=>toast(e.message))
  if(a.startsWith('msg'))return messageAction(a,id,b)
  if(a.startsWith('more'))return moreAction(a,id).catch(e=>toast(e.message))
