@@ -47,3 +47,57 @@
 @media(max-width:800px){.gymLayout,.friendGrid{grid-template-columns:100%}.exerciseScroll{max-height:338px}.gymSelects select{font-size:.875rem}.gymDetail{scroll-margin-top:10px}.gymDetail .gymDemo .gymPic{max-height:180px}.friendIntro{padding:16px}#dmLog{height:41vh}}
 @media(max-width:540px){.gymRegions button{padding:7px 10px;font-size:.855rem}.gymRegions{gap:6px}.gymSelects{flex-wrap:wrap;gap:0 10px}.gymSelects label{flex:1 1 43%;margin:7px 0}.gymSelects label:last-child{flex-direction:row;align-items:center}.gymSelects label:last-child select{flex:1}.gymDetail h2{font-size:1.15rem}.gymNumbers{padding:14px 7px;gap:4px}.gymNumbers strong{font-size:1rem}.gymNumbers small{font-size:.8rem}.exerciseRow{padding:7px;gap:9px}.gymPic{width:54px;height:54px}.friendIntro .primary{padding:0 10px}.gymLayout .tabs button,main .tabs[data-gym] button{padding:0 9px}main:has(.gymLayout) .tabs button,.wrap>.tabs:has([data-action="fitness:History"]) button{padding:0 9px}.setRow input{padding:7px}.setRow label{font-size:.81rem}.setRow{gap:6px}.setRow .ib{width:23px}.liftLine{font-size:.875rem;gap:5px}}
 
+.liftTabs .tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:min(100%,520px)}
+.liftTabs .tabs button{padding:0 6px}
+.liftGrid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:start;gap:var(--gap)}
+.liftGrid .card,.liftGrid label,.liftGrid select,.liftGrid .plot{min-width:0;max-width:100%}
+.liftGrid .plot polyline{stroke:var(--purple)}
+.liftGrid .plot circle{fill:var(--purple)}
+.liftGrid .plot path{stroke:var(--line)}
+.liftGrid .heading,.liftGrid .plusRow,.liftManage{flex-wrap:wrap}
+.liftGrid .heading h2{flex:1}
+.liftGrid p,.liftHistory small,.liftRecords small{font-size:.875rem}
+#liftPeriod{width:109px;padding:8px;font-size:.88rem}
+.liftStats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px}
+.liftCompare,.liftStats>div{background:var(--tint);border-radius:16px;padding:16px}
+.liftStats strong,.liftStats small,.liftHistory small,.liftCompare small,.liftCompare b{display:block}
+.liftStats strong{font-size:clamp(1.15rem,1.7vw,1.65rem);letter-spacing:-.04em;margin:4px 0;color:var(--purple);overflow-wrap:anywhere}
+.liftCompare,.liftManage,.liftHistory summary{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.liftCompare{margin:18px 0;flex-wrap:wrap}
+.liftCompare>div{flex:1;min-width:105px}
+.liftCompare b{font-size:1.04rem;margin:4px 0}
+.liftBadge{border-radius:20px;padding:6px 12px;color:var(--purple);background:var(--panel);font-weight:750;font-size:.85rem}
+.liftBar{display:grid;width:100%;height:auto;grid-template-columns:1fr auto;gap:8px;padding:12px;text-align:left;color:var(--ink);font-weight:650;background:transparent}
+.liftBar:is(:hover,.selected){background:var(--tint)}
+.liftBar b{color:var(--muted);font-size:.88rem}
+.liftBar i{grid-column:1/-1;background:var(--line);border-radius:9px;overflow:hidden;height:9px}
+.liftBar em{display:block;height:100%;border-radius:9px;background:var(--purple)}
+.liftRecords{margin:15px 0;padding:14px 0;border-block:1px solid var(--line)}
+.liftRecords summary,.liftHistory summary{cursor:pointer;font-weight:700}
+.liftHistory details{border:1px solid var(--line);border-radius:15px;margin-top:12px;overflow:hidden}
+.liftHistory summary{padding:14px 16px;list-style:none}
+.liftHistory summary::-webkit-details-marker{display:none}
+.liftHistory summary:after{content:'+';font-size:1.28rem;color:var(--purple)}
+.liftHistory details[open] summary{background:var(--tint)}
+.liftHistory details[open] summary:after{content:'−'}
+.liftTotals{margin-left:auto;text-align:right;flex-shrink:0}
+.liftManage,.liftMove{padding:12px 16px}
+.liftMove+.liftMove{border-top:1px solid var(--line)}
+.liftMove .link{padding:0;text-align:left;white-space:normal;height:auto}
+.liftMove .link svg{flex:none}
+.liftEntry{display:grid;align-items:center;grid-template-columns:1fr auto 36px;gap:6px;font-size:.92rem;margin-top:6px}
+.liftEntry small{grid-column:1/-1}
+.liftChecks{max-height:42dvh;overflow:auto}
+.liftGrid .tabs button{padding:0 10px}
+@media(max-width:1020px){.liftGrid{grid-template-columns:minmax(0,1fr)}.liftStats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.liftTabs .tabs button{font-size:.76rem;padding:0 2px;white-space:normal;line-height:1.25;min-height:42px}.liftStats{gap:7px}.liftStats>div,.liftCompare,.liftMove,.liftManage,.liftHistory summary{padding:10px}.liftCompare small,.liftStats small,.liftHistory small{font-size:.76rem}.liftGrid .tabs{width:100%}.liftGrid .tabs button{padding:0 5px}.liftGrid select{font-size:1rem}.liftCompare b{font-size:.94rem}.liftEntry{font-size:.85rem}.liftStats strong{font-size:1.1rem}.liftGrid .heading h2{font-size:1.07rem}}
+
+.liftChart{margin:16px 0}
+.liftChart label{margin-top:12px}
+.liftScroll{overflow-x:auto;direction:rtl}
+.liftScroll>div{height:170px;position:relative;direction:ltr}
+.liftScroll svg{width:100%;height:100%;display:block}
+.liftDot{position:absolute;width:40px;height:40px;transform:translate(-50%,-50%);padding:0;background:transparent;display:grid;place-items:center}
+.liftDot:before{content:'';width:10px;height:10px;background:var(--purple);border-radius:100%;border:2px solid var(--panel);box-shadow:0 0 0 1px var(--purple)}
+.liftDot:is(:hover,:focus-visible):before{transform:scale(1.35)}
+.liftChart select{max-width:100%;min-width:0}

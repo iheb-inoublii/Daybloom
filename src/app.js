@@ -446,7 +446,7 @@ function fitness(){
  if(lift&&!names.includes(exercise))exercise=names[0]||''
  let entries=list.filter(s=>!lift||s.name===exercise)
  let points=[...new Set(entries.map(s=>s.date))].reverse().map(d=>({d,v:Math.max(...entries.filter(x=>x.date===d).map(x=>x.kg))})).slice(-30)
- return tabs('fitness',['Workouts','History','Body weight'],tab)+`<section class="card gap">${title(lift?'Heaviest lift by day':'Daily weight',points.length?'<strong>'+points.at(-1).v+' kg</strong>':'')}
+ return liftTabs()+`<section class="card gap">${title(lift?'Heaviest lift by day':'Daily weight',points.length?'<strong>'+points.at(-1).v+' kg</strong>':'')}
  ${lift&&names.length?select('Exercise','exercise',names,exercise):''}${graph(points,'kg')}</section>
  <section class="card gap">${title(lift?'Workout history':'Weigh-ins')}${list.map(x=>'<div class="line"><small>'+dateLabel(x.date)+'</small><b>'+(lift?esc(x.name):'')+'</b><span>'+x.kg+' kg'+(lift?' · '+x.sets+' × '+x.reps+' reps':'')+'</span>'+ib(x.kind+':'+x.id,'pencil','Edit entry')+'</div>').join('')||btn(lift?'set':'weight',icon('plus')+'Log '+(lift?'exercise':'weight'),'link')}</section>`
 }

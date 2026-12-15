@@ -55,34 +55,32 @@ function gymResults(){
   return btn('gymChoose:'+x.id,gymPhoto(x)+'<span><b>'+esc(x.name)+'</b><small>'+esc(x.muscle)+' · '+esc(x.gear)+'</small>'+(last?'<small class="liftLast">'+last.kg+' kg × '+last.reps+' · '+dateLabel(last.date)+'</small>':'')+'</span>'+(favorite(x)?icon('star',16):''),'exerciseRow '+(x.name===exercise?'chosen':''),x.name)
  }).join('')+(list.length>gymLimit?btn('gymMore','Show more','outline gap'):'')+(!list.length?empty('dumbbell','No exercises match',btn('gymNew','Create your own','soft')):'')+'</div>'
 }
-function logRows(list,detail=false){
- return list.map(x=>'<div class="liftLine"><div><small>'+dateLabel(x.date)+'</small>'+(detail?'':btn('gymPast:'+x.id,esc(x.name),'link'))+'<b>'+x.kg+' kg · '+x.sets+' × '+x.reps+' reps</b>'+(x.note?'<small>'+esc(x.note)+'</small>':'')+'</div><span>'+rounded(gymVol([x]))+' kg</span>'+ib('gymEdit:'+x.id,'pencil','Edit entry')+'</div>').join('')
-}
 function gymDetail(x){
  if(!x)return ''
  const list=gymHistory(x),last=list[0],best=Math.max(...list.map(s=>s.kg),0)
  const days=[...new Set(list.map(s=>s.date))],daily=days.map(d=>list.filter(s=>s.date===d))
  const unit=gymMetric==='Reps'?'reps':'kg'
- const points=daily.map((l,i)=>({d:days[i],v:gymMetric==='Reps'?gymReps(l):gymMetric==='Volume'?rounded(gymVol(l)):Math.max(...l.map(x=>x.kg))})).reverse().filter(p=>gymRange==='All time'||p.d>=shift(day(),1-parseInt(gymRange)))
+ const points=daily.map((l,i)=>({id:l[0].id,d:days[i],v:gymMetric==='Reps'?gymReps(l):gymMetric==='Volume'?rounded(gymVol(l)):Math.max(...l.map(x=>x.kg))})).reverse().filter(p=>gymRange==='All time'||p.d>=shift(day(),1-parseInt(gymRange)))
  const delta=points.length>1?rounded(points.at(-1).v-points[0].v):null
- return (last?blank('Next target · '+last.kg+' kg × '+(last.reps+1)+' reps if comfortable. Adjust to your training plan.'):'')+'<div class="row"><small class="gymKicker">'+esc(x.muscle)+' · '+esc(x.gear)+'</small><div class="flex">'+(x.kind||x.legacy?ib('gymNew:'+x.id,'pencil','Edit exercise'): '')+ib('gymStar:'+x.id,'star',favorite(x)?'Remove favorite':'Add favorite',favorite(x)?'starred':'')+'</div></div><h2>'+esc(x.name)+'</h2>'+
+ return '<div class="row"><small class="gymKicker">'+esc(x.muscle)+' · '+esc(x.gear)+'</small><div class="flex">'+(x.kind||x.legacy?ib('gymNew:'+x.id,'pencil','Edit exercise'): '')+ib('gymStar:'+x.id,'star',favorite(x)?'Remove favorite':'Add favorite',favorite(x)?'starred':'')+'</div></div><h2>'+esc(x.name)+'</h2>'+
  (x.other?.length?'<p>Also works '+esc(x.other.join(', ').toLowerCase())+'</p>':'')+
  (x.folder||x.photo?'<div class="gymDemo">'+gymPhoto(x)+(x.folder?gymPhoto(x,1):'')+'</div>':'')+
- btn('gymAdd:'+x.id,icon('plus',18)+'Log sets','primary logSets')+
+ btn('gymAdd:'+x.id,icon('plus',18)+'Log sets','primary logSets')+(last?liftCompare(list):'')+
  (last?'<div class="gymNumbers"><div><small>Best lift</small><strong>'+best+' kg</strong></div><div><small>Most reps</small><strong>'+Math.max(...list.map(s=>s.reps))+' reps</strong></div><div><small>Days logged</small><strong>'+days.length+'</strong></div></div>'+
  '<div class="row gymTrend"><h2>Progress</h2><select aria-label="Progress period" id="gymRange">'+['30 days','90 days','All time'].map(t=>'<option '+(gymRange===t?'selected':'')+'>'+t+'</option>').join('')+'</select></div>'+tabs('gymMetric',['Weight','Reps','Volume'],gymMetric)+
  '<p>'+({Weight:'Heaviest lift per day',Volume:'Total kg lifted per day · weight × sets × reps',Reps:'Total reps per day'})[gymMetric]+(delta==null?'':'<br><b>'+(delta>0?'+':'')+delta+' '+unit+' since '+fmt(points[0].d)+'</b>')+'</p>'+
- (points.length?graph(points,unit):'<p>No entries in this period.</p>')+
- title('History','<small>Total volume</small>')+logRows(list,true):
+ (points.length?liftChart(points,unit):'<p>No entries in this period.</p>')+
+ liftRecords(list)+title('Workout history')+liftHistory(list,true):
  '<div class="firstSet">'+icon('trending-up',24)+'<div><b>Track your first session</b><p>Log a set to see your personal records and progress in weight, reps and volume.</p></div></div>')
 }
 function gymPage(){
  indexGym()
  const f=gymFilters
- let top=tabs('fitness',['Workouts','History','Body weight'],tab)
+ let top=liftTabs()
+ if(tab==='Progress')return top+liftReport()
  if(tab==='History'){
   let list=all('set').sort(gymOrder),recent=list.filter(x=>x.date>=shift(day(),-6))
-  return top+'<section class="card gap">'+title('Last 7 days')+'<div class="gymNumbers"><div><small>Training days</small><strong>'+new Set(recent.map(x=>x.date)).size+'</strong></div><div><small>Sets</small><strong>'+sum(recent,x=>x.sets)+'</strong></div><div><small>Volume</small><strong>'+rounded(gymVol(recent))+' kg</strong></div></div>'+title('All workouts','<small>Total volume</small>')+(logRows(list)||empty('dumbbell','No workouts yet',btn('fitness:Workouts','Browse exercises','soft')))+'</section>'
+  return top+'<section class="card gap">'+title('Last 7 days')+'<div class="gymNumbers"><div><small>Training days</small><strong>'+new Set(recent.map(x=>x.date)).size+'</strong></div><div><small>Sets</small><strong>'+sum(recent,x=>x.sets)+'</strong></div><div><small>Volume</small><strong>'+rounded(gymVol(recent))+' kg</strong></div></div>'+title('All workouts',btn('go:Training','Programs','soft'))+blank('Grouped by date and workout name. Use Organize to separate exercises or rename a workout.')+(list.length?liftHistory(list):empty('dumbbell','No workouts yet',btn('fitness:Workouts','Browse exercises','soft')))+'</section>'
  }
  return top+'<div class="gymLayout gap"><section class="card gymLibrary" id="gymLibrary">'+title('Exercise library',btn('gymNew',icon('plus',16)+'Custom','soft','Add custom exercise'))+
  '<div class="gymRegions">'+['All',...Object.keys(regions)].map(t=>btn('gymRegion:'+t,t,f.region===t?'selected':'')).join('')+'</div>'+
@@ -137,9 +135,10 @@ function setFields(i,s){
 let nextSet=0
 function logMovement(x,s){
  const last=gymHistory(x)[0],best=Math.max(0,...gymHistory(x).map(a=>a.kg))
+ const label=s?s.session:page==='Training'?find(prefs().program).name:''
  nextSet=1
- dialog(s?'Edit entry':'Log sets','<h2>'+esc(x.name)+'</h2>'+(last?'<p>Last time · '+last.kg+' kg × '+last.reps+' reps · '+dateLabel(last.date)+'</p>':'')+field('Date','date',s?.date||day(),'date','required max="'+day()+'"')+'<div id="setGroup">'+setFields(0,s||last||{kg:x.gear==='Bodyweight'?0:''})+'</div>'+(s?'':btn('gymRow',icon('plus',16)+'Add another weight or rep count','link'))+'<p>For bodyweight sets, enter 0 kg or just the extra weight.</p>'+field('Notes (optional)','note',s?.note,'text','maxlength=250 placeholder="Grip, technique, effort…"'),v=>{
-  const rows=Object.keys(v).filter(k=>/^kg\d+$/.test(k)).map((k,i)=>({kind:'set',id:s?.id||uid(),name:x.name,date:v.date,at:s?.at||Date.now()+i,kg:+v[k],reps:+v['reps'+k.slice(2)],sets:+v['sets'+k.slice(2)],note:v.note}))
+ dialog(s?'Edit entry':'Log sets','<h2>'+esc(x.name)+'</h2>'+(last?'<p>Last time · '+last.kg+' kg × '+last.reps+' reps · '+dateLabel(last.date)+'</p>':'')+field('Date','date',s?.date||day(),'date','required max="'+day()+'"')+liftSessionField(label)+'<div id="setGroup">'+setFields(0,s||last||{kg:x.gear==='Bodyweight'?0:''})+'</div>'+(s?'':btn('gymRow',icon('plus',16)+'Add another weight or rep count','link'))+'<p>For bodyweight sets, enter 0 kg or just the extra weight.</p>'+field('Notes (optional)','note',s?.note,'text','maxlength=250 placeholder="Grip, technique, effort…"'),v=>{
+  const rows=Object.keys(v).filter(k=>/^kg\d+$/.test(k)).map((k,i)=>({kind:'set',id:s?.id||uid(),name:x.name,date:v.date,session:v.session||'',at:s?.at||Date.now()+i,kg:+v[k],reps:+v['reps'+k.slice(2)],sets:+v['sets'+k.slice(2)],note:v.note}))
   if(!rows.length||v.date>day())return false
   if(!s&&prefs().autoRest)restUntil=Date.now()+1000*(prefs().rest||90)
   exercise=x.name;change(...rows);restClock();toast(!s&&last&&rows.some(r=>r.kg>best)?'New weight record!':'Saved · '+sum(rows,r=>r.sets)+' sets')
@@ -147,14 +146,16 @@ function logMovement(x,s){
 }
 function gymReset(){gymFilters={region:'All',muscle:'All muscles',gear:'All equipment',search:'',view:'All exercises'};gymLimit=18}
 function gymAction(a,id,b){
+ if(['gymOlder','gymDivide','gymAllTime','gymGroup','gymBreakdown'].includes(a))return liftAction(a,id)
  const x=gymIndex.find(x=>x.id===id)
+ if(a==='gymInspect')return inspectLift(id)
  if(a==='gymNew')customMovement(x)
  if(a==='gymChoose')gymSelect(x)
  if(a==='gymPast'){gymReset();gymSelect(gymIndex.find(x=>gymName(x.name)===gymName(find(id).name)))}
  if(a==='gymAdd')logMovement(x||chosenMotion())
  if(a==='gymEdit')logMovement(gymIndex.find(x=>gymName(x.name)===gymName(find(id).name)),find(id))
  if(a==='gymStar'){let f=favorite(x);change(f?remove(f.id):{id:uid(),kind:'favorite',name:x.name});toast(f?'Removed from favorites':'Saved to favorites')}
- if(a==='gymMetric'){gymMetric=id;$('#gymDetail').innerHTML=gymDetail(chosenMotion())}
+ if(a==='gymMetric'){gymMetric=id;if(tab==='Progress')return render();$('#gymDetail').innerHTML=gymDetail(chosenMotion())}
  if(a==='gymRegion'){gymFilters.region=id;gymFilters.muscle='All muscles';gymLimit=18;matchGym();render()}
  if(a==='gymClear'){gymReset();render()}
  if(a==='gymMore'){let pos=$('.exerciseScroll').scrollTop;gymLimit+=30;gymPaint();$('.exerciseScroll').scrollTop=pos}
@@ -173,3 +174,151 @@ document.addEventListener('change',e=>{
  if(e.target.id==='gymRange'){gymRange=e.target.value;$('#gymDetail').innerHTML=gymDetail(chosenMotion())}
 })
 
+
+// A session is a day and an optional label. Older entries remain untouched.
+const liftTabs=()=>'<div class="liftTabs">'+tabs('fitness',['Workouts','Progress','History','Body weight'],tab)+'</div>'
+let liftPeriod='30 days',liftGroup='Muscle',liftFilter='',liftFocus='',liftHistoryLimit=12
+function liftBuckets(rows,key){
+ const map=new Map()
+ for(const row of rows){
+  const k=key(row)
+  if(!map.has(k))map.set(k,[])
+  map.get(k).push(row)
+ }
+ return [...map.values()]
+}
+const liftSessionKey=s=>s.date+'|'+gymName(s.session||'')
+const liftSets=rows=>sum(rows,s=>s.sets)
+const liftByName=rows=>liftBuckets(rows,s=>gymName(s.name))
+const liftSessions=rows=>liftBuckets(rows,liftSessionKey)
+const liftBest=rows=>rows.reduce((a,b)=>a.kg>b.kg||a.kg===b.kg&&a.reps>=b.reps?a:b)
+const liftWeight=x=>x.kg?x.kg+' kg':'BW'
+const liftText=x=>liftWeight(x)+' × '+x.reps
+const liftNumber=n=>rounded(n).toLocaleString('en-US',{maximumFractionDigits:2})
+const liftMoves=()=>new Map(gymIndex.map(x=>[gymName(x.name),x]))
+const liftDate=d=>fmt(d,{day:'numeric',month:'short',year:'numeric'})
+function liftSplit(m){
+ if(['Chest','Shoulders','Triceps'].includes(m))return 'Push'
+ if(['Lats','Middle back','Traps','Biceps','Forearms'].includes(m))return 'Pull'
+ if(regions['Lower body'].includes(m))return 'Legs'
+ if(regions.Core.includes(m))return 'Core'
+ return m
+}
+function liftLabel(rows,moves){
+ if(rows[0].session)return rows[0].session
+ const tags=[...new Set(rows.map(r=>liftSplit(moves.get(gymName(r.name))?.muscle||'Uncategorized')))]
+ return tags.length<=2?tags.join(' + '):'Mixed workout'
+}
+function liftCompare(rows){
+ const [a,b]=liftSessions(rows)
+ if(!a)return ''
+ const top=liftBest(a),prev=b&&liftBest(b)
+ const kg=prev?rounded(top.kg-prev.kg):0,reps=prev?top.reps-prev.reps:0
+ const diff=kg||reps
+ const result=!prev?'First session':!diff?'Same top set':(diff>0?'+':'')+diff+(kg?' kg':Math.abs(reps)===1?' rep':' reps')
+ return '<div class="liftCompare"><div><small>Previous best set</small><b>'+(prev?liftText(prev):'—')+'</b><small>'+(prev?liftDate(prev.date):'No earlier log')+'</small></div><div><small>Latest best set</small><b>'+liftText(top)+'</b><small>'+liftDate(top.date)+'</small></div><span class="liftBadge">'+esc(result)+'</span></div>'
+}
+function liftRecords(rows){
+ const best=liftBuckets(rows,s=>s.reps).map(liftBest).sort((a,b)=>a.reps-b.reps)
+ return '<details class="liftRecords"><summary>Best weight by rep count</summary>'+best.map(s=>listRow(s.reps+' reps',liftDate(s.date),'<b>'+liftWeight(s)+'</b>')).join('')+'</details>'
+}
+function liftHistory(rows,one=false){
+ const moves=liftMoves(),groups=liftSessions(rows)
+ const list=groups.slice(0,one?10:liftHistoryLimit)
+ return '<div class="liftHistory">'+list.map((session,i)=>{
+ const r=session[0],items=liftByName(session)
+ return '<details '+(i===0?'open':'')+'><summary><span><small>'+esc(liftDate(r.date))+'</small><b>'+esc(one?r.session||'Workout':liftLabel(session,moves))+'</b></span><span class="liftTotals"><b>'+liftSets(session)+' sets</b><small>'+liftNumber(gymVol(session))+' kg</small></span></summary>'+
+ (!one?'<div class="liftManage"><small>'+items.length+' exercise'+(items.length===1?'':'s')+' · '+gymReps(session)+' reps</small>'+btn('gymDivide:'+r.id,'Organize','soft')+'</div>':'')+
+ items.map(group=>{
+ const x=group[0],motion=moves.get(gymName(x.name))
+ return '<div class="liftMove">'+(one?'':btn('gymPast:'+x.id,esc(x.name)+icon('chevron-right',16),'link')+'<small>'+esc(motion?.muscle)+' · '+liftNumber(gymVol(group))+' kg total</small>')+
+ [...group].reverse().map(s=>'<div class="liftEntry"><span>'+s.sets+' × '+s.reps+' reps</span><b>'+liftWeight(s)+'</b>'+ib('gymEdit:'+s.id,'pencil','Edit set')+(s.note?'<small>'+esc(s.note)+'</small>':'')+'</div>').join('')+'</div>'
+ }).join('')+'</details>'
+ }).join('')+(groups.length>list.length?(one?btn('fitness:History','Full history','link'):btn('gymOlder','Show older workouts','outline gap')):'')+'</div>'
+}
+function liftSessionField(value=''){
+ const names=[...new Set(['Push','Pull','Legs','Upper body','Lower body','Core','Full body',...all('program').map(p=>p.name),...all('set').sort(gymOrder).map(s=>s.session).filter(Boolean)])]
+ return field('Workout name (optional)','session',value,'text','maxlength=60 list="liftNames" placeholder="Push, Upper A, Evening…"')+'<datalist id="liftNames">'+names.slice(0,60).map(n=>'<option value="'+esc(n)+'"></option>').join('')+'</datalist>'
+}
+function liftOrganize(id){
+ const x=find(id),rows=all('set').filter(s=>liftSessionKey(s)===liftSessionKey(x)).sort(gymOrder)
+ const groups=liftByName(rows)
+ dialog('Organize · '+liftDate(x.date),liftSessionField(x.session)+blank('Select exercises to move. The same date and name group them together. Leave the name blank for automatic grouping. Edit an individual row to move just those sets.')+
+ '<div class="liftChecks">'+groups.map((g,i)=>check('pick'+i,esc(g[0].name)+' · '+liftSets(g)+' sets',true)).join('')+'</div>',v=>{
+ const chosen=groups.filter((g,i)=>v['pick'+i]).flat()
+ if(!chosen.length){toast('Choose at least one exercise.');return false}
+ change(...chosen.map(s=>({...s,session:v.session})))
+ },'Save workout')
+}
+function liftReport(){
+ const moves=liftMoves(),days=parseInt(liftPeriod),start=days?shift(day(),1-days):''
+ const allRows=all('set').filter(r=>r.date<=day()).sort(gymOrder),rows=allRows.filter(r=>r.date>=start)
+ const prev=days?allRows.filter(r=>r.date<start&&r.date>=shift(start,-days)):[]
+ const by=(s)=>{
+  const m=moves.get(gymName(s.name))?.muscle||'Uncategorized'
+  return liftGroup==='Muscle'?m:liftGroup==='Split'?liftSplit(m):s.session||'Unlabeled'
+ }
+ const groups=liftBuckets(rows,by).sort((a,b)=>liftSets(b)-liftSets(a))
+ if(!groups.some(g=>by(g[0])===liftFilter))liftFilter=''
+ const filtered=liftFilter?rows.filter(s=>by(s)===liftFilter):rows
+ const lifts=liftByName(filtered)
+ const selected=lifts.find(g=>gymName(g[0].name)===liftFocus)||lifts[0]
+ const metric=(label,fn,unit='')=>{
+ const n=rounded(fn(rows)),p=rounded(fn(prev)),d=rounded(n-p)
+ return '<div><small>'+label+'</small><strong>'+liftNumber(n)+unit+'</strong><small>'+(days?(d>0?'+':'')+liftNumber(d)+unit+' vs prior '+days+'d':'All time')+'</small></div>'
+ }
+ const head='<section class="card gap">'+title('Training overview','<select id="liftPeriod" aria-label="Training period">'+['7 days','30 days','90 days','All time'].map(t=>'<option '+(liftPeriod===t?'selected':'')+'>'+t+'</option>').join('')+'</select>')+
+ '<div class="liftStats">'+metric('Workouts',x=>liftSessions(x).length)+metric('Sets',liftSets)+metric('Reps',gymReps)+metric('Volume',gymVol,' kg')+'</div></section>'
+ if(!selected)return head+'<section class="card gap">'+empty('dumbbell',allRows.length?'No workouts in this period':'Log your first lift',btn(allRows.length?'gymAllTime':'fitness:Workouts',allRows.length?'Show all time':'Choose exercise','soft'))+'</section>'
+ const total=liftSets(rows)
+ const bars=title('Set distribution','<small>'+total+' sets</small>')+tabs('gymGroup',['Muscle','Split','Workout'],liftGroup)+
+ '<p>'+({Muscle:'Each set counts once, under its primary muscle.',Split:'Push, pull, legs and core are estimated from the primary muscle.',Workout:'Based on the workout names you assign in History.'})[liftGroup]+' Select a bar to filter lifts.</p>'+
+ groups.map(g=>{
+ const label=by(g[0]),n=liftSets(g),pct=100*n/total
+ return btn('gymBreakdown:'+g[0].id,'<span>'+esc(label)+'</span><b>'+n+' · '+Math.round(pct)+'%</b><i><em style="width:'+pct+'%"></em></i>','liftBar '+(liftFilter===label?'selected':''))
+ }).join('')+(liftFilter?btn('gymBreakdown','Clear filter','link'):'')
+ const exercise=selected[0],x=moves.get(gymName(exercise.name)),history=gymHistory(x)
+ const unit=gymMetric==='Reps'?'reps':'kg'
+ const points=liftSessions(selected).reverse().map(g=>({id:g[0].id,session:g[0].session,d:g[0].date,v:gymMetric==='Reps'?gymReps(g):gymMetric==='Volume'?rounded(gymVol(g)):liftBest(g).kg}))
+ const trend=title('Lift progress',btn('gymPast:'+exercise.id,'Exercise details','soft'))+
+ '<label>Exercise'+(liftFilter?' · '+esc(liftFilter):'')+'<select id="liftExercise">'+lifts.map(g=>'<option value="'+esc(g[0].id)+'" '+(g===selected?'selected':'')+'>'+esc(g[0].name)+'</option>').join('')+'</select></label>'+
+ liftCompare(selected)+tabs('gymMetric',['Weight','Reps','Volume'],gymMetric)+
+ '<p>'+({Weight:'Heaviest weight',Volume:'Total recorded weight × reps × sets',Reps:'Total reps'})[gymMetric]+' per workout · '+points.length+' logged</p>'+
+ (points.length>1?liftChart(points,unit):blank('Log this exercise in another workout to see a trend.'))+
+ listRow('All-time best set',liftDate(liftBest(history).date),'<b>'+liftText(liftBest(history))+'</b>')+
+ liftRecords(history)+btn('gymAdd:'+x.id,icon('plus',17)+'Log sets','primary logSets')
+ return head+'<div class="liftGrid gap"><section class="card">'+trend+'</section><section class="card">'+bars+'</section></div><p>Best set means highest weight, then most reps. BW means no added weight. Volume includes logged weight only.</p>'
+}
+function liftAction(a,id){
+ if(a==='gymDivide')return liftOrganize(id)
+ if(a==='gymOlder')liftHistoryLimit+=12
+ if(a==='gymGroup'){liftFilter='';liftGroup=id}
+ if(a==='gymAllTime')liftPeriod='All time'
+ if(a==='gymBreakdown'){
+ const s=id&&find(id),m=s&&liftMoves().get(gymName(s.name))?.muscle
+ const label=!s?'':liftGroup==='Muscle'?m:liftGroup==='Split'?liftSplit(m):s.session||'Unlabeled'
+ liftFilter=label===liftFilter?'':label
+ }
+ render()
+}
+document.addEventListener('change',e=>{
+ if(e.target.id==='liftInspect'&&e.target.value){inspectLift(e.target.value);e.target.value=''}
+ if(e.target.id==='liftExercise'){liftFocus=gymName(find(e.target.value).name);render()}
+ if(e.target.id==='liftPeriod'){liftPeriod=e.target.value;render()}
+})
+function liftChart(points,unit){
+ const values=points.map(p=>p.v),hi=Math.max(...values),lo=Math.min(...values)
+ const plot=points.map((p,i)=>({x:points.length===1?250:24+452*i/(points.length-1),y:hi===lo?85:148-126*(p.v-lo)/(hi-lo)}))
+ const label=(p)=>liftDate(p.d)+(p.session?' · '+p.session:'')+' · '+liftNumber(p.v)+' '+unit
+ return '<div class="liftChart"><div class="row"><small>High · '+liftNumber(hi)+' '+unit+'</small><small>Low · '+liftNumber(lo)+' '+unit+'</small></div><div class="liftScroll"><div style="min-width:'+Math.max(250,points.length*42)+'px">'+
+ '<svg viewBox="0 0 500 170" preserveAspectRatio="none" aria-hidden="true"><path d="M0 22H500M0 85H500M0 148H500" stroke="var(--line)"/><polyline fill="none" stroke="var(--purple)" stroke-width="3" vector-effect="non-scaling-stroke" points="'+plot.map(p=>p.x+','+p.y).join(' ')+'"/></svg>'+
+ plot.map(({x,y},i)=>'<button type="button" class="liftDot" style="left:'+x/5+'%;top:'+y+'px" data-action="gymInspect:'+esc(points[i].id)+'" aria-label="'+esc(label(points[i]))+'" title="'+esc(label(points[i]))+'"></button>').join('')+
+ '</div></div><div class="row"><small>'+fmt(points[0].d)+'</small><small>'+fmt(points.at(-1).d)+'</small></div>'+
+ '<label>Workout details<select aria-label="View a workout" id="liftInspect"><option value="">Tap a point or select a date</option>'+[...points].reverse().map(p=>'<option value="'+esc(p.id)+'">'+esc(label(p))+'</option>').join('')+'</select></label></div>'
+}
+function inspectLift(id){
+ const row=find(id)
+ if(!row.name)return
+ const rows=gymHistory(row).filter(s=>tab==='Progress'?liftSessionKey(s)===liftSessionKey(row):s.date===row.date)
+ dialog(liftDate(row.date),'<h2>'+esc(row.name)+'</h2>'+metrics([['Sets',liftSets(rows)],['Reps',gymReps(rows)],['Volume',liftNumber(gymVol(rows))+' kg']])+liftSessions(rows).map(group=>'<h3>'+esc(group[0].session||'Workout')+'</h3>'+[...group].reverse().map(s=>listRow(liftWeight(s)+' · '+s.sets+' × '+s.reps+' reps',s.note||'')).join('')).join(''))
+}
