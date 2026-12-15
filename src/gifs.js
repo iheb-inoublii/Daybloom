@@ -82,20 +82,35 @@ function browseGifs(recipient,send){
       if(task.signal.aborted||!active())return
       img.src=URL.createObjectURL(blob);urls.add(img.src)
       if(row.preview===row.url)row.file=blob
-     }catch{button.remove()}
+     }catch{if(!task.signal.aborted)img.onerror()}
      finally{loading--;pump()}
     }
+    const next=document.createElement('button')
+    next.type='button';next.className='soft gifMore';next.textContent='Show more'
+    grid.append(next)
+    next.onclick=more
     function more(){
+     const first=pos,tiles=document.createDocumentFragment()
      const end=Math.min(pos+12,rows.length)
      for(;pos<end;pos++){
       const row=rows[pos],button=document.createElement('button'),img=new Image()
-      button.type='button';button.title='Send '+row.label;button.setAttribute('aria-label',button.title)
+      button.type='button';button.className='gifTile';button.title='Send '+row.label;button.setAttribute('aria-label',button.title)
       img.alt=row.label;img.loading='lazy';img.referrerPolicy='no-referrer'
-      img.onerror=()=>button.remove()
-      if(web){queue.push({img,row,button});pump()}else img.src=row.preview
-      button.append(img);grid.append(button)
+      img.onload=()=>button.classList.add('loaded')
+      img.onerror=()=>{
+       button.className='gifTile failed'
+       button.setAttribute('aria-label','Retry '+row.label)
+      }
+      function preview(){
+       button.className='gifTile'
+       button.setAttribute('aria-label',button.title)
+       if(web){queue.push({img,row,button});pump()}else img.src=row.preview
+      }
+      button.append(img);tiles.append(button);preview()
       button.onclick=async()=>{
        if(busy||filePosting)return
+       if(button.classList.contains('failed'))return preview()
+       if(!button.classList.contains('loaded'))return
        busy=true;status.textContent='Sending GIF…';input.disabled=true
        try{
         const res=row.file?new Response(row.file):await gifAsset(row.url,AbortSignal.timeout(25000))
@@ -107,9 +122,14 @@ function browseGifs(recipient,send){
        finally{busy=false;input.disabled=false}
       }
      }
-     if(pos<rows.length){
-      const next=document.createElement('button');next.type='button';next.className='soft';next.textContent='Show more';next.onclick=()=>{next.remove();more()};grid.append(next)
+     const start=tiles.firstElementChild
+     grid.insertBefore(tiles,next)
+     if(pos>=rows.length)next.remove()
+     if(first&&start){
+      grid.scrollTop+=start.getBoundingClientRect().top-grid.getBoundingClientRect().top
+      start.focus({preventScroll:true})
      }
+     if(rows.length)status.textContent='Showing '+pos+' of '+rows.length+' GIFs'
     }
     more()
    }catch{if(!task.signal.aborted)status.textContent='Wikimedia is unavailable. Try Reactions or search again.'}
