@@ -1,10 +1,14 @@
 {
-  "name": "sites-worker-esm-starter",
+  "name": "daybloom",
+  "description": "A personal planner, study companion and workout tracker with shared focus rooms.",
+  "author": "Iheb Inoubli",
   "private": true,
   "type": "module",
+  "engines": { "node": ">=24" },
   "scripts": {
     "build": "node scripts/build.mjs",
-    "validate": "node scripts/validate-artifact.mjs"
+    "validate": "node scripts/validate-artifact.mjs",
+    "start": "node scripts/build.mjs && node scripts/preview.mjs",
+    "test": "node scripts/build.mjs && node scripts/validate-artifact.mjs && node --test --test-concurrency=1 tests/*.test.mjs"
   }
 }
-

@@ -1,2 +1,13 @@
 dist/
 site.tar.gz
+.env
+.env.*
+.dev.vars*
+*.pem
+*.key
+*.sqlite*
+*.db
+.wrangler/
+node_modules/
+*.log
+.DS_Store
