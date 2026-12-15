@@ -27,6 +27,7 @@ export default {
     if(req.method==='POST'&&(req.headers.get('content-type')!==(upload?'application/octet-stream':'application/json')||(req.headers.has('origin')&&req.headers.get('origin')!==u.origin)))return fail('Forbidden',403)
     if(+(req.headers.get('content-length')||0)>(upload?15000000:2000000))return fail('Request too large',413)
     if(u.pathname==='/api/voice-decline'&&req.method==='POST')return declineVoice(req,env.DB)
+    if(u.pathname==='/api/delivered'&&req.method==='POST')return acknowledgeDelivery(req,env.DB)
     if(u.pathname.startsWith('/api/profile/'))return profileAPI(req,env,u.pathname)
     if(req.headers.has('X-Bloom-ID'))owner=await profileOwner(req,env.DB,u)
     const key=owner?await fingerprint(owner):''

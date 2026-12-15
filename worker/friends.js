@@ -32,6 +32,14 @@ async function finishMissed(db,code,thread,recipient,push,origin){
 function finishDuration(db,code,thread,end){
  return db.prepare("UPDATE circle_chat SET details=json_object('call','answered','duration',max(0,cast((?-json_extract(details,'$.start'))/1000 AS INTEGER))) WHERE thread=? AND json_extract(details,'$.ref')=? AND json_extract(details,'$.call')='answered' AND json_extract(details,'$.start') IS NOT NULL").bind(end,thread,code).run()
 }
+async function acknowledgeDelivery(req,db){
+ const token=(await req.json().catch(()=>null))?.ticket
+ if(typeof token!=='string'||!/^[-a-f0-9]{36}$/.test(token))return fail('Invalid receipt')
+ // A one-use ticket can only mark messages from this sender through this sequence.
+ const row=(await db.prepare('SELECT seq,thread,sender FROM circle_chat WHERE delivery_key=?').bind(token).all()).results[0]
+ if(row)await db.prepare('UPDATE circle_chat SET delivered=1,delivery_key=NULL WHERE thread=? AND sender=? AND seq<=? AND delivery_key IS NOT NULL AND (seq<? OR delivery_key=?)').bind(row.thread,row.sender,row.seq,row.seq,token).run()
+ return json({ok:true})
+}
 async function friendsApi(req,db,owner,key,path,env,ctx){
  const sql=(q,...args)=>db.prepare(q).bind(...args),one=async(...q)=>(await sql(...q).all()).results[0]
  const now=Date.now(),post=req.method==='POST'
@@ -45,6 +53,13 @@ async function friendsApi(req,db,owner,key,path,env,ctx){
  let thread=path.split('/')[3]||''
  if(post){
   const op=b.op
+  if(op==='typing'){
+   if(typeof b.thread!=='string'||typeof b.active!=='boolean')return fail('Invalid status')
+   if(!await allowed(db,'typing:'+key,100,60000))return fail('Please wait.',429)
+   if(!b.active)await sql('DELETE FROM circle_typing WHERE thread=? AND sender=?',b.thread,key).run()
+   else await sql("INSERT OR REPLACE INTO circle_typing SELECT thread,?,? FROM circle_edges WHERE thread=? AND state='active' AND (a=? OR b=?)",key,now+5500,b.thread,key,key).run()
+   return json({ok:true})
+  }
   if(!await allowed(db,'social:'+key,40,60000))return fail('Please wait a minute.',429)
   if(op==='request'&&!await allowed(db,'friends:'+key,25,3600000))return fail('Please try again in an hour.',429)
   const them=await circleFind(db,b.label)
@@ -66,7 +81,7 @@ async function friendsApi(req,db,owner,key,path,env,ctx){
    await sql("UPDATE circle_chat SET details=json_set(details,'$.dismissed',1) WHERE thread=? AND seq=? AND sender<>? AND json_extract(details,'$.call')='missed'",edge.thread,b.seq,key).run()
   }else if(op==='seen'&&edge.state==='active'&&b.thread===edge.thread&&Number.isSafeInteger(b.seq)){
    thread=edge.thread
-   await sql('UPDATE circle_chat SET unread=0 WHERE thread=? AND sender<>? AND unread=1 AND seq<=? AND EXISTS (SELECT 1 FROM circle_chat WHERE thread=? AND seq=? AND sender<>?)',thread,key,b.seq,thread,b.seq,key).run()
+   await sql('UPDATE circle_chat SET unread=0,delivered=1,delivery_key=NULL WHERE thread=? AND sender<>? AND unread=1 AND seq<=? AND EXISTS (SELECT 1 FROM circle_chat WHERE thread=? AND seq=? AND sender<>? AND json_extract(details,\'$.call\') IS NULL)',thread,key,b.seq,thread,b.seq,key).run()
   }else if(op==='messageAction'&&edge.state==='active'&&b.thread===edge.thread&&Number.isSafeInteger(b.seq)){
    thread=edge.thread
    let msg=await one('SELECT sender,details,attachment FROM circle_chat WHERE thread=? AND seq=?',thread,b.seq)
@@ -81,24 +96,32 @@ async function friendsApi(req,db,owner,key,path,env,ctx){
     if(!['❤️','👍','😂','😮','😢','🔥','👏','🎉'].includes(emoji))return fail('Invalid reaction')
     await sql("UPDATE circle_chat SET details=json_set(coalesce(details,'{}'),?,?) WHERE thread=? AND seq=?",'$.'+k,info[k]===emoji?'':emoji,thread,b.seq).run()
    }else if(b.action==='edit'&&mine&&typeof b.text==='string'&&b.text.trim()&&b.text.length<=1000){
-    await sql("UPDATE circle_chat SET message=?,unread=1,details=json_set(coalesce(details,'{}'),'$.edited',1) WHERE thread=? AND seq=? AND sender=?",b.text.trim(),thread,b.seq,key).run()
+    await sql("UPDATE circle_chat SET message=?,unread=1,delivered=0,delivery_key=?,details=json_set(coalesce(details,'{}'),'$.edited',1) WHERE thread=? AND seq=? AND sender=?",b.text.trim(),crypto.randomUUID(),thread,b.seq,key).run()
    }else return fail('Action unavailable',403)
   }else if(op==='send'&&edge.state==='active'){
    const msg=typeof b.text==='string'?b.text.trim():''
    if(!msg||msg.length>1000)return fail('Write a message up to 1,000 characters.')
    thread=edge.thread
-   const sent=await sql("INSERT INTO circle_chat(thread,sender,message,sent) SELECT thread,?,?,? FROM circle_edges WHERE thread=? AND state='active'",key,msg,now,thread).run()
-   if(!sent.meta.changes)return fail('This conversation has closed.',403)
-   await pushChat(env,ctx,req,[them.id],thread)
+   const clientId=typeof b.clientId==='string'&&/^[a-f0-9-]{36}$/.test(b.clientId)?b.clientId:crypto.randomUUID()
+   const ticket=crypto.randomUUID()
+   const sent=await sql("INSERT OR IGNORE INTO circle_chat(thread,sender,message,sent,details,delivery_key) SELECT thread,?,?,?,?,? FROM circle_edges WHERE thread=? AND state='active'",key,msg,now,JSON.stringify({clientId}),ticket,thread).run()
+   if(!sent.meta.changes&&!await one("SELECT seq FROM circle_chat WHERE thread=? AND sender=? AND json_extract(details,'$.clientId')=?",thread,key,clientId))return fail('This conversation has closed.',403)
+   if(sent.meta.changes)await pushChat(env,ctx,req,[them.id],thread,ticket)
   }else return fail('Action unavailable.',403)
  }
  const results=(await sql(`SELECT e.thread,e.state,e.sender=? AS outgoing,p.label,p.seen,
+ (SELECT delivery_key FROM circle_chat m WHERE m.thread=e.thread AND m.sender=p.id AND m.delivery_key IS NOT NULL ORDER BY seq DESC LIMIT 1) AS ticket,
+ (SELECT expires FROM circle_typing t WHERE t.thread=e.thread AND t.sender=p.id) AS typingUntil,
  (SELECT max(seq) FROM circle_chat m WHERE m.thread=e.thread AND m.sender<>? AND unread=1) AS latestUnread,
  (SELECT count(*) FROM circle_chat m WHERE m.thread=e.thread AND m.sender<>? AND unread=1) AS unread,
  (SELECT max(seq) FROM circle_chat m WHERE m.thread=e.thread) AS recent
  FROM circle_edges e JOIN circle_people p ON p.id=CASE WHEN e.a=? THEN e.b ELSE e.a END
  WHERE (e.a=? OR e.b=?) AND (e.state<>'blocked' OR e.sender=?) ORDER BY recent DESC, p.label`,key,key,key,key,key,key,key).all()).results
  const contacts=results.map(x=>({thread:x.thread,label:x.label,state:x.state==='pending'?(x.outgoing?'sent':'incoming'):x.state,online:x.state==='active'&&now-x.seen<55000,unread:x.unread,latestUnread:x.latestUnread}))
+ for(const [i,f] of contacts.entries())if(f.state==='active'){
+  f.typing=results[i].typingUntil>now
+  if(results[i].ticket)f.ticket=results[i].ticket
+ }
  const recentCalls=(await sql(`SELECT c.seq,c.sent,c.thread,c.sender,c.details,e.a,e.b,s.expires
  FROM circle_edges e JOIN circle_chat c ON c.thread=e.thread
  LEFT JOIN study_rooms s ON s.code=json_extract(c.details,'$.ref')
@@ -122,7 +145,7 @@ async function friendsApi(req,db,owner,key,path,env,ctx){
  const opened=contacts.find(x=>x.thread===thread&&x.state==='active')
  let messages=[]
  if(opened){
-  messages=(await sql('SELECT seq,sender=? AS mine,message,sent,unread,attachment,details FROM circle_chat WHERE thread=? ORDER BY seq DESC LIMIT 100',key,thread).all()).results.reverse()
+  messages=(await sql('SELECT seq,sender=? AS mine,message,sent,unread,delivered,attachment,details FROM circle_chat WHERE thread=? ORDER BY seq DESC LIMIT 100',key,thread).all()).results.reverse()
   for(const m of messages){
    if(m.attachment)m.attachment=JSON.parse(m.attachment)
    m.info=JSON.parse(m.details||'{}');delete m.details
@@ -131,6 +154,7 @@ async function friendsApi(req,db,owner,key,path,env,ctx){
     m.info={call:live?'ringing':'missed'}
    }
    delete m.info.ref
+   if(!m.mine)delete m.info.clientId
   }
  }
  const incoming=await one("SELECT code,expires,json_extract(body,'$.direct') AS thread FROM study_rooms WHERE expires>? AND expires<=? AND json_extract(body,'$.recipient')=? AND json_extract(body,'$.ring')=1 LIMIT 1",now,now+40000,key)

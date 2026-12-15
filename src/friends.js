@@ -1,5 +1,56 @@
 let circle={label:'',contacts:[],messages:[],thread:''},chatThread='',circleError='',socialAt=0,socialSeq=0,socialPosting=false
 const drafts=new Map()
+const sendingDM=new Map(),receivingDM=new Set()
+let typingThread='',typingSent=0,typingTimer,typingRequest=Promise.resolve(),remoteTypingTimer
+function signalTyping(thread,active){
+ typingRequest=typingRequest.catch(()=>{}).then(()=>{
+  if(!signedOut&&(!active||typingThread===thread))return contactApi('typing',{thread,active})
+ }).catch(()=>{})
+}
+function stopTyping(){
+ clearTimeout(typingTimer)
+ if(typingThread)signalTyping(typingThread,false)
+ typingThread='';typingSent=0
+}
+function typingInput(value){
+ if(!value.trim()||!currentFriend()||document.hidden)return stopTyping()
+ if(typingThread!==chatThread)stopTyping()
+ typingThread=chatThread
+ if(Date.now()-typingSent>=2200){
+  typingSent=Date.now();signalTyping(typingThread,true)
+ }
+ clearTimeout(typingTimer)
+ typingTimer=setTimeout(stopTyping,3200)
+}
+function dmActivity(f){
+ const pending=sendingDM.get(f.thread)
+ if(pending)return pending.failed?'Send unconfirmed '+btn('friendRetry:'+f.thread,'Retry','soft'):'Sending…'
+ return f.typing?'<span class="typingDots" aria-hidden="true"><i></i><i></i><i></i></span>'+esc(friendLabel(f.label))+' is typing…':''
+}
+function paintDMActivity(){
+ const f=currentFriend(),el=$('#dmActivity')
+ if(!el||!f)return
+ const html=dmActivity(f)
+ if(el.innerHTML!==html)el.innerHTML=html
+}
+function receivedDM(fresh){
+ for(const f of fresh.contacts){
+  const ticket=f.ticket
+  if(ticket&&!receivingDM.has(ticket)){
+   receivingDM.add(ticket)
+   fetch('/api/delivered',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket}),signal:AbortSignal.timeout(8000)}).catch(()=>{}).finally(()=>receivingDM.delete(ticket))
+  }
+ }
+ const pending=sendingDM.get(fresh.thread)
+ if(pending&&fresh.messages.some(m=>m.mine&&m.info?.clientId===pending.id))finishDM(fresh.thread,pending)
+ clearTimeout(remoteTypingTimer)
+ if(fresh.contacts.some(f=>f.typing))remoteTypingTimer=setTimeout(()=>{
+  if(circle!==fresh)return
+  for(const f of fresh.contacts)f.typing=false
+  paintDMActivity()
+  if(page==='Friends'&&$('#friendsList'))$('#friendsList').innerHTML=friendList()
+ },5500)
+}
 const friendLabel=t=>t?.startsWith('#')?t:'@'+(t||'')
 const currentFriend=()=>circle.contacts.find(c=>c.thread===chatThread&&c.state==='active')
 const activeFriends=()=>circle.contacts.filter(c=>c.state==='active')
@@ -9,7 +60,7 @@ function friendBadge(){
 }
 function friendIdentity(f){
  let active=f.state==='active'
- return '<span class="friendFace">'+esc(f.label.replace('#','').slice(0,1).toUpperCase())+(active&&f.online?'<i></i>':'')+'</span><span class="friendName"><b>'+esc(friendLabel(f.label))+'</b><small>'+(active?(f.online?'Online':'Offline'):({incoming:'Wants to connect',sent:'Request sent',blocked:'Blocked'})[f.state])+'</small></span>'
+ return '<span class="friendFace">'+esc(f.label.replace('#','').slice(0,1).toUpperCase())+(active&&f.online?'<i></i>':'')+'</span><span class="friendName"><b>'+esc(friendLabel(f.label))+'</b><small>'+(active?(f.typing?'Typing…':f.online?'Online':'Offline'):({incoming:'Wants to connect',sent:'Request sent',blocked:'Blocked'})[f.state])+'</small></span>'
 }
 function friendList(){
  const active=activeFriends(),others=circle.contacts.filter(c=>c.state!=='active')
@@ -35,12 +86,12 @@ function callRecord(m){
  (missed?btn('phoneDial:'+chatThread,incoming?'Call back':'Retry','soft'):'')+'</div>'
 }
 function friendMessages(){
- return (circle.thread===chatThread?circle.messages:[]).map(m=>m.info?.call?callRecord(m):'<div class="bubble '+(m.mine?'own':'')+'" '+(!m.mine&&m.unread?'data-unseen="'+m.seq+'"':'')+'><div>'+esc(m.message)+'</div>'+attachmentLink(m.attachment)+messageExtras(m,false)+'<small>'+new Date(m.sent).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})+'</small>'+(m.mine?receipt(!m.unread):'')+'</div>').join('')||empty('message-circle',circle.thread===chatThread?'Say hello':'Opening chat…')
+ return (circle.thread===chatThread?circle.messages:[]).map(m=>m.info?.call?callRecord(m):'<div class="bubble '+(m.mine?'own':'')+'" '+(!m.mine&&m.unread?'data-unseen="'+m.seq+'"':'')+'><div>'+esc(m.message)+'</div>'+attachmentLink(m.attachment)+messageExtras(m,false)+'<small>'+new Date(m.sent).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})+'</small>'+(m.mine?receipt(!m.unread,false,m.delivered):'')+'</div>').join('')||empty('message-circle',circle.thread===chatThread?'Say hello':'Opening chat…')
 }
 function friendPanel(){
  const f=currentFriend()
  if(!f)return empty('messages-square','Direct messages','Select a friend to open your conversation.')
- return '<div class="row"><div class="flex">'+friendIdentity(f)+'</div><div class="flex">'+ib('phoneDial:'+f.thread,'phone-call','Voice call · Microphone on when answered','soft')+ib('friendOptions:'+f.thread,'ellipsis','Friend options')+'</div></div><div id="dmLog" role="log">'+friendMessages()+'</div><form id="dmForm" class="flex">'+messageTools('dm')+'<input name="dm" maxlength="1000" required aria-label="Private message" placeholder="Write a message…" autocomplete="off" value="'+esc(drafts.get(f.thread))+'"><button class="primary" aria-label="Send private message">'+icon('send-horizontal',18)+'</button></form><small>Only you and this friend can view the conversation. Showing the latest 100 messages.</small>'
+ return '<div class="row"><div class="flex">'+friendIdentity(f)+'</div><div class="flex">'+ib('phoneDial:'+f.thread,'phone-call','Voice call · Microphone on when answered','soft')+ib('friendOptions:'+f.thread,'ellipsis','Friend options')+'</div></div><div id="dmLog" role="log">'+friendMessages()+'</div><div id="dmActivity" role="status">'+dmActivity(f)+'</div><form id="dmForm" class="flex">'+messageTools('dm')+'<input name="dm" maxlength="1000" required aria-label="Private message" placeholder="Write a message…" autocomplete="off" value="'+esc(drafts.get(f.thread))+'"><button class="primary" aria-label="Send private message">'+icon('send-horizontal',18)+'</button></form><small>Only you and this friend can view the conversation. Showing the latest 100 messages.</small>'
 }
 function friendsPage(){
  return '<section class="card friendIntro"><div><small>Share your '+(circle.label.startsWith('#')?'friend code':'username')+'</small><div class="flex"><h2>'+esc(circle.label?friendLabel(circle.label):'Connecting…')+'</h2>'+ib('friendCopy','copy','Copy my friend ID')+'</div></div>'+btn('friendAdd',icon('user-plus',18)+'Add friend','primary')+'</section><p>Only accepted friends can call, message you and see when you’re online. Open Message &amp; call alerts to enable notifications on this device when Daybloom is closed. Answering starts your microphone with the camera off.</p><div id="socialStatus" role="status">'+esc(circleError)+'</div><div class="friendGrid"><section id="friendsList" class="card">'+friendList()+'</section><section id="conversation" class="card">'+friendPanel()+'</section></div>'
@@ -81,8 +132,9 @@ async function refreshSocial(op='',details={}){
   const fresh=await contactApi(op,details,when)
   if(seq!==socialSeq||signedOut)return false
   let old=circle;circle=fresh;circleError=''
+  receivedDM(fresh)
   if(!currentFriend())chatThread=''
-  paintSocial(old);phoneInbox(fresh);chatUpdates(old)
+  paintSocial(old);paintDMActivity();phoneInbox(fresh);chatUpdates(old)
   return true
  }catch(e){
   if(op&&op!=='seen')toast(e.message)
@@ -90,7 +142,13 @@ async function refreshSocial(op='',details={}){
   return false
  }finally{if(posting)socialPosting=false}
 }
-setInterval(()=>{if(Date.now()-socialAt>(phoneRing?.incoming?1200:document.hidden?10000:page==='Friends'?2500:activeFriends().length?4800:22000))refreshSocial()},1000)
+let pollingFriends=false
+setInterval(async()=>{
+ const period=phoneRing?.incoming?1200:document.hidden?10000:page==='Friends'?1000:activeFriends().length?4800:22000
+ if(pollingFriends||Date.now()-socialAt<period)return
+ pollingFriends=true
+ try{await refreshSocial()}finally{pollingFriends=false}
+},500)
 async function friendAction(a,id){
  const f=circle.contacts.find(x=>x.thread===id)
  if(a==='friendCopy'&&circle.label){try{await navigator.clipboard.writeText(friendLabel(circle.label));toast('Copied')}catch{toast(friendLabel(circle.label))}}
@@ -101,9 +159,10 @@ async function friendAction(a,id){
  },'Send request')
  if(!f)return
  if(a==='friendOpen'){
-  readThread=chatThread=id;render();$('#conversation')?.scrollIntoView?.({block:'nearest'});await refreshSocial()
+  stopTyping();readThread=chatThread=id;render();$('#conversation')?.scrollIntoView?.({block:'nearest'});await refreshSocial()
   const log=$('#dmLog');if(log)log.scrollTop=log.scrollHeight
  }
+ if(a==='friendRetry'&&chatThread===id)return sendDM(f,sendingDM.get(id)?.body)
  if(a==='friendOptions')dialog('Manage '+esc(friendLabel(f.label)),strip(tool('Profile:'+id,'user','Profile'),tool('ReportUser:'+id,'shield-check','Report'))+btn('friendRemove:'+id,'Remove friend','outline')+' '+btn('friendBlock:'+id,'Block','outline danger'))
  if(a==='friendAccept')await refreshSocial('accept',{label:f.label})
  if(a==='friendRemove'||a==='friendBlock'){
@@ -112,15 +171,38 @@ async function friendAction(a,id){
   else await act()
  }
 }
-document.addEventListener('input',e=>{if(e.target.name==='dm')drafts.set(chatThread,e.target.value)})
+document.addEventListener('input',e=>{
+ if(e.target.name!=='dm')return
+ drafts.set(chatThread,e.target.value)
+ if(sendingDM.get(chatThread)?.failed)sendingDM.delete(chatThread)
+ paintDMActivity();typingInput(e.target.value)
+})
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopTyping()})
+document.addEventListener('focusout',e=>{if(e.target.name==='dm')stopTyping()})
+window.addEventListener('blur',stopTyping)
+function finishDM(thread,pending){
+ if(sendingDM.get(thread)!==pending)return
+ sendingDM.delete(thread)
+ if(drafts.get(thread)===pending.body){
+  drafts.delete(thread)
+  if(chatThread===thread&&$('#dmForm input'))$('#dmForm input').value=''
+ }
+}
+async function sendDM(f,body){
+ if(!f||!body?.trim()||socialPosting)return
+ stopTyping()
+ const old=sendingDM.get(f.thread)
+ const pending={id:old?.body===body?old.id:uid(),body}
+ sendingDM.set(f.thread,pending)
+ paintDMActivity()
+ if(await refreshSocial('send',{label:f.label,text:body,clientId:pending.id}))finishDM(f.thread,pending)
+ else pending.failed=true
+ paintDMActivity()
+}
 document.addEventListener('submit',async e=>{
  if(e.target.id!=='dmForm')return
  e.preventDefault()
  const f=currentFriend(),input=e.target.querySelector('input'),body=input.value
- if(!f||!body.trim()||socialPosting)return
- if(await refreshSocial('send',{label:f.label,text:body})&&drafts.get(f.thread)===body){
-  drafts.delete(f.thread)
-  if(chatThread===f.thread&&$('#dmForm input'))$('#dmForm input').value=''
- }
+ await sendDM(f,body)
 })
 

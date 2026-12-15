@@ -82,7 +82,17 @@ body:has(#callDock.compact:not([hidden])) main{padding-bottom:90px}
 .fileBubble>span{min-width:0;white-space:normal;overflow-wrap:anywhere}
 .fileBubble small{display:block;color:#68667b}
 .bubble .msgReceipt,#dmLog .bubble .msgReceipt{display:flex;gap:4px;align-items:center;justify-content:flex-end;margin-top:4px;color:#65617d;font-size:.78rem}
-.bubble .msgReceipt.viewed,#dmLog .bubble .msgReceipt.viewed{color:#5d3cbe}
+.bubble .msgReceipt.viewed,#dmLog .bubble .msgReceipt.viewed{color:var(--purple);font-weight:700}
+#dmActivity{min-height:30px;display:flex;align-items:center;gap:8px;font-size:.84rem;color:var(--purple);overflow-wrap:anywhere}
+#dmActivity button{min-height:32px;padding:4px 10px}
+.typingDots{display:inline-flex;gap:3px;padding:7px 9px;border-radius:20px;background:var(--tint)}
+.typingDots i{width:5px;height:5px;border-radius:50%;background:currentColor}
+@media(prefers-reduced-motion:no-preference){
+ .typingDots i{animation:typingBeat 1.1s ease-in-out infinite}
+ .typingDots i:nth-child(2){animation-delay:.15s}
+ .typingDots i:nth-child(3){animation-delay:.3s}
+}
+@keyframes typingBeat{0%,55%,100%{opacity:.55;transform:none}25%{opacity:1;transform:translateY(-3px)}}
 #msgFile{font-size:.875rem}
 @media(max-width:600px){
  #callDock{bottom:max(12px,env(safe-area-inset-bottom));right:12px;width:254px}

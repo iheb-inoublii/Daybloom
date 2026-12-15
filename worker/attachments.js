@@ -49,10 +49,11 @@ async function messageFile(req,env,key,path,ctx){
    success=response.ok
    return response
   }
-  const sent=await sql("INSERT INTO circle_chat(thread,sender,message,sent,attachment) SELECT thread,?,?,?,? FROM circle_edges WHERE thread=? AND state='active' AND (a=? OR b=?)",key,text,Date.now(),JSON.stringify(attachment),scope,key,key).run()
+  const ticket=crypto.randomUUID()
+  const sent=await sql("INSERT INTO circle_chat(thread,sender,message,sent,attachment,delivery_key) SELECT thread,?,?,?,?,? FROM circle_edges WHERE thread=? AND state='active' AND (a=? OR b=?)",key,text,Date.now(),JSON.stringify(attachment),ticket,scope,key,key).run()
   if(!sent.meta.changes)return fail('Conversation closed.',403)
   success=true
-  await pushChat(env,ctx,req,[recipient],scope)
+  await pushChat(env,ctx,req,[recipient],scope,ticket)
   return json({ok:true})
  }finally{
   if(!success){

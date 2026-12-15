@@ -43,13 +43,17 @@ self.addEventListener('push',event=>event.waitUntil((async()=>{
   catch{delete opts.actions;return self.registration.showNotification('Daybloom · Missed call',opts)}
  }
  if(call?.type==='chat'&&typeof call.thread==='string'){
+  const ticket=call.ticket
+  delete call.ticket
   const tabs=await clients.matchAll({type:'window'})
   for(const tab of tabs)tab.postMessage({type:'chatRefresh'})
   const visible=tabs.some(t=>t.visibilityState==='visible'&&t.focused)
   const opts={body:call.thread.startsWith('room-')?'New study room message':'You have a new private message',icon:'/app-192.png',tag:'chat-'+call.thread,data:call}
   if(visible)opts.silent=true
   else {opts.renotify=true;opts.vibrate=[150,70,150]}
-  return self.registration.showNotification('Daybloom',opts)
+  await self.registration.showNotification('Daybloom',opts)
+  if(ticket)await fetch('/api/delivered',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket})}).catch(()=>{})
+  return
  }
  if(call?.type==='voice'){
  const tabs=await clients.matchAll({type:'window'})

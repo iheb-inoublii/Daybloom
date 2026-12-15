@@ -189,8 +189,10 @@ function messageTools(scope){
  const clip='<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 11 11 21a6 6 0 0 1-8-9L14 2a4 4 0 0 1 6 6L9 18a2 2 0 1 1-3-3l10-9"/></svg>'
  return ib('moreVoice:'+scope,'mic','Record voice note','msgTool')+ib('msgEmoji:'+scope,'smile','Add emoji','msgTool')+btn('msgGif:'+scope,'GIF','ib msgTool gifKey','Send a GIF')+btn('msgAttach:'+scope,clip,'ib msgTool','Attach file')
 }
-function receipt(seen,group=false){
- return '<small class="msgReceipt '+(seen?'viewed':'')+'">'+icon(seen?'check-check':'check',15)+(seen?group?'Seen by '+seen:'Seen':'Sent')+'</small>'
+function receipt(seen,group=false,delivered=false){
+ const label=seen?group?'Seen by '+seen:'Seen':delivered?'Delivered':'Sent'
+ const hint=seen?'Viewed in the conversation':delivered?'Received on a device':'Saved by Daybloom'
+ return '<small title="'+hint+'" class="msgReceipt '+(seen?'viewed':'')+'">'+icon(seen||delivered?'check-check':'check',15)+label+'</small>'
 }
 function attachmentLink(a){
  if(!a)return ''
