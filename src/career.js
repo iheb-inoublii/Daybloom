@@ -118,18 +118,19 @@ function jobBoard(){
  const matches=rows.filter(({x})=>jobMatches(x,p))
  const alternatives=!matches.length&&rows.length>0
  const list=alternatives?rows.filter(({x})=>jobMatches(x,{avoid:p.avoid})).sort((a,b)=>related(b.x,p)-related(a.x,p)):matches
+ rank3(list)
  const pages=Math.max(1,Math.ceil(list.length/12));jobPage=Math.min(jobPage,pages-1)
  const count=list.filter(({x})=>!tracked.has(x.url)).length
  const state=jobBusy?'Checking listings…':jobFetched?'Checked '+new Date(jobFetched).toLocaleString():'Search recent vacancies from Arbeitnow, GitLab, Canonical and Stripe.'
  return '<div class="searchBanner">'+title('Your job search',btn('huntPrefs',icon('settings',15)+'Preferences','primary'))+
- '<p>'+esc(filters.join(' · ')||'All roles and locations')+'</p><div class="huntRow"><small role="status">'+esc(state)+(p.auto===false?' · Auto-refresh off':' · Auto-refresh every 10 min')+'</small>'+btn('huntRefresh',icon('refresh-cw',15)+'Refresh','link')+'</div></div>'+
+ btn('vCV',data.cvKeywords?.skills?.length?'CV matching on':'Match my CV','soft')+'<p>'+esc(filters.join(' · ')||'All roles and locations')+'</p><div class="huntRow"><small role="status">'+esc(state)+(p.auto===false?' · Auto-refresh off':' · Auto-refresh every 10 min')+'</small>'+btn('huntRefresh',icon('refresh-cw',15)+'Refresh','link')+'</div></div>'+
  (jobError?blank(esc(jobError)):'')+(jobFailed.length?blank('Some listings unavailable · '+esc(jobFailed.join(', '))):'')+
  '<div class="huntRow gap"><h2>'+(alternatives?'No exact matches':jobFetched?matches.length+' matches':'Search jobs')+'</h2>'+tool('Job','plus','Add manually')+'</div>'+
  (alternatives?'<p>'+jobResults.length+' listings checked. '+(list.length?'Other openings below may differ from your preferences.':'Your excluded keywords hide all listings.')+'</p>'+btn('huntPrefs','Adjust preferences','soft'):'')+
  '<small>'+(jobFetched?count+' untracked · ':'')+'Opening a listing saves it as Started. Confirm submission in Applications.</small>'+
  (list.length?'<div class="jobCards">'+list.slice(jobPage*12,jobPage*12+12).map(({x,i})=>{
  const t=tracked.get(x.url)
- return '<article class="jobTile"><div class="huntRow"><small>'+(jobNew.has(x.url)?'<b>New</b> · ':'')+esc(x.source)+(x.posted?' · '+esc(new Date(x.posted).toLocaleDateString()):'')+'</small><small>'+esc([x.remote?'Remote':'',x.hybrid?'Hybrid':''].filter(Boolean).join(' · '))+'</small></div><h3>'+esc(x.name)+'</h3><b>'+esc(x.company)+'</b><p>'+esc(x.location||'Location on listing')+'</p><div class="huntRow">'+(t?btn('huntTrack:'+t.id,esc(t.stage),'soft'):btn('huntSave:'+i,icon('plus',15)+'Save','outline'))+jobApply(x,'huntOpen:'+i)+'</div></article>'
+ return '<article class="jobTile"><div class="huntRow"><small>'+(jobNew.has(x.url)?'<b>New</b> · ':'')+esc(x.source)+(x.posted?' · '+esc(new Date(x.posted).toLocaleDateString()):'')+'</small><small>'+esc([x.remote?'Remote':'',x.hybrid?'Hybrid':''].filter(Boolean).join(' · '))+'</small></div><h3>'+esc(x.name)+'</h3><b>'+esc(x.company)+'</b>'+badges3(x)+'<p>'+esc(x.location||'Location on listing')+'</p><div class="huntRow">'+(t?btn('huntTrack:'+t.id,esc(t.stage),'soft'):btn('huntSave:'+i,icon('plus',15)+'Save','outline'))+jobApply(x,'huntOpen:'+i)+'</div></article>'
  }).join('')+'</div><div class="huntRow gap">'+(jobPage?btn('huntPage:'+(jobPage-1),'Previous','soft'):'')+'<small>Page '+(jobPage+1)+' of '+pages+'</small>'+(jobPage+1<pages?btn('huntPage:'+(jobPage+1),'Next','soft'):'')+'</div>':jobFetched?empty('search','No matches in this feed',btn('huntPrefs','Adjust preferences','soft')):'')
 }
 function jobApply(x,action){
@@ -205,7 +206,7 @@ function myLifts(){
  const muscles=[...new Set(seen.map(x=>x.muscle))].sort()
  if(!muscles.includes(myLiftGroup))myLiftGroup='All muscles'
  return '<section class="card gap">'+title('My lifts',btn('fitness:Workouts',icon('plus',15)+'Exercise library','soft'))+
- (seen.length?'<div class="liftFind">'+field('Search logged exercises','loggedQuery',myLiftQuery,'search','placeholder="Exercise or muscle" autocomplete="off"')+select('Muscle','loggedMuscle',['All muscles',...muscles],myLiftGroup)+select('Sort by','loggedSort',['Most recent','Most practiced','A to Z'],myLiftSort)+'</div><div id="loggedResults">'+myLiftCards()+'</div>':blank('Log your first set from the exercise library. Only exercises you have performed will appear here.'))+'</section>'
+ training3()+(seen.length?'<div class="liftFind">'+field('Search logged exercises','loggedQuery',myLiftQuery,'search','placeholder="Exercise or muscle" autocomplete="off"')+select('Muscle','loggedMuscle',['All muscles',...muscles],myLiftGroup)+select('Sort by','loggedSort',['Most recent','Most practiced','A to Z'],myLiftSort)+'</div><div id="loggedResults">'+myLiftCards()+'</div>':blank('Log your first set from the exercise library. Only exercises you have performed will appear here.'))+'</section>'
 }
 document.addEventListener('input',e=>{
  if(e.target.name==='loggedQuery'&&$('#loggedResults')){myLiftQuery=e.target.value;$('#loggedResults').innerHTML=myLiftCards()}

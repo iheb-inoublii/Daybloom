@@ -6,7 +6,12 @@ async function communityAPI(op,values={}){
  return v
 }
 async function loadRelay(code=room?.code){
- relayServers=[relayServers[0],...await communityAPI('relay',{code}).catch(e=>{toast(e.message);return []})]
+ try{
+ const servers=await communityAPI('relay',{code})
+ relayServers=[relayServers[0],...servers]
+ }catch(e){
+ if(!relayServers[1])toast(e.message)
+ }
 }
 function weekly(){
  const days=lastDays(1+(new Date().getDay()+6)%7)
@@ -239,4 +244,3 @@ async function phoneFocusSetup(action='status'){
  ${info.linked||info.token?btn('moreFocusRevoke','Disconnect private link','outline'):''}
  ${btn('moreDesktopBlocker','Desktop setup','link')}`)
 }
-

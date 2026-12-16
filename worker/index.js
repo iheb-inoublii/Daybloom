@@ -1,6 +1,7 @@
 export default {
  async fetch(req,env,ctx){
   const u=new URL(req.url)
+  if(u.pathname==='/api/calendar.ics'&&req.method==='GET')return calendarFeed3(env.DB,u)
   if(u.pathname==='/api/focus-check'&&req.method==='GET'){
    const token=u.searchParams.get('key')||''
    const row=/^[a-f0-9]{64}$/.test(token)?(await env.DB.prepare(

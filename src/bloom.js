@@ -36,7 +36,7 @@ function bloomHome(){
 function bloomRecap(n=0){
  const days=bloomDays().map(d=>shift(d,-7*n)),w=bloomStats(days),last=bloomStats(days.map(d=>shift(d,-7))),diff=w.minutes-last.minutes
  const max=Math.max(...days.map(studied),1)
- dialog('Your weekly recap','<div class="dbStory">'+grovePet(groveCurrent(),groveFriend(groveCurrent()).bond)+'<small>'+fmt(days[0])+' – '+fmt(days[6])+'</small><h2>'+duration(w.minutes)+' of study</h2><p>'+(!diff?'Same as the previous week':duration(Math.abs(diff))+(diff>0?' more':' less')+' than the previous week')+'</p><div class="dbBars">'+days.map(d=>'<div><small>'+studied(d)+'</small><i style="height:'+Math.max(3,studied(d)*86/max)+'px"></i>'+fmt(d,{weekday:'short'})+'</div>').join('')+'</div>Minutes per day</div>'+
+ dialog('Your weekly recap','<div class="dbStory">'+grovePet(groveCurrent(),groveFriend(groveCurrent()).bond)+'<small>'+fmt(days[0])+' – '+fmt(days[6])+'</small><h2>'+duration(w.minutes)+' of study</h2><p>'+(!diff?'Same as the previous week':duration(Math.abs(diff))+(diff>0?' more':' less')+' than the previous week')+'</p><div class="dbBars">'+days.map(d=>'<div><small>'+studied(d)+'</small><i style="height:'+Math.max(3,studied(d)*86/max)+'px"></i>'+fmt(d,{weekday:'short'})+'</div>').join('')+'</div>Minutes per day</div>'+review3(days)+
  metrics([['Tasks',w.tasks],['Habits',w.habits],['Workout days',w.workouts],['Reviews',w.cards],['XP',w.points],['Active days',days.filter(d=>bloomStats([d]).points>0).length]])+strip(btn('dbRecap:'+(n+1),'Earlier','outline'),n?btn('dbRecap:'+(n-1),'Later','outline'):'',btn('dbTarget','Set a goal','soft')))
 }
 const dbOutfits=['Classic','Mint scarf','Scholar','Starlight']

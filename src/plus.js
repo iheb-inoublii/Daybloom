@@ -61,9 +61,7 @@ function dailyLine(){
  let next=bloomNext(),p=prefs()
  return '<div class="dailyLine">'+(p.hideQuote?'':'<div>'+icon('sparkles',19)+'<span>'+quote()+'</span>'+ib('moreQuote','refresh-cw','Another quote','',16)+'</div>')+'<div class="dbQuick">'+ib('go:Life Missions','target','Life Missions')+ib('tunesOpen','headphones','Spotify')+btn('dbTools',icon('settings',15)+'Customize','soft')+'</div>'+'</div>'
 }
-function mobileDock(){
- return '<div class="mobileDock">'+['My day','Planner','Focus','Friends','Menu'].map((l,i)=>btn(i===4?'menu':'go:'+l,icon(nav[l]||'menu')+'<span>'+l+'</span>',page===l?'picked':'')).join('')+'</div>'
-}
+function mobileDock(){return '<div class="mobileDock">'+navigation3(true)+'</div>'}
 const periods=['Daily','Weekdays','Weekends','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday']
 function routines(d){
  const n=new Date(d+'T12:00').getDay()
@@ -264,7 +262,7 @@ const coins=()=>groveMax()
 function additions(){
  const buttons={
  'My day':[btn('go:Life Missions',icon('target',17)+'Missions','soft'),btn('lifeWidgets','Widgets','soft'),tool('Customize','settings','Personalize'),tool('Routines','repeat-2','Routines')],
- Planner:[btn('dbCalendar','Google Calendar','soft'),btn('lifeCalendar','Export calendar','soft'),btn('go:Life Missions','Missions','soft'),tool('Routines','repeat-2','Routines')],
+ Planner:[btn('vCalendar','Sync calendar','soft'),btn('dbCalendar','Google Calendar','soft'),btn('lifeCalendar','Export calendar','soft'),btn('go:Life Missions','Missions','soft'),tool('Routines','repeat-2','Routines')],
  German:[btn('dbLevels','A1 – C2','soft'),btn('dbTalk','Conversation','soft'),btn('lifeTalk:0','Practice an interview','soft')],Focus:[btn('lifeAway','Track interruptions','soft'),tool('Zen','expand','Full screen'),btn('go:Phone break','Phone break','soft')],
  'Notes & quiz':[btn('dbStudy','Study assistant','soft'),btn('dbHeat','Mastery map','soft'),btn('dayCardsImport',icon('upload',16)+'Import Anki','soft'),btn('go:Study Center','Study Center','soft'),tool('PDF','upload','Import PDF'),btn('go:German','German practice','soft')],
  Fitness:[btn('huntMonth','Monthly wrap','soft'),btn('lifeMap','Muscle map','soft'),btn('go:Health log','Health log','soft'),btn('go:Training','Programs & measurements','soft'),btn('moreRest',icon('timer',17)+'<span id="restClock">Rest timer</span>','soft')],

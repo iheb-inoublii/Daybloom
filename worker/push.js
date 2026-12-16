@@ -74,6 +74,7 @@ async function pushAction(req,env,owner,b){
  if(!env.VAPID_JWK)return fail('Push service not configured.')
  if(b.op==='pushInfo'){
  const linked=(await sql('SELECT expires FROM web_devices WHERE endpoint=? AND owner=? AND expires>?',endpoint,owner,now).all()).results[0]
+ if(linked&&b.renew===true&&linked.expires-now<21*86400000)await sql('UPDATE web_devices SET expires=? WHERE owner=? AND endpoint=? AND device=?',now+30*86400000,owner,endpoint,device).run()
  const tick=(await sql('SELECT last_tick FROM web_wakeup WHERE id=?',1).all()).results[0]
  const calls=!!linked&&(await sql('SELECT endpoint FROM voice_devices WHERE endpoint=? AND owner=?',endpoint,owner).all()).results.length>0
  const messages=!!linked&&(await sql('SELECT endpoint FROM message_devices WHERE endpoint=? AND owner=?',endpoint,owner).all()).results.length>0

@@ -73,7 +73,7 @@ function garden(){
  '<p>Every 100 XP adds a level. Every 500 XP earns 10 bonus coins, with no final level.</p>'+strip(btn('grovePath','All milestones','soft'),btn('groveLedger','XP breakdown','outline')))
  const shop=pane('Garden upgrades',groveShop.map(([name,cost,desc],k)=>listRow(name,desc,data['groveBuild'+k]?'<b class="gpOwned">Built</b>':btn('groveBuild:'+k,cost+' coins','soft'))).join(''))
  const scenes=pane('Landscapes','<div class="gpSwatches">'+groveThemes.map(([name,sky,haze,far,mid,deep],k)=>btn('moreScene:'+k,'<i style="background:linear-gradient(145deg,'+sky+','+haze+' 55%,'+mid+' 56%,'+deep+')"></i><b>'+name+'</b><small>'+(sceneId===k?'Selected':total>=groveCosts[k]?'Use scene':groveCosts[k]+' XP')+'</small>',sceneId===k?'gpSelected':'')).join('')+'</div>')
- return '<div class="stack"><div class="gpSplit">'+levelCard+'<div class="stack">'+path+shop+'</div></div>'+btn('dbSpace','Decorate my study room','soft')+dbPetShop()+scenes+
+ return '<div class="stack"><div class="gpSplit">'+levelCard+'<div class="stack">'+path+season3()+shop+'</div></div>'+btn('dbSpace','Decorate my study room','soft')+dbPetShop()+scenes+
  pane('Streak & badges',strip(tool('Badges','award','Badges'),tool('RestDay','moon',data['rest'+day()]?'Cancel rest day':'Rest today'))+blank('A rest day protects the daily streak without earning XP.'))+
 achievements()+pane('Personal rewards',all('prize').map(x=>listRow(x.name,x.cost+' coins',ib('morePrize:'+x.id,'pencil','Edit reward')+btn('moreBuy:'+x.id,'Redeem','soft'))).join('')||blank('Choose a reward you will enjoy, such as a movie night.'),tool('Prize','plus','Add reward'))+
  pane('Redeemed',all('spent').reverse().slice(0,20).map(x=>listRow(x.name,dateLabel(x.date)+' · '+x.cost+' coins')).join('')||blank('Redeemed rewards will appear here.'))+'</div>'
@@ -89,7 +89,7 @@ function groveReact(message){
 function groveAction(a,id){
  const {total}=score(),i=groveCurrent(),p=groveFriend(i),k=+id
  if(a==='groveLedger'){
- const categories={focus:'Focus sessions',task:'Completed tasks',review:'Recalled cards',set:'Exercise entries',weight:'Weigh-ins',habitDay:'Habits',detox:'Phone breaks'}
+ const categories={questBonus:'Daily quests',focus:'Focus sessions',task:'Completed tasks',review:'Recalled cards',set:'Exercise entries',weight:'Weigh-ins',habitDay:'Habits',detox:'Phone breaks'}
  return dialog('XP & coins',metrics([['Total XP',total],['Earned',Math.floor(total/5)+groveBonus()],['Spent',sum(all('spent'),x=>x.cost)]])+Object.entries(categories).map(([kind,name])=>{const rows=all(kind).filter(x=>xp(x));return listRow(name,rows.length+' × '+(kind==='focus'?20:kind==='task'?10:5)+' XP','<b>'+sum(rows,xp)+' XP</b>')}).join('')+blank('Each 5 XP earns one coin. Level bonuses added '+groveBonus()+' coins. Spending leaves XP intact. Undoing activities reverses earnings and can relock rewards.')+(groveBalance()<0?blank('Earn '+(-groveBalance())+' coins to cover reversed earnings before spending again.'):''))
  }
  if(a==='grovePath'){
