@@ -71,7 +71,7 @@ function score(){
  while(active.has(d)){streak++;d=shift(d,-1)}
  return {total,level:Math.floor(total/100)+1,streak}
 }
-function goto(p){if(p!==page){readThread='';if(page==='Friends')stopTyping()}if(p!=='Focus')document.body?.classList?.remove('immerse');if(modal.open)modal.close();if(p==='Friends')socialAt=0;if(p==='Reminders'||p==='Study rooms'&&!room)loadInvites().catch(()=>{});page=p;if(room)lastSync=Math.min(lastSync,Date.now()-21000);date=day();filter='All';menu=false;window.scrollTo(0,0);render()}
+function goto(p,library=false){if(!library&&p==='Fitness'&&page!==p&&all('set').length){tab='My lifts';myLiftQuery='';myLiftGroup='All muscles'}if(p!==page){readThread='';if(page==='Friends')stopTyping()}if(p!=='Focus')document.body?.classList?.remove('immerse');if(modal.open)modal.close();if(p==='Friends')socialAt=0;if(p==='Reminders'||p==='Study rooms'&&!room)loadInvites().catch(()=>{});page=p;if(room)lastSync=Math.min(lastSync,Date.now()-21000);date=day();filter='All';menu=false;window.scrollTo(0,0);render()}
 function render(){
  if(!ready||!data.prefs)return
  let openStages=page==='Life Missions'&&document.querySelectorAll?$$('.lifeCard details[open]').map(d=>d.id):[]
@@ -95,7 +95,7 @@ function render(){
  </div></main>`
  for(const key of openStages){const el=document.getElementById(key);if(el)el.open=true}
  if(room){syncSound();paintMusicStrip()}
- paintTimer();paintExtras();paintDock();restClock();afterPlus();loadFriendPhotos();moveScene()
+ paintTimer();paintExtras();paintDock();restClock();afterPlus();refreshJobs();loadFriendPhotos();moveScene()
  if(page==='Study rooms'&&room){bindChat();drawTiles();if(chatActive)$('#chatForm input')?.focus?.({preventScroll:true})}
 }
 function dashboard(){
@@ -478,6 +478,7 @@ document.addEventListener('change',e=>{
 document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-action]');if(!b)return
  const [a,id]=b.dataset.action.split(':'),x=find(id),t=timer()
+ if(a.startsWith('hunt'))return huntAction(a,id)
  if(a.startsWith('phone')&&['phoneAnswer','phoneDial','phoneEnd','phonePreview'].includes(a))return phoneAction(a,id).catch(e=>toast(e.message))
  if(a==='callSpeaker'||a==='callOutput')return callSpeaker(a==='callOutput').catch(e=>{if(e.name!=='NotAllowedError')toast('Could not change call audio. Try your device volume controls.')})
  if(a==='roomHang'&&room?.direct)return endPhone()

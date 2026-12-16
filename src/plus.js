@@ -55,7 +55,7 @@ function appearance(){
 }
 function sideWidgets(){
  const p=prefs(),widgets={'Next mission':lifeSummary(),'Focus timer':p.hideTimer?'':focusCard(),Reminders:p.hideAlerts?'':reminderCard(),'Study review':p.hideReview?'':studyPrompt()}
- return widgetOrder().map(k=>widgets[k]||'').join('')
+ return widgetOrder().map(k=>widgets[k]||'').join('')+'<div id="huntDigest">'+huntDigest()+'</div>'
 }
 function dailyLine(){
  let next=bloomNext(),p=prefs()
@@ -106,21 +106,16 @@ function betterPlan(){
  return false
  },'Preview schedule')
 }
-const jobSteps=['Saved','Applied','Interview','Offer','Accepted','Closed']
-let jobFilter='All'
-function career(){
- const jobs=all('job').sort((a,b)=>(a.deadline||'9999').localeCompare(b.deadline||'9999'))
- return '<div class="stack">'+pane('Applications',metrics([['In progress',jobs.filter(x=>['Applied','Interview'].includes(x.stage)).length],['Interviews',jobs.filter(x=>x.stage==='Interview').length],['Offers',jobs.filter(x=>['Offer','Accepted'].includes(x.stage)).length]])+
- '<div class="tools">'+['All',...jobSteps].map(s=>btn('moreStage:'+s,s,s===jobFilter?'soft':'link')).join('')+'</div>'+
- (jobs.filter(x=>jobFilter==='All'||x.stage===jobFilter).map(x=>listRow(x.name+' · '+x.company,[x.stage,x.salary,x.deadline?'Due '+dateLabel(x.deadline):'',x.follow?'Follow up '+x.follow.replace('T',' '):''].filter(Boolean).join(' · '),btn('moreJob:'+x.id,'Update','outline'))).join('')||empty('briefcase-business','No applications here yet',tool('Job','plus','Track a job'))),tool('Job','plus','Add job'))+
- '<div class="notelist">'+['Skill','Document'].map((s,i)=>pane(i?'CV & portfolio':'Skills roadmap',all(s).map(x=>listRow(x.name,i?x.url:x.level+'% · '+x.note,(i?urlLink(x.url):'')+ib('more'+s+':'+x.id,'pencil','Edit'))+(i?'':progress(+x.level))).join('')||blank(i?'Save links to your CV, portfolio and work samples.':'Track what you want to learn next.'),tool(s,'plus','Add'))).join('')+'</div>'+pane('Interview practice',blank('Prepare an example of a challenge you faced. Explain your task, what you did and the result.')+tool('Prep','notebook-pen','Create practice cards'))+'</div>'
+function careerPrep(){
+ return '<div class="stack">'+'<div class="notelist">'+['Skill','Document'].map((s,i)=>pane(i?'CV & portfolio':'Skills roadmap',all(s).map(x=>listRow(x.name,i?x.url:x.level+'% · '+x.note,(i?urlLink(x.url):'')+ib('more'+s+':'+x.id,'pencil','Edit'))+(i?'':progress(+x.level))).join('')||blank(i?'Save links to your CV, portfolio and work samples.':'Track what you want to learn next.'),tool(s,'plus','Add'))).join('')+'</div>'+pane('Interview practice',blank('Prepare an example of a challenge you faced. Explain your task, what you did and the result.')+tool('Prep','notebook-pen','Create practice cards'))+'</div>'
 }
 const urlLink=u=>/^https:\/\//i.test(u||'')?'<a target="_blank" rel="noopener noreferrer" href="'+esc(u)+'">Open</a>':''
 function jobForm(id){
  let x=find(id)
- dialog('Job application',field('Role','name',x.name,'text','required maxlength=90')+field('Company','company',x.company,'text','required maxlength=90')+group(select('Stage','stage',jobSteps,x.stage),smallField('Salary','salary',x.salary))+smallField('Posting URL','url',x.url,500)+urlLink(x.url)+field('Deadline','deadline',x.deadline,'date','')+field('Follow-up reminder','follow',x.follow,'datetime-local','')+'<label>Interview notes<textarea name="note" maxlength="4000">'+esc(x.note)+'</textarea></label>',v=>{
- const key=id||uid(),rid='job_'+key;jobFilter='All'
- change({...v,kind:'job',id:key},...(v.follow&&v.follow!==x.follow?[{kind:'reminder',id:rid,name:'Follow up · '+v.company+' · '+v.name,when:v.follow}]:!v.follow?[remove(rid)]:[]))
+ dialog('Job application',field('Role','name',x.name,'text','required maxlength=180')+field('Company','company',x.company,'text','required maxlength=180')+group(select('Stage','stage',jobSteps,x.stage),smallField('Salary','salary',x.salary))+smallField('Posting URL','url',x.url,500)+urlLink(x.url)+field('Deadline','deadline',x.deadline,'date','')+field('Follow-up reminder','follow',x.follow,'datetime-local','')+'<label>Interview notes<textarea name="note" maxlength="4000">'+esc(x.note)+'</textarea></label>',v=>{
+ const key=id||uid(),rid='job_'+key;jobFilter='All';jobView='Applications'
+ if(v.url&&!jobSafe(v.url)){toast('Enter a secure https link.');return false}
+ change({...jobTransition(x,v.stage),...v,kind:'job',id:key},...(v.follow&&v.follow!==x.follow?[{kind:'reminder',id:rid,name:'Follow up · '+v.company+' · '+v.name,when:v.follow}]:!v.follow?[remove(rid)]:[]))
  },'Save application',id)
 }
 
@@ -272,9 +267,9 @@ function additions(){
  Planner:[btn('dbCalendar','Google Calendar','soft'),btn('lifeCalendar','Export calendar','soft'),btn('go:Life Missions','Missions','soft'),tool('Routines','repeat-2','Routines')],
  German:[btn('dbLevels','A1 – C2','soft'),btn('dbTalk','Conversation','soft'),btn('lifeTalk:0','Practice an interview','soft')],Focus:[btn('lifeAway','Track interruptions','soft'),tool('Zen','expand','Full screen'),btn('go:Phone break','Phone break','soft')],
  'Notes & quiz':[btn('dbStudy','Study assistant','soft'),btn('dbHeat','Mastery map','soft'),btn('dayCardsImport',icon('upload',16)+'Import Anki','soft'),btn('go:Study Center','Study Center','soft'),tool('PDF','upload','Import PDF'),btn('go:German','German practice','soft')],
- Fitness:[btn('lifeMap','Muscle map','soft'),btn('go:Health log','Health log','soft'),btn('go:Training','Programs & measurements','soft'),btn('moreRest',icon('timer',17)+'<span id="restClock">Rest timer</span>','soft')],
+ Fitness:[btn('huntMonth','Monthly wrap','soft'),btn('lifeMap','Muscle map','soft'),btn('go:Health log','Health log','soft'),btn('go:Training','Programs & measurements','soft'),btn('moreRest',icon('timer',17)+'<span id="restClock">Rest timer</span>','soft')],
  Training:[btn('go:Fitness','Exercise library','soft'),btn('moreRest',icon('timer',17)+'<span id="restClock">Rest timer</span>','soft')],
- Progress:[btn('dbRecap','Weekly recap','soft'),btn('go:Insights','Monthly report','soft'),btn('go:Garden','My garden','soft')],
+ Insights:[btn('huntMonth','Monthly wrap','soft')],Progress:[btn('huntMonth','Monthly wrap','soft'),btn('dbRecap','Weekly recap','soft'),btn('go:Insights','Monthly report','soft'),btn('go:Garden','My garden','soft')],
  Habits:[btn('go:Garden','My garden','soft')],
  'Phone break':[tool('Distract','plus','Log distraction'),tool('Challenge','target','Phone-free challenge'),tool('Blocker','shield-check','Website blocker')],
  Friends:[btn('dbClub','Challenges & gardens','soft'),btn('notifications',icon('bell',16)+'Message & call alerts','soft'),tool('Ranking','trophy','Study challenge'),tool('Customize','user','My profile')],

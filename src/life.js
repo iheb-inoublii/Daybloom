@@ -423,7 +423,7 @@ async function lifeAction(a,id){
  case 'lifeHealth':return logHealth(id?x:find('well'+day()))
  case 'lifeMap':return muscleExplorer()
  case 'lifeMove':gymReset();tab='Workouts';exercise=gymIndex.find(m=>m.id===id)?.name||'';goto('Fitness');return gymSelect(gymIndex.find(m=>m.id===id))
- case 'lifeMuscle':gymReset();gymFilters.muscle=id;tab='Workouts';indexGym();matchGym();return goto('Fitness')
+ case 'lifeMuscle':gymReset();gymFilters.muscle=id;tab='Workouts';indexGym();matchGym();return goto('Fitness',true)
  case 'lifeTalk':return dialogue(+id)
  case 'lifeHear':return playLine(practiceLines[+id][0])
  case 'lifeModel':return playLine(practiceLines[+id][1])

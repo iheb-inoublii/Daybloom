@@ -77,6 +77,7 @@ function gymPage(){
  indexGym()
  const f=gymFilters
  let top=liftTabs()
+ if(tab==='My lifts')return top+myLifts()
  if(tab==='Progress')return top+liftReport()
  if(tab==='History'){
   let list=all('set').sort(gymOrder),recent=list.filter(x=>x.date>=shift(day(),-6))
@@ -148,6 +149,7 @@ function gymReset(){gymFilters={region:'All',muscle:'All muscles',gear:'All equi
 function gymAction(a,id,b){
  if(['gymOlder','gymDivide','gymAllTime','gymGroup','gymBreakdown'].includes(a))return liftAction(a,id)
  const x=gymIndex.find(x=>x.id===id)
+ if(a==='gymQuick'){liftFilter='';liftFocus=gymName(x.name);liftPeriod='All time';gymMetric='Reps';tab='Progress';render();$('.liftGrid')?.scrollIntoView?.({block:'start'});return}
  if(a==='gymInspect')return inspectLift(id)
  if(a==='gymNew')customMovement(x)
  if(a==='gymChoose')gymSelect(x)
@@ -176,7 +178,7 @@ document.addEventListener('change',e=>{
 
 
 // A session is a day and an optional label. Older entries remain untouched.
-const liftTabs=()=>'<div class="liftTabs">'+tabs('fitness',['Workouts','Progress','History','Body weight'],tab)+'</div>'
+const liftTabs=()=>'<div class="liftTabs"><div class="tabs">'+['My lifts','Workouts','Progress','History','Body weight'].map(t=>btn('fitness:'+t,t==='Workouts'?'Library':t,t===tab?'on':'')).join('')+'</div></div>'
 let liftPeriod='30 days',liftGroup='Muscle',liftFilter='',liftFocus='',liftHistoryLimit=12
 function liftBuckets(rows,key){
  const map=new Map()

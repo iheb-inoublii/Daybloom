@@ -45,6 +45,7 @@ async function community(req,env,owner,key){
  const db=env.DB,sql=(q,...args)=>db.prepare(q).bind(...args),one=async(...q)=>(await sql(...q).all()).results[0]
  const uid=owner.startsWith('bloom:')?owner.slice(6):null,now=Date.now(),current=await fingerprint(req.headers.get('X-Device')||'')
  if(['pushInfo','pushOn','pushOff','pushTest'].includes(b.op))return pushAction(req,env,key,b)
+ if(b.op==='jobFeed'){if(!await allowed(db,'feed:'+key,20,60000))return fail('Please wait before refreshing.',429);return json(await jobFeed())}
  if(b.op==='gifAsset'){
   if(typeof b.url!=='string'||b.url.length>1600)return fail('Invalid GIF')
   const src=new URL(b.url,'https://invalid.invalid')
