@@ -32,7 +32,7 @@ function samples(){
 }
 function change(...items){
  cardCache=null
- for(let x of items){if(x.kind==='reminder'&&!x.del)x.alertAt=Date.parse(x.when);if(x.del)delete data[x.id];else data[x.id]=x;pending[x.id]=x}
+ for(let x of items){if(x.id==='timer')x.focusRevision=Date.now();if(x.kind==='reminder'&&!x.del)x.alertAt=Date.parse(x.when);if(x.del)delete data[x.id];else data[x.id]=x;pending[x.id]=x}
  try{if(file)localStorage.daybloom=JSON.stringify(data);else localStorage[queueKey]=JSON.stringify(pending)}catch{toast('Storage unavailable. Keep this tab open.')}
  if(file)pending={}
  render();sync()
@@ -188,11 +188,18 @@ function focusCard(){
 }
 function focusPage(){
  let list=all('focus').filter(x=>x.date===day()).sort((a,b)=>b.at-a.at)
- return `<div class="zen"><div class="tools" style="justify-content:flex-end;margin-bottom:12px">${alertLabel()}</div>${focusCard()}<section class="card gap">${title("Today's sessions",'<b>'+duration(list.length*25)+'</b>')}
+ return `<div class="zen"><div class="tools" style="justify-content:flex-end;margin-bottom:12px">${btn('moreBlocker',icon('shield-check',16)+'<span id="blockerState">Set up website blocker</span>','soft')}${alertLabel()}</div>${focusCard()}<section class="card gap">${title("Today's sessions",'<b>'+duration(list.length*25)+'</b>')}
  ${list.map(x=>'<div class="line">'+icon('circle-check')+esc(x.name)+'<small>'+new Date(x.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+'</small></div>').join('')||empty('headphones','Ready when you are','Take a 5-minute break after each focus session and 15 minutes after four.')}</section></div>`
 }
 function paintTimer(){
  let t=timer(),left=remaining(t),time=clock(left)
+ const root=document.documentElement
+ if(root&&ready&&data.prefs&&!signedOut){
+  const clockValue=[t.mode==='Focus'&&t.end>Date.now()?t.end:0,t.focusRevision||0].join(',')
+  if(root.dataset.focusClock!==clockValue)root.dataset.focusClock=clockValue
+  const label=$('#blockerState')
+  if(label)label.textContent=root.dataset.blockerStatus||'Set up website blocker'
+ }
  if($('.digits'))$('.digits').textContent=time
  if($('.live'))$('.live').textContent=t.end?time:''
  document.title=(t.end?time+' · ':'')+'Daybloom · '+page

@@ -1,0 +1,14 @@
+{
+ "manifest_version": 3,
+ "name": "Daybloom · Focus break",
+ "version": "2.0",
+ "description": "Pause selected sites while your Daybloom focus timer runs.",
+ "permissions": ["declarativeNetRequest","alarms","storage"],
+ "action": {"default_popup":"popup.html"},
+ "background": {"service_worker":"worker.js"},
+ "content_scripts": [{
+  "matches":["https://daybloom-study-2v7k.ihebihebiheb.chatgpt.site/*"],
+  "js":["timer.js"],
+  "run_at":"document_start"
+ }]
+}

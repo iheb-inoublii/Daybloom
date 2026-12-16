@@ -155,7 +155,22 @@ async function communityAction(a,id){
  dialog(esc(friendLabel(f.label)),'<div class="dbCover about'+(x?.banner||0)+'">'+(x?.garden?'<h2>'+esc(x.garden.title)+'</h2><p>Level '+(1+Math.floor(x.garden.total/100))+' · '+x.garden.total+' XP</p>':'')+(x?.photo?'<img class="miniPhoto" src="'+esc(x.photo)+'">':'')+listRow(x?.name||'',x?.bio||'No bio shared.')+'</div>');return
  }
  case 'ReportUser':return mailStep('Report account',field('What happened?','details','','text','required maxlength=1000'),async(v,current)=>{await communityAPI('report',{label:f.label,details:v.details});if(current())modal.close();toast('Report saved for review')},'Report')
- case 'Blocker':return dialog('Desktop website blocker',blank('Download and unzip the extension. Open Extensions in Brave or Chrome, turn on Developer mode, select Load unpacked and choose the extracted folder. Open the extension and choose sites for a 25-minute break. On phones use the built-in Screen Time or Digital Wellbeing controls.')+'<a href="/blocker.zip" download>Download extension</a>')
+ case 'Blocker':return dialog('Website blocker',`
+ <p>Block distracting sites during focus and unlock them on both short and long breaks.</p>
+ <h3>Set up once on your computer</h3>
+ <p><a class="jobExternal" href="/blocker.zip?v=2" download="Daybloom-blocker.zip">Download extension · v2</a></p>
+ <ol style="padding-left:22px;line-height:1.6">
+ <li>Extract the ZIP into a folder you can keep.</li>
+ <li>Open <b>brave://extensions</b> or <b>chrome://extensions</b> in the address bar. Turn on <b>Developer mode</b>.</li>
+ <li>Choose <b>Load unpacked</b> and select the folder containing <b>manifest.json</b>.</li>
+ <li>Pin <b>Daybloom · Focus break</b> from the extensions menu. Open it, enter one domain per line (like youtube.com), leave <b>Follow my Daybloom focus timer</b> checked and select <b>Save settings</b>.</li>
+ <li>Refresh Daybloom. Look for <b>Auto-block ready</b> on Focus, then choose <b>Start focus</b>.</li>
+ </ol>
+ <p><b>Already have v1?</b> Replace the files in its folder with v2, click Reload on the extension card and refresh Daybloom.</p>
+ <h3>During a session</h3>
+ <p>Pause, reset or take a break to unblock. Resume or start another focus session to block again. Use <b>End early</b> in the extension to lift the block for this session.</p>
+ <p>Only new page loads in this browser are blocked. Close or refresh any distracting tabs already open. If you close Daybloom, blocking ends at the scheduled finish.</p>
+ <small>On phones, use Screen Time or Digital Wellbeing. This extension works on desktop only.</small>`)
  case 'Groups':return dialog('Saved groups',all('group').map(x=>listRow(x.name,x.code,btn('moreJoin:'+x.code,'Join','soft')+ib('moreForget:'+x.id,'trash-2','Remove shortcut'))).join('')||blank('Open a room and choose Keep group to save it here.'))
  case 'Forget':change(remove(id));return communityAction('Groups')
  case 'Join':return roomForm(false,id)
