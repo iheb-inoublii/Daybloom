@@ -155,7 +155,20 @@ async function communityAction(a,id){
  dialog(esc(friendLabel(f.label)),'<div class="dbCover about'+(x?.banner||0)+'">'+(x?.garden?'<h2>'+esc(x.garden.title)+'</h2><p>Level '+(1+Math.floor(x.garden.total/100))+' · '+x.garden.total+' XP</p>':'')+(x?.photo?'<img class="miniPhoto" src="'+esc(x.photo)+'">':'')+listRow(x?.name||'',x?.bio||'No bio shared.')+'</div>');return
  }
  case 'ReportUser':return mailStep('Report account',field('What happened?','details','','text','required maxlength=1000'),async(v,current)=>{await communityAPI('report',{label:f.label,details:v.details});if(current())modal.close();toast('Report saved for review')},'Report')
- case 'Blocker':return dialog('Website blocker',`
+ case 'Blocker':
+ if(/iPhone|iPad|iPod/.test(navigator.userAgent))return phoneFocusSetup()
+ return communityAction('DesktopBlocker')
+ case 'PhoneFocus':return phoneFocusSetup()
+ case 'FocusCreate':return phoneFocusSetup('create')
+ case 'FocusRevoke':return phoneFocusSetup('revoke')
+ case 'FocusCopy':{
+  const field=$('#shortcutLink')
+  try{await navigator.clipboard.writeText(field.value);$('#shortcutNotice').textContent='Copied. Paste into the URL action in Shortcuts.'}
+  catch{field.select();$('#shortcutNotice').textContent='Select the whole link and tap Copy.'}
+  return
+ }
+ case 'DesktopBlocker':return dialog('Website blocker',`
+ ${btn('morePhoneFocus','Set up iPhone app blocking','soft')}
  <p>Block distracting sites during focus and unlock them on both short and long breaks.</p>
  <h3>Set up once on your computer</h3>
  <p><a class="jobExternal" href="/blocker.zip?v=2" download="Daybloom-blocker.zip">Download extension · v2</a></p>
@@ -170,7 +183,7 @@ async function communityAction(a,id){
  <h3>During a session</h3>
  <p>Pause, reset or take a break to unblock. Resume or start another focus session to block again. Use <b>End early</b> in the extension to lift the block for this session.</p>
  <p>Only new page loads in this browser are blocked. Close or refresh any distracting tabs already open. If you close Daybloom, blocking ends at the scheduled finish.</p>
- <small>On phones, use Screen Time or Digital Wellbeing. This extension works on desktop only.</small>`)
+ <small>On Android, use Digital Wellbeing. The browser extension works on desktop only.</small>`)
  case 'Groups':return dialog('Saved groups',all('group').map(x=>listRow(x.name,x.code,btn('moreJoin:'+x.code,'Join','soft')+ib('moreForget:'+x.id,'trash-2','Remove shortcut'))).join('')||blank('Open a room and choose Keep group to save it here.'))
  case 'Forget':change(remove(id));return communityAction('Groups')
  case 'Join':return roomForm(false,id)
@@ -190,5 +203,40 @@ async function communityAction(a,id){
  modal.addEventListener('close',()=>URL.revokeObjectURL(url),{once:true});return
  }
  }
+}
+
+
+async function phoneFocusSetup(action='status'){
+ dialog('iPhone app blocker','<p id="shortcutLoading">Checking your connection…</p>')
+ const loading=$('#shortcutLoading')
+ let info
+ try{info=await communityAPI('focusLink',{action})}
+ catch{loading.textContent='Could not check the link. Reconnect and open this guide again.';return}
+ if(!modal.open||loading!==$('#shortcutLoading'))return
+ const controls=info.token?
+  '<label>Your private link<input id="shortcutLink" readonly value="'+esc(location.origin+'/api/focus-check?key='+info.token)+'"></label>'+btn('moreFocusCopy','Copy private link','primary')+'<p id="shortcutNotice" role="status">Copy now. The link is only shown once.</p>':
+  info.linked?'<p>Link active · If you lost it, disconnect it and create another.</p>':
+  (action==='revoke'?'<p>Link disconnected.</p>':'')+btn('moreFocusCreate','Create private link','primary')
+ dialog('iPhone app blocker',`
+ <p>Apple Shortcuts can send you back to the Home Screen when you open selected apps during focus. They open normally during pauses and breaks.</p>
+ <h3>1 · Connect your timer</h3>
+ <p>Anyone with this link can check whether you’re focusing. Keep it private. Your tasks and selected apps stay private.</p>
+ ${controls}
+ <h3>2 · Choose distracting apps</h3>
+ <p>Open <b>Shortcuts → Automation → + → App → Choose</b>. Select Instagram, TikTok, ProTube, Messenger, Reddit, YouTube or any others you have installed. Leave your Daybloom browser unchecked.</p>
+ <p>Select <b>Is Opened</b> and <b>Run Immediately</b>. Tap Next and create a blank automation or new shortcut.</p>
+ <h3>3 · Add these actions in order</h3>
+ <ol style="padding-left:22px;line-height:1.65">
+ <li><b>URL</b> — paste your private link.</li>
+ <li><b>Get Contents of URL</b> — use GET.</li>
+ <li><b>Get Text from Input</b> — use Contents of URL.</li>
+ <li><b>If</b> — set Text <b>is</b> <code>FOCUS</code>.</li>
+ <li>Put <b>Go to Home Screen</b> inside If, above Otherwise. Leave Otherwise empty. Save with Done or the checkmark.</li>
+ </ol>
+ <h3>4 · Test it</h3>
+ <p>Start focus, wait for sync and open a selected app. Allow the connection if prompted. Pause and try again. It should stay open.</p>
+ <p>Requires internet. Each check runs when an app opens or comes back to the foreground. An app may appear briefly. Apps already in use stay open. This does not silence notifications.</p>
+ ${info.linked||info.token?btn('moreFocusRevoke','Disconnect private link','outline'):''}
+ ${btn('moreDesktopBlocker','Desktop setup','link')}`)
 }
 

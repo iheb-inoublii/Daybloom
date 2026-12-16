@@ -198,7 +198,7 @@ function paintTimer(){
   const clockValue=[t.mode==='Focus'&&t.end>Date.now()?t.end:0,t.focusRevision||0].join(',')
   if(root.dataset.focusClock!==clockValue)root.dataset.focusClock=clockValue
   const label=$('#blockerState')
-  if(label)label.textContent=root.dataset.blockerStatus||'Set up website blocker'
+  if(label)label.textContent=root.dataset.blockerStatus||(/iPhone|iPad|iPod/.test(navigator.userAgent)?'iPhone app blocker':'Set up website blocker')
  }
  if($('.digits'))$('.digits').textContent=time
  if($('.live'))$('.live').textContent=t.end?time:''

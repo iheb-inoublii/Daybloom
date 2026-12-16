@@ -45,6 +45,15 @@ async function community(req,env,owner,key){
  const db=env.DB,sql=(q,...args)=>db.prepare(q).bind(...args),one=async(...q)=>(await sql(...q).all()).results[0]
  const uid=owner.startsWith('bloom:')?owner.slice(6):null,now=Date.now(),current=await fingerprint(req.headers.get('X-Device')||'')
  if(['pushInfo','pushOn','pushOff','pushTest'].includes(b.op))return pushAction(req,env,key,b)
+ if(b.op==='focusLink'){
+  if(b.action==='create'){
+   const token=Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('')
+   await sql('INSERT OR REPLACE INTO focus_links(owner,digest) VALUES(?,?)',owner,await fingerprint(token)).run()
+   return json({token})
+  }
+  if(b.action==='revoke')await sql('DELETE FROM focus_links WHERE owner=?',owner).run()
+  return json({linked:!!await one('SELECT 1 FROM focus_links WHERE owner=?',owner)})
+ }
  if(b.op==='jobFeed'){if(!await allowed(db,'feed:'+key,20,60000))return fail('Please wait before refreshing.',429);return json(await jobFeed())}
  if(b.op==='gifAsset'){
   if(typeof b.url!=='string'||b.url.length>1600)return fail('Invalid GIF')

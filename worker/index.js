@@ -1,6 +1,15 @@
 export default {
  async fetch(req,env,ctx){
   const u=new URL(req.url)
+  if(u.pathname==='/api/focus-check'&&req.method==='GET'){
+   const token=u.searchParams.get('key')||''
+   const row=/^[a-f0-9]{64}$/.test(token)?(await env.DB.prepare(
+    "SELECT r.body FROM focus_links f LEFT JOIN records r ON r.owner=f.owner AND r.id='timer' WHERE f.digest=?"
+   ).bind(await fingerprint(token)).all()).results[0]:null
+   const t=JSON.parse(row?.body||'{}')
+   const active=t.kind==='timer'&&t.mode==='Focus'&&Number.isFinite(t.end)&&t.end>Date.now()
+   return new Response(!row?'DISCONNECTED':active?'FOCUS':'FREE',{headers:{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'private, no-store','Referrer-Policy':'no-referrer'}})
+  }
   if(u.pathname==='/api/vacancies'&&req.method==='GET'){
    const feed=await jobFeed()
    return Response.json(feed,{headers:{'Cache-Control':feed.failed.length||feed.stale?'no-store':'public, max-age=60','X-Content-Type-Options':'nosniff'}})
