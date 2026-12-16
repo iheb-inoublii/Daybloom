@@ -36,10 +36,10 @@ function career(){
  (jobView==='Prepare'?careerPrep():jobView==='Applications'?jobTracker():'<section class="card" id="jobBoard">'+jobBoard()+'</section>')+'</div>'
 }
 function huntDigest(){
- if(!data.jobPreferences||!vacancyPrefs().auto||!jobResults.length)return ''
+ if(!data.jobPreferences||vacancyPrefs().auto===false||!jobResults.length)return ''
  const tracked=new Set(all('job').map(j=>j.url))
- const count=jobResults.filter(x=>!tracked.has(x.url)&&jobMatches(x,vacancyPrefs())).length
- return count?pane('Job matches',blank(count+' untracked matches for your preferences.')+btn('huntBrowse','Browse matches','soft')):''
+ const hits=jobResults.filter(x=>!tracked.has(x.url)&&jobMatches(x,vacancyPrefs())),count=hits.length
+ return count?pane('Job matches',blank(count+' untracked matches for your preferences.')+hits.slice(0,3).map(x=>'<div class="huntRow"><p>'+esc(x.name+' · '+x.company)+'</p>'+jobApply(x,'huntOpen:'+jobResults.indexOf(x))+'</div>').join('')+btn('huntBrowse','Browse matches','soft')):''
 }
 function paintJobs(){
  const digest=$('#huntDigest')
@@ -47,39 +47,89 @@ function paintJobs(){
  const box=$('#jobBoard')
  if(page==='Career'&&box)box.innerHTML=jobBoard()
 }
+let jobNew=new Set(),jobNext=0,jobRestored=false
+function related(x,p){
+ return ['roles','areas','mode','source','level'].reduce((n,k,i)=>n+(p[k]&&jobMatches(x,{[k]:p[k]})?5-i:0),0)
+}
+function acceptListings(result){
+ const seen=new Set(),previous=new Set(jobResults.map(x=>x.url))
+ const jobs=result.jobs.filter(x=>{
+  const code=jobNorm(x.name+'|'+x.company.replace(/linkedin$/i,'')+'|'+x.location)
+  if(seen.has(code)||!jobSafe(x.url))return false
+  seen.add(code);return true
+ })
+ if(!jobs.length)throw Error('Empty feed')
+ if(result.checked>jobFetched){
+  jobNew=new Set(jobs.filter(x=>previous.size&&!previous.has(x.url)).map(x=>x.url))
+  if(jobNew.size)jobPage=0
+ }
+ jobResults=jobs;jobFetched=result.checked;jobFailed=result.failed||[]
+}
+async function liveListings(){
+ let feed
+ try{
+  const response=await fetch('/api/vacancies',{signal:AbortSignal.timeout(9500),cache:'no-store'})
+  if(response.ok)feed=await response.json()
+ }catch{}
+ if(!feed?.jobs?.length||feed.stale){
+  const direct=await jobFeed(jobBoards.slice())
+  return direct.jobs.length?direct:feed
+ }
+ if(feed.failed?.length){
+  const extra=await jobFeed(jobBoards.filter(([name])=>feed.failed.includes(name)))
+  feed.jobs=feed.jobs.concat(extra.jobs).sort((a,b)=>b.posted-a.posted)
+  feed.failed=extra.failed
+ }
+ return feed
+}
 async function refreshJobs(force=false){
  if(jobBusy||!ready||!data.prefs||signedOut||file||!account)return
- if(!force&&(vacancyPrefs().auto===false||page!=='Career'&&!data.jobPreferences||Date.now()-jobLastTry<1800000))return
- jobLastTry=Date.now();jobBusy=true;jobError='';paintJobs()
+ const board=page==='Career'&&jobView==='Find jobs'
+ if(!force&&(!board&&!data.jobPreferences||vacancyPrefs().auto===false&&(!board||jobLastTry)||Date.now()<jobNext))return
+ jobLastTry=Date.now();jobBusy=true;jobError=''
+ if(!jobRestored){
+  jobRestored=true
+  try{
+   const saved=JSON.parse(localStorage.getItem('daybloomPublicJobs'))
+   if(saved?.checked>Date.now()-86400000)acceptListings(saved)
+  }catch{}
+ }
+ paintJobs()
  try{
-  const result=await communityAPI('jobFeed')
-  if(!result.jobs?.length)throw Error('No sources available')
-  const seen=new Set()
-  jobResults=result.jobs.filter(x=>{
-   const code=jobNorm(x.name+'|'+x.company.replace(/linkedin$/i,'')+'|'+x.location)
-   if(seen.has(code))return false
-   seen.add(code);return true
-  });jobFetched=result.checked;jobFailed=result.failed||[]
-  if(result.stale)jobError='Showing earlier listings while the sources reconnect.'
- }catch{jobError='Could not refresh job listings. Retry when connected or add a job manually.'}
- finally{jobBusy=false;paintJobs()}
+  const result=await liveListings()
+  if(!result?.jobs?.length||result.stale)throw Error('Sources unavailable')
+  acceptListings(result)
+  try{localStorage.setItem('daybloomPublicJobs',JSON.stringify(result))}catch{}
+ }catch{
+  jobError=(jobResults.length?'Showing saved listings. ':'Job sources are unavailable. ')+(vacancyPrefs().auto===false?'Try Refresh.':'Retrying in a minute.')
+ }finally{
+  jobNext=Date.now()+(jobError||jobFailed.length?60000:600000)
+  jobBusy=false;paintJobs()
+ }
 }
-setInterval(()=>{if(!document.hidden)refreshJobs()},60000)
+setInterval(()=>{if(!document.hidden)refreshJobs()},15000)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshJobs()})
+window.addEventListener('online',()=>{if(jobError||jobFailed.length)jobNext=0;refreshJobs()})
+
 function jobBoard(){
  const p=vacancyPrefs(),filters=[p.roles,p.areas,...[p.mode,p.level,p.source].filter(v=>v&&v!=='Any'&&v!=='All sources'),p.avoid?'Exclude '+p.avoid:''].filter(Boolean)
  const tracked=new Map(all('job').filter(j=>j.url).map(j=>[j.url,j]))
- const list=jobResults.map((x,i)=>({x,i})).filter(({x})=>jobMatches(x,p))
+ const rows=jobResults.map((x,i)=>({x,i}))
+ const matches=rows.filter(({x})=>jobMatches(x,p))
+ const alternatives=!matches.length&&rows.length>0
+ const list=alternatives?rows.filter(({x})=>jobMatches(x,{avoid:p.avoid})).sort((a,b)=>related(b.x,p)-related(a.x,p)):matches
  const pages=Math.max(1,Math.ceil(list.length/12));jobPage=Math.min(jobPage,pages-1)
  const count=list.filter(({x})=>!tracked.has(x.url)).length
  const state=jobBusy?'Checking listings…':jobFetched?'Checked '+new Date(jobFetched).toLocaleString():'Search recent vacancies from Arbeitnow, GitLab, Canonical and Stripe.'
  return '<div class="searchBanner">'+title('Your job search',btn('huntPrefs',icon('settings',15)+'Preferences','primary'))+
- '<p>'+esc(filters.join(' · ')||'All roles and locations')+'</p><div class="huntRow"><small role="status">'+esc(state)+'</small>'+btn('huntRefresh',icon('refresh-cw',15)+'Refresh','link')+'</div></div>'+
+ '<p>'+esc(filters.join(' · ')||'All roles and locations')+'</p><div class="huntRow"><small role="status">'+esc(state)+(p.auto===false?' · Auto-refresh off':' · Auto-refresh every 10 min')+'</small>'+btn('huntRefresh',icon('refresh-cw',15)+'Refresh','link')+'</div></div>'+
  (jobError?blank(esc(jobError)):'')+(jobFailed.length?blank('Some listings unavailable · '+esc(jobFailed.join(', '))):'')+
- '<div class="huntRow gap"><h2>'+(jobFetched?list.length+' matches':'Search jobs')+'</h2>'+tool('Job','plus','Add manually')+'</div>'+
+ '<div class="huntRow gap"><h2>'+(alternatives?'No exact matches':jobFetched?matches.length+' matches':'Search jobs')+'</h2>'+tool('Job','plus','Add manually')+'</div>'+
+ (alternatives?'<p>'+jobResults.length+' listings checked. '+(list.length?'Other openings below may differ from your preferences.':'Your excluded keywords hide all listings.')+'</p>'+btn('huntPrefs','Adjust preferences','soft'):'')+
  '<small>'+(jobFetched?count+' untracked · ':'')+'Opening a listing saves it as Started. Confirm submission in Applications.</small>'+
  (list.length?'<div class="jobCards">'+list.slice(jobPage*12,jobPage*12+12).map(({x,i})=>{
  const t=tracked.get(x.url)
- return '<article class="jobTile"><div class="huntRow"><small>'+esc(x.source)+'</small><small>'+esc([x.remote?'Remote':'',x.hybrid?'Hybrid':''].filter(Boolean).join(' · '))+'</small></div><h3>'+esc(x.name)+'</h3><b>'+esc(x.company)+'</b><p>'+esc(x.location||'Location on listing')+'</p><div class="huntRow">'+(t?btn('huntTrack:'+t.id,esc(t.stage),'soft'):btn('huntSave:'+i,icon('plus',15)+'Save','outline'))+jobApply(x,'huntOpen:'+i)+'</div></article>'
+ return '<article class="jobTile"><div class="huntRow"><small>'+(jobNew.has(x.url)?'<b>New</b> · ':'')+esc(x.source)+(x.posted?' · '+esc(new Date(x.posted).toLocaleDateString()):'')+'</small><small>'+esc([x.remote?'Remote':'',x.hybrid?'Hybrid':''].filter(Boolean).join(' · '))+'</small></div><h3>'+esc(x.name)+'</h3><b>'+esc(x.company)+'</b><p>'+esc(x.location||'Location on listing')+'</p><div class="huntRow">'+(t?btn('huntTrack:'+t.id,esc(t.stage),'soft'):btn('huntSave:'+i,icon('plus',15)+'Save','outline'))+jobApply(x,'huntOpen:'+i)+'</div></article>'
  }).join('')+'</div><div class="huntRow gap">'+(jobPage?btn('huntPage:'+(jobPage-1),'Previous','soft'):'')+'<small>Page '+(jobPage+1)+' of '+pages+'</small>'+(jobPage+1<pages?btn('huntPage:'+(jobPage+1),'Next','soft'):'')+'</div>':jobFetched?empty('search','No matches in this feed',btn('huntPrefs','Adjust preferences','soft')):'')
 }
 function jobApply(x,action){

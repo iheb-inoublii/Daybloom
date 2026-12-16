@@ -6,12 +6,12 @@ const jobBoards=[
  ['Canonical','https://boards-api.greenhouse.io/v1/boards/canonical/jobs','job-boards.greenhouse.io'],
  ['Stripe','https://boards-api.greenhouse.io/v1/boards/stripe/jobs','stripe.com']
 ]
-let jobsMemo,jobsLoading
+let jobsMemo
 function jobText(s,n=140){
  return String(s||'').replace(/&amp;/g,'&').replace(/&#39;/g,"'").replace(/&quot;/g,'"').replace(/\s+/g,' ').trim().slice(0,n)
 }
 async function fetchBoard([source,url,host]){
- const r=await fetch(url,{headers:{Accept:'application/json'},redirect:'error',signal:AbortSignal.timeout(8500),cf:{cacheEverything:true,cacheTtl:1800}})
+ const r=await fetch(url,{headers:{Accept:'application/json'},redirect:'error',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(7000)})
  if(!r.ok)throw Error('Feed unavailable')
  const body=await r.json(),jobs=body.data||body.jobs
  if(!Array.isArray(jobs))throw Error('Invalid listings')
@@ -28,19 +28,20 @@ async function fetchBoard([source,url,host]){
   return [{name,company,location,types,source,remote,hybrid,posted:posted||0,url:link.href}]
  })
 }
-async function jobFeed(){
- if(jobsMemo&&Date.now()-jobsMemo.checked<1800000)return jobsMemo
- if(!jobsLoading)jobsLoading=Promise.allSettled(jobBoards.map(fetchBoard)).then(results=>{
+async function jobFeed(boards=jobBoards){
+ if(boards===jobBoards&&jobsMemo&&Date.now()-jobsMemo.checked<(jobsMemo.failed.length?60000:600000))return jobsMemo
+ return Promise.allSettled(boards.map(fetchBoard)).then(results=>{
   const unique=new Map(),failed=[]
   results.forEach((result,i)=>{
-   if(result.status==='rejected'){failed.push(jobBoards[i][0]);return}
+   if(result.status==='rejected'||!result.value.length){failed.push(boards[i][0]);return}
    for(const job of result.value)unique.set(job.url,job)
   })
   if(!unique.size){
-   if(jobsMemo)return {...jobsMemo,stale:true}
+   if(boards===jobBoards&&jobsMemo&&Date.now()-jobsMemo.checked<86400000)return {...jobsMemo,stale:true,failed}
    return {jobs:[],failed,checked:0}
   }
-  return jobsMemo={checked:Date.now(),failed:[...new Set(failed)],jobs:[...unique.values()].sort((a,b)=>b.posted-a.posted)}
- }).finally(()=>{jobsLoading=null})
- return jobsLoading
+  const response={checked:Date.now(),failed:[...new Set(failed)],jobs:[...unique.values()].sort((a,b)=>b.posted-a.posted)}
+  if(boards===jobBoards)jobsMemo=response
+  return response
+ })
 }
