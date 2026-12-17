@@ -224,22 +224,40 @@ async function phoneFocusSetup(action='status'){
   (action==='revoke'?'<p>Link disconnected.</p>':'')+btn('moreFocusCreate','Create private link','primary')
  dialog('iPhone app blocker',`
  <p>Apple Shortcuts can send you back to the Home Screen when you open selected apps during focus. They open normally during pauses and breaks.</p>
+ <div class="shortcutGuide">
+ <details><summary>Already set up? Fix an automation error</summary>
+ <p><b>“No URL Specified”</b> means the second action has no address. Tap the faded <strong>URL</strong> beside “Get contents of”. Tap <b>Select Variable</b>, then select the URL output directly below your first action. You can also paste your private link into the faded field. Leave the method on <b>GET</b>.</p>
+ <p><b>“If FOCUS is anything”</b> leaves the comparison empty. The first field should use the result of <b>Get Text</b>. If you renamed that result FOCUS, it still works. Tap <strong>anything</strong> after <b>is</b> and type <code>FOCUS</code> there.</p>
+ </details>
  <h3>1 · Connect your timer</h3>
- <p>Anyone with this link can check whether you’re focusing. Keep it private. Your tasks and selected apps stay private.</p>
+ <p>Tap <b>Create private link</b>, then <b>Copy private link</b>. Anyone with the link can check your focus status. If it appears in a shared screenshot, disconnect it below and replace it in Shortcuts.</p>
  ${controls}
  <h3>2 · Choose distracting apps</h3>
  <p>Open <b>Shortcuts → Automation → + → App → Choose</b>. Select Instagram, TikTok, ProTube, Messenger, Reddit, YouTube or any others you have installed. Leave your Daybloom browser unchecked.</p>
- <p>Select <b>Is Opened</b> and <b>Run Immediately</b>. Tap Next and create a blank automation or new shortcut.</p>
- <h3>3 · Add these actions in order</h3>
- <ol style="padding-left:22px;line-height:1.65">
- <li><b>URL</b> — paste your private link.</li>
- <li><b>Get Contents of URL</b> — use GET.</li>
- <li><b>Get Text from Input</b> — use Contents of URL.</li>
- <li><b>If</b> — set Text <b>is</b> <code>FOCUS</code>.</li>
- <li>Put <b>Go to Home Screen</b> inside If, above Otherwise. Leave Otherwise empty. Save with Done or the checkmark.</li>
+ <p>Select <b>Is Opened</b> and <b>Run Immediately</b>. Tap <b>Next</b>, then <b>New Blank Automation</b> or <b>Create New Shortcut</b>.</p>
+ <h3>3 · Build the automation</h3>
+ <p>Use <b>Search Actions</b> at the bottom to add each action in order. Shortcuts may connect the fields for you.</p>
+ <ol>
+ <li><b>URL</b><br>Tap the address field and paste your private Daybloom link.</li>
+ <li><b>Get Contents of URL</b><br>Tap the faded <strong>URL</strong> beside “Get contents of”. Choose <b>Select Variable</b> and tap the URL output under the first action. Keep <b>GET</b>.</li>
+ <li><b>Get Text from Input</b><br>Check that the field after “Get text from” says <strong>Contents of URL</strong>. If empty, tap it and select the output of the previous action.</li>
+ <li><b>If</b><br>Use the <strong>Text</strong> output of Get Text in the first field. Set the condition to <b>is</b>. Tap <strong>anything</strong> on the right or underneath and type <code>FOCUS</code> in capitals.</li>
+ <li><b>Go to Home Screen</b><br>Press and hold this action, then drag it between <b>If</b> and <b>Otherwise</b>. Leave Otherwise empty.</li>
  </ol>
- <h3>4 · Test it</h3>
- <p>Start focus, wait for sync and open a selected app. Allow the connection if prompted. Pause and try again. It should stay open.</p>
+ <h3>4 · Check the finished layout</h3>
+ <p>The shaded labels are connected variables. You type only the private address and the word <code>FOCUS</code>.</p>
+ <div class="shortcutExample">
+ <div>🔗 URL · Your private link</div>
+ <div>Get contents of <strong>URL</strong></div>
+ <div>Get text from <strong>Contents of URL</strong></div>
+ <div>If <strong>Text</strong> is <code>FOCUS</code></div>
+ <div class="insideIf">↳ Go to Home Screen</div>
+ <div>Otherwise</div><div>End If</div>
+ </div>
+ <h3>5 · Test both states</h3>
+ <p>Start a focus session in Daybloom. Wait a few seconds, then tap <b>▶</b> at the bottom right in Shortcuts. Allow the connection if prompted. You should land on the Home Screen.</p>
+ <p>Return to Shortcuts and tap <b>✓</b> or <b>Done</b> to save. Open a selected app during focus. It should send you home. Pause the timer, wait a few seconds and open the same app again. It should stay open.</p>
+ </div>
  <p>Requires internet. Each check runs when an app opens or comes back to the foreground. An app may appear briefly. Apps already in use stay open. This does not silence notifications.</p>
  ${info.linked||info.token?btn('moreFocusRevoke','Disconnect private link','outline'):''}
  ${btn('moreDesktopBlocker','Desktop setup','link')}`)
