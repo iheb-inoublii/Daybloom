@@ -1,6 +1,20 @@
 export default {
  async fetch(req,env,ctx){
   const u=new URL(req.url)
+  if(u.pathname==='/api/calendar.ics'&&req.method==='GET')return calendarFeed3(env.DB,u)
+  if(u.pathname==='/api/focus-check'&&req.method==='GET'){
+   const token=u.searchParams.get('key')||''
+   const row=/^[a-f0-9]{64}$/.test(token)?(await env.DB.prepare(
+    "SELECT r.body FROM focus_links f LEFT JOIN records r ON r.owner=f.owner AND r.id='timer' WHERE f.digest=?"
+   ).bind(await fingerprint(token)).all()).results[0]:null
+   const t=JSON.parse(row?.body||'{}')
+   const active=t.kind==='timer'&&t.mode==='Focus'&&Number.isFinite(t.end)&&t.end>Date.now()
+   return new Response(!row?'DISCONNECTED':active?'FOCUS':'FREE',{headers:{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'private, no-store','Referrer-Policy':'no-referrer'}})
+  }
+  if(u.pathname==='/api/vacancies'&&req.method==='GET'){
+   const feed=await jobFeed()
+   return Response.json(feed,{headers:{'Cache-Control':feed.failed.length||feed.stale?'no-store':'public, max-age=60','X-Content-Type-Options':'nosniff'}})
+  }
   if(u.pathname==='/spotify-callback'){
    const nonce=crypto.randomUUID().replaceAll('-','')
    return new Response(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Daybloom · Spotify</title><p>Return to your Daybloom tab to finish connecting Spotify. You can close this window.</p><script nonce="${nonce}">
@@ -57,6 +71,6 @@ export default {
   const nonce=crypto.randomUUID().replaceAll('-','')
   const offline=u.pathname==='/offline-shell'
   const key=owner&&!offline?await fingerprint(owner):''
-  return new Response(HTML.replace('<script>', '<script nonce="'+nonce+'">').replace('/*ACCOUNT*/',JSON.stringify(key)).replace('/*MAIL*/',String(mailReady(env))),{headers:{...(offline?{'X-Daybloom-Shell':'1'}:{}),'content-type':'text/html;charset=utf-8','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer',"Content-Security-Policy":"default-src 'self'; frame-src https://open.spotify.com https://sdk.scdn.co; connect-src 'self' https://fonts.gstatic.com https://accounts.spotify.com https://api.spotify.com; worker-src 'self' blob:; script-src 'self' https://sdk.scdn.co 'nonce-"+nonce+"'; style-src 'self' 'unsafe-inline'; font-src data:; img-src 'self' data: blob: https://fonts.gstatic.com https://raw.githubusercontent.com https://i.scdn.co; media-src 'self' blob:; base-uri 'none'; form-action 'self'; object-src 'none'"}})
+  return new Response(HTML.replace('<script>', '<script nonce="'+nonce+'">').replace('/*ACCOUNT*/',JSON.stringify(key)).replace('/*MAIL*/',String(mailReady(env))),{headers:{...(offline?{'X-Daybloom-Shell':'1'}:{}),'content-type':'text/html;charset=utf-8','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer',"Content-Security-Policy":"default-src 'self'; frame-src https://open.spotify.com https://sdk.scdn.co; connect-src 'self' https://boards-api.greenhouse.io https://www.arbeitnow.com https://fonts.gstatic.com https://accounts.spotify.com https://api.spotify.com; worker-src 'self' blob:; script-src 'self' https://sdk.scdn.co 'nonce-"+nonce+"'; style-src 'self' 'unsafe-inline'; font-src data:; img-src 'self' data: blob: https://fonts.gstatic.com https://raw.githubusercontent.com https://i.scdn.co; media-src 'self' blob:; base-uri 'none'; form-action 'self'; object-src 'none'"}})
  }
 }

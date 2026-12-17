@@ -91,7 +91,7 @@ function recallScope(){
 }
 function recallStart(pool,mode='all'){
  let deck=pool.filter(x=>mode==='miss'?x.miss:mode==='due'?x.when<=Date.now():true)
- if(mode==='due')deck.sort((a,b)=>Number(b.miss)-Number(a.miss)||Number(!a.when)-Number(!b.when)||a.when-b.when)
+ if(mode==='due')deck.sort((a,b)=>Number(b.miss)-Number(a.miss)||(data[b.rid]?.lapses||0)-(data[a.rid]?.lapses||0)||Number(!a.when)-Number(!b.when)||a.when-b.when)
  if(!deck.length)return toast(mode==='miss'?'No missed cards left.':'All caught up. Try Study all for extra practice.')
  if(deck.length>30&&mode==='all')studyShuffle(deck)
  const queue=deck.slice(0,30)

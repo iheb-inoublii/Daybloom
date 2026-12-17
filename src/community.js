@@ -6,7 +6,12 @@ async function communityAPI(op,values={}){
  return v
 }
 async function loadRelay(code=room?.code){
- relayServers=[relayServers[0],...await communityAPI('relay',{code}).catch(e=>{toast(e.message);return []})]
+ try{
+ const servers=await communityAPI('relay',{code})
+ relayServers=[relayServers[0],...servers]
+ }catch(e){
+ if(!relayServers[1])toast(e.message)
+ }
 }
 function weekly(){
  const days=lastDays(1+(new Date().getDay()+6)%7)
@@ -155,7 +160,35 @@ async function communityAction(a,id){
  dialog(esc(friendLabel(f.label)),'<div class="dbCover about'+(x?.banner||0)+'">'+(x?.garden?'<h2>'+esc(x.garden.title)+'</h2><p>Level '+(1+Math.floor(x.garden.total/100))+' · '+x.garden.total+' XP</p>':'')+(x?.photo?'<img class="miniPhoto" src="'+esc(x.photo)+'">':'')+listRow(x?.name||'',x?.bio||'No bio shared.')+'</div>');return
  }
  case 'ReportUser':return mailStep('Report account',field('What happened?','details','','text','required maxlength=1000'),async(v,current)=>{await communityAPI('report',{label:f.label,details:v.details});if(current())modal.close();toast('Report saved for review')},'Report')
- case 'Blocker':return dialog('Desktop website blocker',blank('Download and unzip the extension. Open Extensions in Brave or Chrome, turn on Developer mode, select Load unpacked and choose the extracted folder. Open the extension and choose sites for a 25-minute break. On phones use the built-in Screen Time or Digital Wellbeing controls.')+'<a href="/blocker.zip" download>Download extension</a>')
+ case 'Blocker':
+ if(/iPhone|iPad|iPod/.test(navigator.userAgent))return phoneFocusSetup()
+ return communityAction('DesktopBlocker')
+ case 'PhoneFocus':return phoneFocusSetup()
+ case 'FocusCreate':return phoneFocusSetup('create')
+ case 'FocusRevoke':return phoneFocusSetup('revoke')
+ case 'FocusCopy':{
+  const field=$('#shortcutLink')
+  try{await navigator.clipboard.writeText(field.value);$('#shortcutNotice').textContent='Copied. Paste into the URL action in Shortcuts.'}
+  catch{field.select();$('#shortcutNotice').textContent='Select the whole link and tap Copy.'}
+  return
+ }
+ case 'DesktopBlocker':return dialog('Website blocker',`
+ ${btn('morePhoneFocus','Set up iPhone app blocking','soft')}
+ <p>Block distracting sites during focus and unlock them on both short and long breaks.</p>
+ <h3>Set up once on your computer</h3>
+ <p><a class="jobExternal" href="/blocker.zip?v=2" download="Daybloom-blocker.zip">Download extension · v2</a></p>
+ <ol style="padding-left:22px;line-height:1.6">
+ <li>Extract the ZIP into a folder you can keep.</li>
+ <li>Open <b>brave://extensions</b> or <b>chrome://extensions</b> in the address bar. Turn on <b>Developer mode</b>.</li>
+ <li>Choose <b>Load unpacked</b> and select the folder containing <b>manifest.json</b>.</li>
+ <li>Pin <b>Daybloom · Focus break</b> from the extensions menu. Open it, enter one domain per line (like youtube.com), leave <b>Follow my Daybloom focus timer</b> checked and select <b>Save settings</b>.</li>
+ <li>Refresh Daybloom. Look for <b>Auto-block ready</b> on Focus, then choose <b>Start focus</b>.</li>
+ </ol>
+ <p><b>Already have v1?</b> Replace the files in its folder with v2, click Reload on the extension card and refresh Daybloom.</p>
+ <h3>During a session</h3>
+ <p>Pause, reset or take a break to unblock. Resume or start another focus session to block again. Use <b>End early</b> in the extension to lift the block for this session.</p>
+ <p>Only new page loads in this browser are blocked. Close or refresh any distracting tabs already open. If you close Daybloom, blocking ends at the scheduled finish.</p>
+ <small>On Android, use Digital Wellbeing. The browser extension works on desktop only.</small>`)
  case 'Groups':return dialog('Saved groups',all('group').map(x=>listRow(x.name,x.code,btn('moreJoin:'+x.code,'Join','soft')+ib('moreForget:'+x.id,'trash-2','Remove shortcut'))).join('')||blank('Open a room and choose Keep group to save it here.'))
  case 'Forget':change(remove(id));return communityAction('Groups')
  case 'Join':return roomForm(false,id)
@@ -177,3 +210,55 @@ async function communityAction(a,id){
  }
 }
 
+
+async function phoneFocusSetup(action='status'){
+ dialog('iPhone app blocker','<p id="shortcutLoading">Checking your connection…</p>')
+ const loading=$('#shortcutLoading')
+ let info
+ try{info=await communityAPI('focusLink',{action})}
+ catch{loading.textContent='Could not check the link. Reconnect and open this guide again.';return}
+ if(!modal.open||loading!==$('#shortcutLoading'))return
+ const controls=info.token?
+  '<label>Your private link<input id="shortcutLink" readonly value="'+esc(location.origin+'/api/focus-check?key='+info.token)+'"></label>'+btn('moreFocusCopy','Copy private link','primary')+'<p id="shortcutNotice" role="status">Copy now. The link is only shown once.</p>':
+  info.linked?'<p>Link active · If you lost it, disconnect it and create another.</p>':
+  (action==='revoke'?'<p>Link disconnected.</p>':'')+btn('moreFocusCreate','Create private link','primary')
+ dialog('iPhone app blocker',`
+ <p>Apple Shortcuts can send you back to the Home Screen when you open selected apps during focus. They open normally during pauses and breaks.</p>
+ <div class="shortcutGuide">
+ <details><summary>Already set up? Fix an automation error</summary>
+ <p><b>“No URL Specified”</b> means the second action has no address. Tap the faded <strong>URL</strong> beside “Get contents of”. Tap <b>Select Variable</b>, then select the URL output directly below your first action. You can also paste your private link into the faded field. Leave the method on <b>GET</b>.</p>
+ <p><b>“If FOCUS is anything”</b> leaves the comparison empty. The first field should use the result of <b>Get Text</b>. If you renamed that result FOCUS, it still works. Tap <strong>anything</strong> after <b>is</b> and type <code>FOCUS</code> there.</p>
+ </details>
+ <h3>1 · Connect your timer</h3>
+ <p>Tap <b>Create private link</b>, then <b>Copy private link</b>. Anyone with the link can check your focus status. If it appears in a shared screenshot, disconnect it below and replace it in Shortcuts.</p>
+ ${controls}
+ <h3>2 · Choose distracting apps</h3>
+ <p>Open <b>Shortcuts → Automation → + → App → Choose</b>. Select Instagram, TikTok, ProTube, Messenger, Reddit, YouTube or any others you have installed. Leave your Daybloom browser unchecked.</p>
+ <p>Select <b>Is Opened</b> and <b>Run Immediately</b>. Tap <b>Next</b>, then <b>New Blank Automation</b> or <b>Create New Shortcut</b>.</p>
+ <h3>3 · Build the automation</h3>
+ <p>Use <b>Search Actions</b> at the bottom to add each action in order. Shortcuts may connect the fields for you.</p>
+ <ol>
+ <li><b>URL</b><br>Tap the address field and paste your private Daybloom link.</li>
+ <li><b>Get Contents of URL</b><br>Tap the faded <strong>URL</strong> beside “Get contents of”. Choose <b>Select Variable</b> and tap the URL output under the first action. Keep <b>GET</b>.</li>
+ <li><b>Get Text from Input</b><br>Check that the field after “Get text from” says <strong>Contents of URL</strong>. If empty, tap it and select the output of the previous action.</li>
+ <li><b>If</b><br>Use the <strong>Text</strong> output of Get Text in the first field. Set the condition to <b>is</b>. Tap <strong>anything</strong> on the right or underneath and type <code>FOCUS</code> in capitals.</li>
+ <li><b>Go to Home Screen</b><br>Press and hold this action, then drag it between <b>If</b> and <b>Otherwise</b>. Leave Otherwise empty.</li>
+ </ol>
+ <h3>4 · Check the finished layout</h3>
+ <p>The shaded labels are connected variables. You type only the private address and the word <code>FOCUS</code>.</p>
+ <div class="shortcutExample">
+ <div>🔗 URL · Your private link</div>
+ <div>Get contents of <strong>URL</strong></div>
+ <div>Get text from <strong>Contents of URL</strong></div>
+ <div>If <strong>Text</strong> is <code>FOCUS</code></div>
+ <div class="insideIf">↳ Go to Home Screen</div>
+ <div>Otherwise</div><div>End If</div>
+ </div>
+ <h3>5 · Test both states</h3>
+ <p>Start a focus session in Daybloom. Wait a few seconds, then tap <b>▶</b> at the bottom right in Shortcuts. Allow the connection if prompted. You should land on the Home Screen.</p>
+ <p>Return to Shortcuts and tap <b>✓</b> or <b>Done</b> to save. Open a selected app during focus. It should send you home. Pause the timer, wait a few seconds and open the same app again. It should stay open.</p>
+ </div>
+ <p>Requires internet. Each check runs when an app opens or comes back to the foreground. An app may appear briefly. Apps already in use stay open. This does not silence notifications.</p>
+ ${info.linked||info.token?btn('moreFocusRevoke','Disconnect private link','outline'):''}
+ ${btn('moreDesktopBlocker','Desktop setup','link')}`)
+}

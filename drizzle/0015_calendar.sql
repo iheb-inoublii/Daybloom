@@ -1,0 +1,1 @@
+CREATE TABLE calendar_links(owner TEXT PRIMARY KEY NOT NULL, digest TEXT NOT NULL UNIQUE);

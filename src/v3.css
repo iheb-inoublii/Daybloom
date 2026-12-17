@@ -1,0 +1,41 @@
+.vTabs,.vQuests,.vBlocks,.vBars{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.vTabs{margin:0 0 20px;gap:5px;border-bottom:1px solid var(--line);padding-bottom:12px}
+.vTabs button{color:var(--muted);padding:9px 14px;min-height:40px;border-radius:12px;font-size:.9rem}
+.vTabs button:hover,.vTabs button.soft,.vBlock:hover{background:var(--tint);color:var(--purple)}
+.vAgenda{margin:var(--gap) 0 16px;background:linear-gradient(112deg,var(--tint),transparent 80%);padding:22px}
+.vAgenda .heading{margin-bottom:5px}
+.vBlocks{align-items:stretch;margin-top:16px}
+.vBlock{flex:1;align-items:start;flex-direction:column;text-align:left;border-left:3px solid var(--accent);border-radius:0 12px 12px 0;padding:8px 14px;min-width:0;gap:4px;overflow-wrap:anywhere;white-space:normal;color:var(--ink)}
+.vQuests{justify-content:space-between;margin-top:12px}
+.vBars{align-items:end;justify-content:space-around;flex-wrap:nowrap;margin:18px 0}
+.vBars div{flex:1;text-align:center}
+.vBars i{display:block;background:var(--accent);border-radius:6px;margin:6px 0}
+.vCoach{margin-top:15px;padding:14px;background:var(--tint);border-radius:14px}
+.vCoach summary{cursor:pointer;font-weight:700;color:var(--purple)}
+aside nav button{min-height:49px}
+aside .versionTag{color:var(--purple);background:var(--tint)}
+.mobileDock button{min-width:0;padding:5px 1px}
+.mobileDock button span{font-size:clamp(10px,2.9vw,12px)}
+@media(max-width:640px){
+ .vTabs{gap:4px;margin-bottom:12px}.vTabs button{padding:7px 9px;font-size:.82rem}
+ .vBlocks{display:grid}.vBlock{width:100%;padding:5px 10px}
+ .vAgenda{padding:16px}.vAgenda .heading{flex-wrap:wrap}.vAgenda .primary{padding:10px;font-size:.83rem}
+ .vQuests{gap:3px}.vQuests button{font-size:.83rem}
+}
+@media(prefers-reduced-motion:no-preference){
+ dialog[open] .dbStory,.vBlock,.vBars i{animation:vAppear .35s ease-out both}
+ .vBlock:nth-child(2){animation-delay:.06s}.vBlock:nth-child(3){animation-delay:.12s}
+ @keyframes vAppear{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+}
+.shortcutGuide{line-height:1.6;overflow-wrap:anywhere}
+.shortcutGuide h3{margin:24px 0 8px}
+.shortcutGuide details,.shortcutExample{border:1px solid var(--line);border-radius:16px;padding:14px}
+.shortcutGuide summary{cursor:pointer;color:var(--purple);font-weight:700}
+.shortcutGuide ol{padding-left:24px}
+.shortcutGuide li{margin:14px 0;color:var(--muted)}
+.shortcutGuide li b,.shortcutGuide code,.shortcutExample{color:var(--ink)}
+.shortcutGuide li::marker{font-weight:bold;color:var(--purple)}
+.shortcutGuide strong{display:inline-block;background:var(--tint);color:var(--purple);border-radius:7px;padding:1px 6px}
+.shortcutExample>div{padding:9px 0;border-bottom:1px solid var(--line)}
+.shortcutExample>div:last-child{border:0}
+.shortcutExample .insideIf{margin-left:18px;border-left:3px solid var(--accent);padding-left:10px}

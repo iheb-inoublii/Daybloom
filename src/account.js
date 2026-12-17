@@ -63,12 +63,13 @@ async function accountCall(action,details){
  if(!r.ok)throw Error(result.error||'Try again in a moment.')
  return result
 }
-async function openKey(handle,password,create,check=null){
+async function openKey(handle,password,create,check=null,proofOnly=false){
  const salt=create?crypto.randomUUID():(await accountCall('salt',{handle})).salt
  const algo={name:'PBKDF2',hash:'SHA-256',salt:bytes('Daybloom v1/'+handle+'/'+salt),iterations:600000}
  const seed=await crypto.subtle.importKey('raw',bytes(password.normalize('NFC')),'PBKDF2',false,['deriveBits'])
  const secret=b64(await crypto.subtle.deriveBits(algo,seed,256))
  const proof=await hexHash('proof/'+secret)
+ if(proofOnly)return proof
  const enc=await crypto.subtle.importKey('raw',await crypto.subtle.digest('SHA-256',bytes('wrap/'+secret)),'AES-GCM',false,['encrypt','decrypt'])
  let user,privateBytes
  if(create){
