@@ -25,3 +25,11 @@ Use Node.js 24. From the repository root run `node scripts/build.mjs`, then `nod
 | Spotify | Public client ID in the in-app Spotify settings | Register the site's `/spotify-callback` redirect URI. Full playback requires a compatible account. Never enter a client secret. |
 
 External services can have usage limits or charges. The local preview does not provision them. Push behavior depends on the device, browser and notification permissions. Audio and video require user consent.
+
+## Upgrading from Daybloom 2.0
+
+Apply migrations 0014 and 0015 in order for timer checks and calendar subscriptions. Both store digests of separate revocable keys. Suppress query strings in access logs and error reporting. Never publish live private URLs, real account exports or secret values in issues or screenshots.
+
+The public vacancies endpoint reads fixed Arbeitnow and Greenhouse feeds. If a feed fails, the browser can request those public endpoints directly. The providers may see the browser’s IP address. Search criteria and pasted CV text are processed locally. Keep the Worker’s connection policy aligned with the feed hosts.
+
+The desktop blocker is scoped to the production hostname. See [Focus tools](FOCUS.md) before deploying a fork. The in-memory preview cannot provide durable subscriptions. Test real calendar clients and iPhone automations with a separate HTTPS test account.

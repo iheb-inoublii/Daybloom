@@ -16,6 +16,10 @@ flowchart LR
 
 | Location | Responsibility |
 | --- | --- |
+| `src/v3.js`, `src/v3.css` | Six-section navigation, energy-aware scheduling, quests, focus analytics and CV keywords |
+| `src/career.js`, `worker/jobs.js` | Job board normalization, filters, application timeline, lifting reports and monthly review |
+| `extension/` | Manifest V3 desktop blocker, popup, timer bridge and session rules |
+| `worker/tools3.js` | Calendar generation and password-confirmed account deletion |
 | `src/app.js`, `plus.js`, `life.js`, `bloom.js` | Navigation, shared state, daily planning and progress |
 | `src/study.js`, `review.js`, `anki-import.js`, `daily.js` | Study material, spaced repetition, imports and due reminders |
 | `src/gym.js`, `wellness.js`, `grove.js` | Exercise logs, wellbeing and companion rewards |

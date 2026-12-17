@@ -1,4 +1,4 @@
-# Daybloom
+# Daybloom 3.0
 
 **A planner, study companion and workout log in one place.** Created by **Iheb Inoubli**.
 
@@ -6,23 +6,25 @@
 
 I started Daybloom to answer two questions at the end of a busy day. What did I actually get done? What should I work on tomorrow? I wanted my German vocabulary, job preparation, focus sessions and gym progress to fit into the same daily routine.
 
-![Daybloom dashboard with a daily plan and focus timer](docs/screenshots/dashboard.png)
+![Daybloom dashboard with a daily plan and progress](docs/screenshots/dashboard.png)
 
 ## A day with Daybloom
 
 | Goal | Where to start | What you can track |
 | --- | --- | --- |
-| Organize the day | My day → Plan my day | Priorities, fixed commitments, habits and reminders |
+| Organize the day | Today → Plan my day | Energy, available hours, fixed commitments and deadlines |
+| Find work | Career → Find jobs | Preferences, CV keyword overlap, applications and interviews |
+| Reduce distractions | Focus → Blocker | [Desktop extension and iPhone setup](docs/FOCUS.md) |
 | Study a topic | Study Center or Notes & quiz | Exam dates, flashcard reviews, mistakes and recall history |
 | Practice German | German → A1 – C2 | Vocabulary, listening and spoken answers |
 | Work with friends | Friends or Study rooms | Group chats, shared timers, music and video calls |
-| Track lifting | Fitness → Progress | Top sets, personal records, volume and muscle distribution |
-| Reflect | My day → Weekly recap | Study time, workouts, reviews, habits and XP |
+| Track lifting | Health → Fitness → Progress | Top sets, personal records, volume and muscle distribution |
+| Reflect | Today → Weekly recap | Study time, workouts, reviews, habits and XP |
 
 <details>
 <summary>See the phone layout and lifting dashboard</summary>
 
-<img src="docs/screenshots/mobile.png" width="300" alt="My day in dark mode on a phone-sized screen">
+<img src="docs/screenshots/mobile.png" width="300" alt="Today in dark mode on a phone-sized screen">
 
 ![Fitness progress with exercise comparisons and set distribution](docs/screenshots/fitness.png)
 
@@ -52,7 +54,7 @@ node scripts/validate-artifact.mjs
 node --test --test-concurrency=1 tests/*.test.mjs
 ```
 
-Alternatively run `npm test`. Seven test files exercise the application against temporary SQLite databases and simulated services. Browser permissions, cross-network media and real email delivery need separate checks.
+Alternatively run `npm test`. The tests exercise the application against temporary SQLite databases and simulated services. Browser permissions, cross-network media and real email delivery need separate checks.
 
 ## How it works
 

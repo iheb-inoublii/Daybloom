@@ -5,10 +5,20 @@
 ## Plan your first day
 
 1. Create your account. Choose a password of at least 12 characters. If email recovery is offered, verify an address you control.
-2. Open **My day** and add three tasks. Give each a duration and category. Use a fixed start for commitments that cannot move.
-3. Choose **Plan my day**. Set your available hours and break length. Check the preview and resolve any overlap before saving.
+2. Open **Today** and add three tasks. Give each a duration and category. Use a fixed start for commitments that cannot move.
+3. Choose **Plan my day**. Set your hours, break length and energy. Peak early favors longer activities first. Peak late reserves later slots for demanding work. Low energy favors shorter tasks within priority groups. Check the optional suggestions and carry-over tasks. Check the preview and resolve any overlap before saving.
 4. Start a task from its play button. Focus uses 25-minute sessions, with 5- and 15-minute breaks. Set your study target from **Study today**.
 5. For a deadline, add a reminder for the date you need to *start*. Enable alerts separately on each device. Background alerts depend on browser support, system permissions and server configuration.
+
+Choose **Today → Planner → Sync calendar** for a private one-way calendar subscription. Copy the URL before closing the dialog. Add it as a subscription in your calendar app. Open tasks, deadlines, exams, application follow-ups and reminders refresh on the calendar provider’s schedule. Times follow the calendar’s local time zone. Disconnect the link to stop future downloads. Anyone with the URL can see event names and dates. Use **Export calendar** for a one-time copy.
+
+For timed distraction controls, see the [desktop and iPhone setup guide](FOCUS.md).
+
+## Find a job and track an application
+
+1. Open **Career → Find jobs → Preferences**. Enter alternative roles or cities separated by commas. With automatic refresh on, Daybloom checks listings about every ten minutes while active. Cached results may appear while sources reconnect. Check the timestamp and source before applying.
+2. Select **Match my CV** to scan text locally. Only recognized keywords are saved. Matches compare those words with titles and tags. Missing words are suggestions to explore. They do not establish an employer’s requirements.
+3. **Save** bookmarks a vacancy. **Apply** opens the provider’s page and starts tracking it. Complete submission there, then confirm **Applied** in **Applications**. Add a follow-up, interview notes or an offer. **Prepare** holds portfolio links and interview practice.
 
 ## Build a review habit
 
@@ -28,6 +38,8 @@ In **German**, try a starter deck or a conversation exercise. Thorsten downloads
 
 ## Track a workout
 
+Open **Health → Fitness**. After logging sets, **My lifts** shows your exercise history, filters and training suggestions. Select **Progress** to compare weights and reps. Open **Monthly wrap** to compare activity with the previous month.
+
 1. In **Fitness → Workouts**, filter by body region, muscle or equipment. Use **Custom** for a missing movement.
 2. Choose **Log sets**, give the workout a name such as *Upper A*, and enter weight, reps and sets. Add a row when the weight or rep count changes. Use 0 kg for bodyweight with no added weight.
 3. Use the same date and name for exercises in one session. In **History → Organize**, select exercises and assign a different name to split two workouts on the same day.
@@ -44,4 +56,7 @@ Select **New group** to invite at least two accepted friends. **Group call** sen
 
 ## Review and protect your work
 
-Use **Weekly recap** to compare the last seven days with the previous seven. **Garden** shows XP, coins, pet care and unlocks. In settings, export a copy of your own records before changing devices. Enable offline storage only on a trusted device. Avoid editing the same entry offline on two devices. Sign out on shared devices.
+Open **Today → Daily quests** and claim 15 XP after completing all three. Visit **Garden** for seasonal rewards and streak protection. Use **Weekly recap** to compare the last seven days with the previous seven. **Garden** shows XP, coins, pet care and unlocks. In settings, export a copy of your own records before changing devices. Enable offline storage only on a trusted device. Avoid editing the same entry offline on two devices. Sign out on shared devices.
+
+
+In account settings, open **Security & backups** to check devices and daily snapshots. Password account holders can export their records and use **Delete account** with their current password and the confirmation word. Deletion is permanent. Previously shared content, reports and copies stored elsewhere may remain.

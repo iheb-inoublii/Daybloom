@@ -26,12 +26,18 @@ The original 48 commits were imported with their original IDs, timestamps, autho
 | `cf8bffd` | Daybloom 2.0 dashboard |
 | `5990728` | Fitness theme contrast |
 | `e0fc60f` | Workout grouping and lifting progress |
+| `7dd778d` | Job feeds and tracking, My lifts and monthly wrap |
+| `4d8ff00` | Direct job feed fallback, automatic refresh and cached listings |
+| `ffee668` | Focus timer integration for the desktop extension |
+| `6605a03` | Private iPhone timer checks |
+| `4887e6d` | Daybloom 3.0 navigation, planning, rewards, CV matching and calendar subscriptions |
+| `5d712d4` | Visual iPhone Shortcuts walkthrough and troubleshooting |
 
-## Inspect every original commit
+## Inspect all 54 site commits
 
 ```sh
-git log --reverse --format="%h %as %s" --stat e0fc60f
-git show --stat e0fc60f
+git log --reverse --format="%h %as %s" --stat 5d712d4
+git show --stat 5d712d4
 ```
 
 The GitHub edition adds documentation, sample screenshots, a loopback preview and tests after the original history.
