@@ -45,6 +45,7 @@ async function community(req,env,owner,key){
  const db=env.DB,sql=(q,...args)=>db.prepare(q).bind(...args),one=async(...q)=>(await sql(...q).all()).results[0]
  const uid=owner.startsWith('bloom:')?owner.slice(6):null,now=Date.now(),current=await fingerprint(req.headers.get('X-Device')||'')
  if(['pushInfo','pushOn','pushOff','pushTest'].includes(b.op))return pushAction(req,env,key,b)
+ if(b.op==='party')return partyApi(db,key,b)
  if(b.op==='deleteAccount')return deleteProfile3(env,owner,key,uid,b)
  if(b.op==='calendarLink'||b.op==='focusLink'){
   const table=b.op==='calendarLink'?'calendar_links':'focus_links'
