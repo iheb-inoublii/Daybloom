@@ -69,7 +69,7 @@ function recipePage(){
  return kitchenHeader()+(kitchenView==='Week'?kitchenPlanner():kitchenView==='Shopping'?kitchenShop():kitchenView==='Diary'?kitchenDiary():recipeLibrary())
 }
 function recipeLibrary(){
- return '<section class="card kitchen">'+title('Recipe kitchen',btn('mealReset','Clear filters','soft'))+
+ return '<section class="card kitchen">'+title('Recipe kitchen',btn('mealReset','Clear filters','soft'))+btn('mealAuto','Generate week','soft')+
  '<small>AI illustrations · Nutrition per serving</small><div class="mealFilters"><label>Search<input id="mealSearch" type="search" value="'+esc(mealFilters.mealSearch)+'" placeholder="Find recipes"></label>'+
  select('Meal','mealWhen',['All meals','Breakfast','Lunch','Dinner','Snack'],mealFilters.mealWhen)+select('Preference','mealDiet',['Any preference','Favorites','Vegetarian','Vegan','25 g+ protein','8 g+ fiber'],mealFilters.mealDiet)+select('Total time','mealTime',['Any time','15 min','30 min','45 min'],mealFilters.mealTime)+'</div>'+
  '<details><summary>Storage & dietary notes</summary><small>Refrigerate promptly at 4°C or colder. Check ingredients and product labels for allergens and dietary needs.</small></details></section><div id="mealResults">'+mealCards()+'</div>'

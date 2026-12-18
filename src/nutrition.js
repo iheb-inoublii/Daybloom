@@ -77,16 +77,16 @@ function mealDashboard(d){
  }).join('')+'</div>'+strip(btn('mealFood','+ Food search','primary'),btn('mealQuick','Quick entry','soft'),btn('mealPickLog:'+d,'Log recipe','outline'))+'</section>'
 }
 function kitchenPlanner(){
- return kitchenDates(true)+'<small>Plan portions for the whole table. Use Log eaten to record your own share.</small><div class="knWeek">'+kitchenWeek().map(d=>{
+ return kitchenDates(true)+mpSummary()+'<small>Plan portions for the whole table. Use Log eaten to record your own share.</small><div class="knWeek">'+kitchenWeek().map(d=>{
   const plans=mealPlans(d),kcal=sum(plans,x=>mealFor(x.recipe).nutrients[0]*x.servings),protein=sum(plans,x=>mealFor(x.recipe).nutrients[1]*x.servings)
   return '<section class="card knDay">'+title(fmt(d,{weekday:'short',month:'short',day:'numeric'}),btn('mealPick:'+d,'+ Meal','soft'))+
-  '<small>'+Math.round(kcal)+' kcal · '+mealRound(protein)+' g protein planned</small>'+plans.map(x=>plannedRow(x)).join('')+(!plans.length?'<p>Nothing planned yet</p>':'')+'</section>'
+  '<small>'+Math.round(kcal)+' kcal · '+mealRound(protein)+' g protein · '+mpMoney(mpCost(plans,mpPref()),mpPref())+'</small>'+plans.map(x=>plannedRow(x)).join('')+(!plans.length?'<p>Nothing planned yet</p>':'')+'</section>'
  }).join('')+'</div>'
 }
 function plannedRow(x){
  const m=mealFor(x.recipe),logged=find('ate_'+x.id)
  return '<div class="knRow"><small>'+esc(x.slot)+' · '+x.servings+' serving'+(x.servings===1?'':'s')+'</small>'+btn('mealOpen:'+m.id,m.name,'link')+
- '<div>'+btn('mealEditPlan:'+x.id,'Edit','outline')+(logged.id?'<small>Logged ✓</small>':x.date<=day()?btn('mealAte:'+x.id,'Log eaten','soft'):'')+'</div></div>'
+ '<div>'+btn('mealEditPlan:'+x.id,'Edit','outline')+(!logged.id?btn('mealSwap:'+x.id,'Swap','outline'):'')+(logged.id?'<small>Logged ✓</small>':x.date<=day()?btn('mealAte:'+x.id,'Log eaten','soft'):'')+'</div></div>'
 }
 function kitchenShop(){
  const ds=kitchenWeek(),totals=new Map(),extras=new Set()
@@ -100,10 +100,10 @@ function kitchenShop(){
  for(const s of extras)list.push(['s'+s.replace(/[^a-z]/g,''),s,'To taste','Seasonings'])
  const mark=k=>'shop_'+ds[0]+'_'+k
  const checked=([k,,amount])=>find(mark(k)).amount===amount
- return kitchenDates(true)+'<section class="card">'+title('Shopping list',btn('mealView:Week','Plan meals','soft'))+
+ return kitchenDates(true)+mpSummary(true)+'<section class="card">'+title('Shopping list',btn('mealView:Week','Plan meals','soft'))+
  '<p>'+list.filter(checked).length+' of '+list.length+' checked · Quantities include every planned serving. Cooked and drained weights are labeled.</p>'+
  (!list.length?blank('Add a recipe to this week to build your shopping list.'):'')+
- '<div class="knWeek">'+[...new Set(list.map(x=>x[3]))].map(group=>'<section><h3>'+group+'</h3>'+list.filter(x=>x[3]===group).sort((a,b)=>a[1].localeCompare(b[1])).map(row=>'<label class="knBuy"><input type="checkbox" data-grocery="'+mark(row[0])+'" value="'+row[2]+'" '+(checked(row)?'checked':'')+'><span>'+esc(row[1])+'</span><b>'+row[2]+'</b></label>').join('')+'</section>').join('')+'</div></section>'
+ '<div class="knWeek">'+[...new Set(list.map(x=>x[3]))].map(group=>'<section><h3>'+group+'</h3>'+list.filter(x=>x[3]===group).sort((a,b)=>a[1].localeCompare(b[1])).map(row=>'<label class="knBuy"><input type="checkbox" data-grocery="'+mark(row[0])+'" value="'+row[2]+'" '+(checked(row)?'checked':'')+'><span>'+esc(row[1])+'</span><b>'+row[2]+(totals.has(row[0])?'<small>'+mpMoney(totals.get(row[0])*mpRate(row[0],mpPref())/10,mpPref())+'</small>':'')+'</b></label>').join('')+'</section>').join('')+'</div></section>'
 }
 document.addEventListener('change',e=>{
  const id=e.target.dataset?.grocery
@@ -179,6 +179,8 @@ async function kitchenSearch(){
  }catch{box.textContent='Food search unavailable. Use Quick entry.'}
 }
 function kitchenAction(a,id){
+ if(a==='mealAuto')return mpSetup()
+ if(a==='mealSwap')return mpSwap(find(id))
  const x=find(id),m=mealFor(id)
  if(a==='mealView'){kitchenView=id;render();window.scrollTo(0,0);return}
  if(a==='mealDate'||a==='mealToday'||a==='mealPrev'||a==='mealNext'){

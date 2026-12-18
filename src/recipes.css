@@ -1,3 +1,22 @@
+.mpSummary{display:grid;grid-template-columns:1fr 1fr;gap:18px;padding:20px;border-radius:20px;background:var(--tint);align-items:center;margin:14px 0 6px}
+.mpSummary h2{margin:4px 0;font-size:1.55rem}
+.mpSummary h2 small{font-size:.92rem}
+.mpSummary progress{display:block;width:100%;height:10px;accent-color:var(--accent);margin-bottom:6px}
+.mpSummary .tools{margin-top:8px}
+.mpFine{display:block;margin-bottom:16px}
+#mpSettings{display:grid;min-width:0;gap:14px}
+#mpSettings label{min-width:0}
+#mpSettings details{padding:10px 12px;border:1px solid var(--line);border-radius:12px}
+#mpSettings summary{cursor:pointer;font-weight:700}
+#mpSettings details p{font-size:.92rem;margin:8px 0}
+.mpChecks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.mpChecks label{font-size:.86rem}
+.mpHint{font-size:.88rem;color:var(--purple);font-weight:650;white-space:pre-wrap}
+.mpChoice{display:grid;grid-template-columns:30% 1fr;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.mpChoice .dishPic{aspect-ratio:1.1}
+.mpChoice small,.knBuy b small{display:block;margin:4px 0}
+#modal:has(#mpSettings){width:min(630px,96vw);max-width:96vw}
+@media(max-width:680px){.mpSummary{grid-template-columns:1fr;gap:8px;padding:15px}.mpSummary button{flex:auto}#modal:has(#mpSettings){padding:16px}.mpChecks{grid-template-columns:1fr}.knRow>div button{font-size:.8rem;padding:7px}.knBuy b{text-align:right}}
 .dishPic{position:relative;overflow:hidden;border-radius:14px;aspect-ratio:1.75;background:var(--tint);width:100%}
 .dishPic img{position:absolute;width:403.2%;max-width:none;height:auto;display:block}
 #recipeView .dishPic{aspect-ratio:2}
