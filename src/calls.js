@@ -49,7 +49,7 @@ function roomTools(m){
  return '<div class="flex moderation">'+['mic','cam'].map((k,i)=>{
  const blocked=m[k+'Locked'],label=i?'camera':'mic'
  return btn((i?'roomCamLock:':'roomMicLock:')+m.tag,icon((i?'video':'mic')+(blocked?'-off':''),15)+(blocked?'Allow '+label:i?'Disable camera':'Mute mic'),blocked?'soft':'outline')
- }).join('')+btn('roomRemove:'+m.tag,'Kick','outline danger')+'</div>'
+ }).join('')+(room.game?'':btn('roomRemove:'+m.tag,'Kick','outline danger'))+'</div>'
 }
 function guestList(r){
  return `<section class="card">${title('People · '+r.members.length+'/8',r.admin?btn('roomLock',icon(r.locked?'lock':'lock-keyhole-open',16)+(r.locked?'Unlock':'Lock'),'soft'):'')}
@@ -127,7 +127,7 @@ async function callSpeaker(pick){
 function callPanel(r){
  const me=selfMember(),joined=onCall(),members=r.members.filter(m=>m.call)
  const deviceButton=(k,i,label)=>me[k+'Locked']?'<small>'+label+' locked by admin</small>':btn('roomDevice:'+k,icon(i+(localDevices[k]?'':'-off'),17)+label+(captureBusy===k?' starting…':queuedDevice===k?' queued…':localDevices[k]?' on':' off'),localDevices[k]?'soft':'outline')
- return `<div class="gather gap ${r.direct?'direct':''}"><section class="card meeting">${title(icon('video')+'Video call','<span class="chip mint">'+members.length+' in call</span>')}
+ return `<div class="gather gap ${r.direct?'direct':''}"><section class="card meeting">${title(icon('video')+(r.game?'Game call':'Video call'),'<span class="chip mint">'+members.length+' in call</span>')}
  <div class="tiles ${members.length===1?'solo':''}">${(joined?members:r.members).map((m,i)=>{
  const self=m.tag===r.me
  return `<div class="person shade${i%4}"><span class="avatar">${esc(m.alias.slice(0,1).toUpperCase())}</span>
@@ -136,10 +136,10 @@ function callPanel(r){
  <small id="state${m.tag}">${joined?(self?'':'Connecting…'):m.call?'In call':'In room'}</small>
  ${joined&&!self?'<button class="retryPeer" hidden id="retry'+m.tag+'" data-action="roomRetry:'+m.tag+'">Retry connection</button>':''}</div>`
  }).join('')}</div>
- ${joined?`<div class="flex wrapline mediaButtons">${deviceButton('mic','mic','Mic')}${deviceButton('cam','video','Camera')}${speakerControls()}${btn('lifeBlur','Blur','outline')}${btn('roomHang',icon('phone-off',16)+'Leave call','outline danger')}</div>${bridgePanel(r,members)}<p id="networkHelp" hidden role="status"></p><div id="audioHelp" hidden>${btn('roomAudio','Enable sound','soft')}</div><p>Your call continues across Daybloom sections. Screen sharing also continues until you stop it or leave the room.</p>`:
+ ${joined?`<div class="flex wrapline mediaButtons">${deviceButton('mic','mic','Mic')}${deviceButton('cam','video','Camera')}${speakerControls()}${btn('lifeBlur','Blur','outline')}${btn('roomHang',icon('phone-off',16)+'Leave call','outline danger')}</div>${bridgePanel(r,members)}<p id="networkHelp" hidden role="status"></p><div id="audioHelp" hidden>${btn('roomAudio','Enable sound','soft')}</div>${r.game?'':'<p>Your call continues across Daybloom sections. Screen sharing also continues until you stop it or leave the room.</p>'}`:
  '<p>Join with your camera and mic off. Direct connections may reveal your network address to other callers. Daybloom uses Cloudflare and Google STUN for network discovery.</p>'+btn('roomCall',icon('video',18)+'Join call','primary')}
  </section>
- ${r.direct?'':`<section class="card conversation">${title(icon('message-circle')+'Room chat','<small>Last 60</small>')}
+ ${r.direct||r.game?'':`<section class="card conversation">${title(icon('message-circle')+'Room chat','<small>Last 60</small>')}
  <div id="messages" class="${chatClass()}" role="log" aria-live="polite">${chatHtml(r)}</div>
  <form id="chatForm">${messageTools('room')}<input aria-label="Message everyone" maxlength="600" placeholder="Message everyone…" autocomplete="off" value="${esc(chatDraft)}"><button type="submit" class="primary" aria-label="Send message">${icon('send-horizontal',18)}</button></form>
  <small>Visible to current and future room members.</small></section>`}</div>`
@@ -420,6 +420,7 @@ async function groupAction(a,id){
  if(a==='roomAudio'){if(bridge)sound();if($('#audioHelp'))$('#audioHelp').hidden=true;for(let p of links.values())playIncoming(p);return true}
  if(a==='roomMicLock'||a==='roomCamLock'){
   let device=a==='roomMicLock'?'mic':'cam',m=room.members.find(x=>x.tag===id)
+  if(room.game&&modal.open)modal.close()
   if(m)await command('moderate',{tag:id,device,value:!m[device+'Locked']})
   return true
  }

@@ -274,7 +274,7 @@ function additions(){
  'Study rooms':room ?[btn('go:Games',icon('trophy',16)+'Games','soft'),btn('dbSpace','Decorate','soft'),tool('Zen','expand','Full screen'),btn('lifeMix','Sound mixer','soft'),tool('Group','users',room.permanent?'Save shortcut':'Keep group'),tool('Lobby','door-open','Back to lobby'),tool('Board','pencil','Whiteboard')]:[btn('go:Games',icon('trophy',16)+'Games','soft'),tool('Groups','users','Saved groups'),btn('lifeBrowse','Public rooms','soft')]
  }
  if(page==='My day')return ''
- if(page==='Study rooms'&&room?.direct)return ''
+ if(page==='Study rooms'&&(room?.direct||room?.game))return ''
  if(['My day','Focus','Study rooms','Notes & quiz','Study Center'].includes(page))(buttons[page]??=[]).unshift(spotifyButton())
  return buttons[page]?strip(...buttons[page]):''
 }

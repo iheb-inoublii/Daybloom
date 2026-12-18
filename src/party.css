@@ -48,3 +48,57 @@
 .arCells input{width:100%;min-width:0}
 .arSheet{overflow:auto;margin-bottom:16px}.arSheet td,.arSheet th{min-width:100px;padding:8px;border-bottom:1px solid var(--line);text-align:left}
 @media(max-width:850px){.arLayout{grid-template-columns:minmax(0,1fr)}.arGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.arPoster{height:110px}.arPoster span{font-size:45px;padding-bottom:15px}.card.arTile{padding:9px}.arTile h3{font-size:1rem}.arTile p{font-size:.81rem}.arTile button{font-size:.82rem;padding:8px 4px}.arTile button svg{display:none}.arTile{overflow-wrap:anywhere}.arHero p{font-size:.94rem}.arMain{overflow:hidden}.arFlex input{flex:1 1 105px}.arPlayer{flex-basis:95px}}
+
+#gameVoice{margin-bottom:16px;min-width:0}
+#gameVoice[hidden]{display:none}
+.gvIntro{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.gvIntro b,.gvToolbar{display:flex;align-items:center;gap:8px}
+.gvIntro small{display:block;color:var(--muted);overflow-wrap:anywhere;margin-top:4px}
+.gvIntro details{flex-basis:100%;font-size:.84rem;color:var(--muted)}
+.gvIntro summary{cursor:pointer}
+#gameVoice.gvLive{position:sticky;top:6px;z-index:3;isolation:isolate;border-radius:20px;box-shadow:0 6px 24px #100f3021}
+#gameVoice .gather{display:block;margin:0}
+#gameVoice .meeting{padding:14px;max-height:54dvh;overflow:auto;overscroll-behavior:contain}
+#gameVoice .meeting>.heading{margin-bottom:10px;justify-content:flex-start;gap:10px;min-height:34px}
+#gameVoice .meeting h2{font-size:1rem}
+.gvToolbar{position:absolute;right:15px;top:12px;z-index:2;flex-wrap:wrap}
+.gvToolbar button,#gameVoice .mediaButtons button{font-size:.84rem;padding:8px 11px;min-height:36px}
+#gameVoice .tiles{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity}
+#gameVoice .person{flex:1 0 165px;min-height:0;max-height:180px;height:clamp(110px,16vh,180px);scroll-snap-align:start}
+#gameVoice .person video{object-fit:cover}
+#gameVoice .mediaButtons{margin:12px 0 0;gap:7px;flex-wrap:wrap}
+#gameVoice.gvSmall .tiles{display:none}
+#gameVoice.gvGrid .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr))}
+#gameVoice .meeting>.gap{margin-top:8px}
+#gameVoice .meeting>.gap button{padding:7px 10px;font-size:.81rem}
+#gameVoice .meeting>.gap small{font-size:.75rem}
+#gameVoice .meeting>.gap:has(#backupStatus){display:flex;align-items:center;gap:8px}
+#gameVoice .meeting>.gap:has(#backupStatus) button{flex-shrink:0}
+@media(max-width:680px){
+ #gameVoice .gvIntro{padding:14px}
+ #gameVoice .arFlex{gap:6px}
+ #gameVoice .arFlex button{padding:10px;font-size:.84rem}
+ #gameVoice .meeting{padding:10px;max-height:43dvh}
+ #gameVoice .meeting>.heading{margin:0 0 6px}
+ #gameVoice .meeting>.heading h2{display:none}
+ #gameVoice .meeting>.heading .chip{font-size:.73rem;padding:5px}
+ .gvToolbar{top:9px;right:10px;gap:5px}
+ #gameVoice .person{flex-basis:46%;height:clamp(85px,14dvh,125px);border-radius:11px}
+ #gameVoice .tileName{font-size:.72rem;max-width:95%;bottom:4px;left:4px}
+ #gameVoice .person small{font-size:.66rem}
+ #gameVoice .person .retryPeer{font-size:.73rem;padding:6px}
+ #gameVoice .mediaButtons{margin-top:6px;flex-wrap:wrap;justify-content:space-between;padding-bottom:3px;gap:4px}
+ #gameVoice .mediaButtons button,.gvToolbar button{padding:8px;font-size:.76rem;flex:none;white-space:nowrap;min-height:38px}
+ #gameVoice .mediaButtons button:has(svg){font-size:0;gap:0;flex:1;min-width:40px;height:42px}
+ #gameVoice .mediaButtons button svg{width:19px;height:19px}
+ #gameVoice .mediaButtons [data-action=roomHang]{order:4}
+ #gameVoice .mediaButtons [data-action=callOutput]{order:5}
+ #gameVoice .tiles{max-height:24dvh;overflow-y:auto}
+ #gameVoice.gvGrid .tiles{grid-auto-rows:max-content}
+ #gameVoice .mediaButtons [data-action=lifeBlur]{order:2}
+ #gameVoice.gvGrid .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .gvToolbar button svg{display:none}
+ #gameVoice .meeting>.gap small{display:none}
+ #gameVoice .meeting>.gap{margin-top:3px}
+}
+@media(max-height:500px){#gameVoice.gvLive{position:relative;top:0}}

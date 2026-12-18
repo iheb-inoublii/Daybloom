@@ -67,10 +67,34 @@ async function rooms(req,db,key,upload=null,push=null){
   const created=json({code});created.headers.set('X-Room-Cleanup','1');return created
  }
  if(typeof code!=='string'||!/^[A-Z2-9]{10}$/.test(code))return fail('Enter a 10-character code')
+ if(op==='gameCall'){
+  if(!code.startsWith('GC'))return fail('Unknown game.',404)
+  const game=(await sql('SELECT body,expires FROM game_rooms WHERE code=? AND expires>?',code.slice(2),now).all()).results[0]
+  if(!game)return fail('Game closed.',404)
+  const players=JSON.parse(game.body).players
+  if(!players.some(p=>p.key===key))return fail('Join this game before calling.',403)
+  const initial={game:code.slice(2),host:players[0].key,title:'Game call',members:[],locked:true,share:'',music:0,mins:25,end:0,theme:0}
+  await sql('INSERT OR IGNORE INTO study_rooms VALUES(?,?,0,?)',code,game.expires,JSON.stringify(initial)).run()
+ }
  for(let n=0;n<6;n++){
+  op=b.op
   let record=(await sql('SELECT * FROM study_rooms WHERE code=? AND expires>?',code,now).all()).results[0]
   if(!record)return fail('Room closed, expired or unknown',404)
   let r=JSON.parse(record.body),admin=key===r.host,who=r.members.find(m=>m.id===key)
+  if(r.game){
+   if(!['gameCall','media','moderate','signal','poll','repair','packet','backup','bye','depart','call'].includes(op)||op==='call'&&b.value)return fail('Game call only.',403)
+   const game=(await sql('SELECT body FROM game_rooms WHERE code=? AND expires>?',r.game,now).all()).results[0]
+   if(!game)return fail('Game closed.',404)
+   const players=JSON.parse(game.body).players,player=players.find(p=>p.key===key)
+   if(!player||typeof b.client!=='string'||b.client.length!==36)return fail('Join the game first.',403)
+   r.host=players[0].key;admin=r.host===key
+   r.members=r.members.filter(m=>players.some(p=>p.key===m.id))
+   if(op==='gameCall'){
+    if(!who){who={id:key,tag:crypto.randomUUID()};r.members.push(who)}
+    who.alias=player.name;who.seen=now;who.client=b.client;delete who.gone
+    op='call';b.value=true
+   }else if(!who||who.client!==b.client)return fail('Game call ended or moved to another tab.',403)
+  }else if(op==='gameCall')return fail('Game call unavailable.',409)
   if(r.direct){
    if(!who||typeof b.client!=='string'||b.client.length!==36)return fail('Private call',403)
    const endDirect=async()=>{
@@ -313,7 +337,7 @@ async function rooms(req,db,key,upload=null,push=null){
    }
   }
   const host=r.members.find(m=>m.id===r.host)
-  return json({code,admin,direct:r.direct||'',shared:r.shared||[],access:r.listed?'Public':r.secret?'Password':'Private',permanent:!!r.permanent,board:r.board||[],signals,attempts,chat:r.chat,bans:admin?r.bans.map(m=>({tag:m.tag,alias:m.alias})):[],me:who.tag,now,expires:record.expires,title:r.direct?r.members.find(m=>m.id!==key).alias:r.title,cover:r.cover,track:r.track,theme:r.theme,music:r.music,end:r.end,mins:r.mins,locked:r.locked,share:now-host.seen<60000?r.share:'',
+  return json({code,game:r.game,admin,direct:r.direct||'',shared:r.shared||[],access:r.listed?'Public':r.secret?'Password':'Private',permanent:!!r.permanent,board:r.board||[],signals,attempts,chat:r.chat,bans:admin?r.bans.map(m=>({tag:m.tag,alias:m.alias})):[],me:who.tag,now,expires:record.expires,title:r.direct?r.members.find(m=>m.id!==key).alias:r.title,cover:r.cover,track:r.track,theme:r.theme,music:r.music,end:r.end,mins:r.mins,locked:r.locked,share:host&&now-host.seen<60000?r.share:'',
    multiFrame:!!who.call&&r.members.some(m=>m.call&&m.backup?.dest===who.call&&m.backup?.multi),
    backup:who.backup?.pub,peerKey:r.members.find(m=>m.call&&m.backup?.dest===who.call&&m.backup)?.backup?.pub,
    departures:(r.departures||[]).filter(x=>now-x.at<300000).map(({alias,at,reason})=>({alias,at,reason})),

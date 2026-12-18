@@ -290,7 +290,13 @@ async function partyApi(db,key,b){
    partyReset(g,g.game)
   }else if(expired)partyExpire(g)
   else if(b.move==='poll'||b.move==='join'||b.step!==g.step){
-   return json(b.move==='poll'&&b.rev===row.rev?{same:true}:partyView(g,key,code,row.rev))
+   const view=b.move==='poll'&&b.rev===row.rev?{same:true}:partyView(g,key,code,row.rev)
+   if(b.move==='poll'||b.move==='join'){
+    const calls=(await sql('SELECT body FROM study_rooms WHERE code=? AND expires>?','GC'+code,now).all()).results[0]
+    const media=calls&&JSON.parse(calls.body)
+    view.callers=media?.game===code?media.members.filter(m=>m.call&&!m.gone&&now-m.seen<60000&&g.players.some(p=>p.key===m.id)).map(m=>m.alias):[]
+   }
+   return json(view)
   }else{
    try{partyMove(g,me,b)}catch(e){return fail(e.message)}
   }

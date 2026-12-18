@@ -14,7 +14,7 @@ const arcadeStore=()=> 'gameRoom:'+account
 const arcadeButton=(action,text,style='soft')=>btn('arc'+action,text,style)
 const arcadeCategories=ar=>ar?['بنت','ولد','حيوان','نبات','جماد','بلاد']:['Girl’s name','Boy’s name','Animal','Plant','Object','Country']
 function arcadeHome(){
- return '<div id="arcade">'+(arcadeRoom?arcadeBoard():arcadeShelf())+'</div>'
+ return '<div id="gameVoice" hidden></div><div id="arcade">'+(arcadeRoom?arcadeBoard():arcadeShelf())+'</div>'
 }
 function arcadeShelf(){
  return '<section class="arHero"><div><small>DAYBLOOM  /  PLAY</small><h2>Game night</h2><p>Pick a game, share your code and play together.</p></div><div class="arJoin"><input id="arCode" maxlength="8" aria-label="Game code" placeholder="Game code" autocomplete="off">'+arcadeButton('Join','Join','primary')+'</div></section>'+
@@ -28,14 +28,16 @@ function arcadeEnter(game,code){
  },join?'Join room':'Create room')
 }
 function arcadeStoreRoom(g){
+ if(!g||arcadeCode!==g.code)gameCallNames=[]
  arcadeRoom=g;arcadeCode=g?.code||''
+ if(!g&&room?.game)gameCallEnd()
  if(g)arcadeOffset=g.now-Date.now()
  try{if(g)sessionStorage.setItem(arcadeStore(),arcadeCode);else sessionStorage.removeItem(arcadeStore())}catch{}
 }
 function arcadeRequest(move,value,extra={}){
  const code=arcadeCode,step=arcadeRoom?.step,acc=account
  const run=async()=>{
- if(acc!==account||signedOut||code!==arcadeCode)return
+ if(acc!==account||signedOut||code!==arcadeCode||move==='poll'&&!code)return
  try{
  const r=await personalFetch('/api/community',{method:'POST',headers:{'X-Daybloom':account,'Content-Type':'application/json'},body:JSON.stringify({op:'party',move,value,code,step,rev:arcadeRoom?.rev,...extra}),signal:AbortSignal.timeout(10000)})
  const v=await r.json()
@@ -45,10 +47,11 @@ function arcadeRequest(move,value,extra={}){
  throw Error(v.error||'Try again.')
  }
  const status=$('#arSync');if(status)status.textContent='Connected'
+ if(v.callers){gameCallNames=v.callers;gameCallPaint()}
  if(v.same)return
  if(v.left||arcadeRoom?.step!==v.step){arcadeDraft={};arcadeLine=null;clearTimeout(arcadeDelay)}
  arcadeStoreRoom(v.left?null:v)
- if(!arcadeLine)arcadePaint()
+ if(!arcadeLine||!arcadeRoom)arcadePaint()
  }catch(e){
  const status=$('#arSync');if(status&&move==='poll')status.textContent='Reconnecting…'
  if(move!=='poll')toast(e.message||'Try again.')
@@ -81,7 +84,7 @@ function arcadeBoard(){
  (over?'<div class="arCenter"><div class="arEmblem">🏆</div><h2>'+esc(g.summary)+'</h2>'+(g.word?'<p>Answer · '+esc(g.word)+'</p>':'')+(host?arcadeButton('Reset','Play again or switch games','primary'):blank('Waiting for the host to reopen the lobby.'))+'</div>':arcadeStage(g)))+
  (!waiting&&!over&&host?arcadeButton('Confirm','Return everyone to lobby','link'):'')+'</section><div class="stack"><section class="card"><h3>Players · '+ps.length+'</h3><div class="arPeople">'+people+'</div></section>'+
  '<section class="card"><h3>Game chat</h3><div id="arLog">'+(g.chat.map(m=>'<div class="'+(m.name?'':'arNews')+'">'+(m.name?'<b>'+esc(m.name)+'</b> · ':'')+esc(m.text)+'</div>').join('')||blank('Say hello to your group.'))+'</div>'+
- (g.phase==='night'?blank('Chat pauses at night.'):ps[g.me].out&&!over?blank('Spectating this round.'):arcadeField('chat','Message','Send'))+'</section></div></div>'
+ (g.phase==='night'?blank('Text chat pauses at night. Game calls stay live. Mute your mic if needed.'):ps[g.me].out&&!over?blank('Spectating this round.'):arcadeField('chat','Message','Send'))+'</section></div></div>'
 }
 function arcadeField(k,h,label){
  return '<div class="arFlex"><input id="ar'+k+'" data-ar="'+k+'" value="'+esc(arcadeDraft[k]||'')+'" placeholder="'+h+'" aria-label="'+h+'" maxlength="120" autocomplete="off">'+arcadeButton(k,label,'primary')+'</div>'
@@ -122,6 +125,7 @@ function arcadeTime(){
  if(c&&arcadeRoom)c.textContent=arcadeRoom.until?Math.max(0,Math.ceil((arcadeRoom.until-Date.now()-arcadeOffset)/1000))+'s':''
 }
 function arcadeBind(){
+ gameCallPaint()
  if(page!=='Games')return
  if(!arcadeRoom&&!arcadeCode){
   try{arcadeCode=sessionStorage.getItem(arcadeStore())||''}catch{}
@@ -213,7 +217,10 @@ async function arcadeClick(a,id){
  if(a==='arcRules')return dialog(arcadeGames[g.game][0],blank(arcadeGames[g.game][4]))
  if(a==='arcLeave'||a==='arcConfirm'){
  const leave=a==='arcLeave'
- return dialog(leave?'Leave this room?':'End this game?',blank(g.phase==='lobby'?'You can rejoin with the room code.':'Everyone will return to the lobby and the current game will end.'),()=>{arcadeRequest(leave?'leave':'reset')},leave?'Leave room':'End game')
+ return dialog(leave?'Leave this room?':'End this game?',blank((g.phase==='lobby'?'You can rejoin with the room code.':'Everyone will return to the lobby and the current game will end.')+(gameCallLive()?(leave?' You will also leave the call.':' Your call will continue.'):'')),()=>{
+  if(leave&&room?.game)gameCallEnd().finally(()=>arcadeRequest('leave'))
+  else arcadeRequest(leave?'leave':'reset')
+ },leave?'Leave room':'End game')
  }
  if(a==='arcShare'||a==='arcCopy'){
  const invite='Join '+arcadeGames[g.game][0]+' in Daybloom · Social → Games · Code '+g.code

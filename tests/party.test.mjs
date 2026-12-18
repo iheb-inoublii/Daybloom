@@ -24,6 +24,32 @@ const raw=()=>JSON.parse(db.prepare('select body from game_rooms where code=?').
 await action(0,'create',null,{game:0})
 await action(1,'poll',null,{},403)
 for(let i=1;i<4;i++)await action(i,'join')
+const clients=Array.from({length:5},()=>crypto.randomUUID())
+async function media(i,op,options={},status=200){
+ const user='Player'+i
+ const res=await request(user,'/api/room',{method:'POST',
+  headers:{'Content-Type':'application/json','X-Daybloom':createHash('sha256').update(user).digest('hex')},
+  body:JSON.stringify({code:'GC'+current.code,client:clients[i],op,...options})})
+ const out=await res.json()
+ assert.equal(res.status,status,op+': '+out.error)
+ return out
+}
+await media(4,'gameCall',{},403)
+const guest=await media(1,'gameCall')
+assert.equal(guest.members[0].mic,false)
+assert.equal(guest.members[0].cam,false)
+await media(4,'join',{alias:'Outsider'},403)
+await media(1,'poll',{client:clients[4]},403)
+const host=await media(0,'gameCall')
+assert.equal(host.members.filter(m=>m.call).length,2)
+const lock={tag:guest.me,device:'mic',value:true}
+await media(1,'moderate',{...lock,tag:host.me},403)
+await media(0,'moderate',lock)
+await media(1,'media',{device:'mic',value:true,call:guest.members[0].call},403)
+await media(0,'moderate',{...lock,value:false})
+assert.equal((await media(1,'poll')).members.find(m=>m.tag===guest.me).mic,false)
+assert.equal((await action(3,'poll')).callers.length,2)
+console.log('PASS game membership, device ownership and host moderation')
 for(let game=0;game<8;game++){
  await action(0,'reset');await action(0,'select',game);await action(0,'start','ar')
  let k=0
@@ -60,6 +86,8 @@ for(let game=0;game<8;game++){
  console.log('PASS',game,current.summary)
 }
 await action(0,'leave')
+await media(0,'poll',{},403)
+assert.equal((await media(1,'poll')).admin,true)
 assert.equal((await action(1,'poll')).me,0)
 console.log('PASS host transfer')
 

@@ -486,6 +486,8 @@ document.addEventListener('change',e=>{
 document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-action]');if(!b)return
  const [a,id]=b.dataset.action.split(':'),x=find(id),t=timer()
+ if(a.startsWith('gv'))return gameControls(a)
+ if(a==='roomHang'&&room?.game)return gameCallEnd()
  if(a.startsWith('arc'))return arcadeClick(a,id).catch(e=>{if(e.name!=='AbortError')toast(e.message)})
  if(a.startsWith('hunt'))return huntAction(a,id)
  if(a.startsWith('phone')&&['phoneAnswer','phoneDial','phoneEnd','phonePreview'].includes(a))return phoneAction(a,id).catch(e=>toast(e.message))
@@ -497,7 +499,7 @@ document.addEventListener('click',async e=>{
  if(a.startsWith('study'))return studyAction(a,id).catch(e=>toast(e.message))
  if(a.startsWith('life'))return lifeAction(a,id).catch(e=>toast(e.message))
  if(a==='dockSize'){dockSmall=!dockSmall;paintDock();return}
- if(a==='dockBack'){goto('Study rooms');$('.meeting')?.scrollIntoView?.({block:'center'});return}
+ if(a==='dockBack'){goto(room?.game?'Games':'Study rooms');$('.meeting')?.scrollIntoView?.({block:'center'});return}
  if(a==='returnCall')return returnCall(id)
  if(a==='dismissCall')return dismissCall(missedCalls().find(c=>c.seq===+id))
  if(a==='openChat')return openChat(id)
