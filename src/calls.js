@@ -126,7 +126,7 @@ async function callSpeaker(pick){
 }
 function callPanel(r){
  const me=selfMember(),joined=onCall(),members=r.members.filter(m=>m.call)
- const deviceButton=(k,i,label)=>me[k+'Locked']?'<small>'+label+' locked by admin</small>':btn('roomDevice:'+k,icon(i+(localDevices[k]?'':'-off'),17)+label+(captureBusy===k?' starting…':queuedDevice===k?' queued…':localDevices[k]?' on':' off'),localDevices[k]?'soft':'outline')
+ const deviceButton=(k,i,label)=>gameSilence()?localDevices[k]?btn('roomDevice:'+k,label+' paused · Keep off','outline'):'<small>'+label+' off</small>':me[k+'Locked']?'<small>'+label+' locked by admin</small>':btn('roomDevice:'+k,icon(i+(localDevices[k]?'':'-off'),17)+label+(captureBusy===k?' starting…':queuedDevice===k?' queued…':localDevices[k]?' on':' off'),localDevices[k]?'soft':'outline')
  return `<div class="gather gap ${r.direct?'direct':''}"><section class="card meeting">${title(icon('video')+(r.game?'Game call':'Video call'),'<span class="chip mint">'+members.length+' in call</span>')}
  <div class="tiles ${members.length===1?'solo':''}">${(joined?members:r.members).map((m,i)=>{
  const self=m.tag===r.me
@@ -183,6 +183,7 @@ function stopCall(inform=true){
 }
 async function changeDevice(k){
  if(!onCall()||selfMember()[k+'Locked'])return
+ if(gameSilence()&&!localDevices[k])return toast("Listen only · "+gameSilence())
  if(captureBusy&&!localDevices[k]){
   if(k!==captureBusy){queuedDevice=queuedDevice===k?'':k;render()}
   return
@@ -195,9 +196,9 @@ async function changeDevice(k){
  try{
   let media=await navigator.mediaDevices.getUserMedia(k==='cam'?{video:{width:{ideal:640},height:{ideal:400},frameRate:{ideal:30,max:30}}}:{audio:{echoCancellation:true,noiseSuppression:true}})
   track=media.getTracks()[0]
-  if(activeCall!==id||!onCall()||selfMember()[k+'Locked']||roomBusy){track.stop();return}
+  if(activeCall!==id||!onCall()||selfMember()[k+'Locked']||roomBusy||gameSilence()){track.stop();return}
   await command('media',{call:id,device:k,value:true})
-  if(activeCall!==id||!onCall()||selfMember()[k+'Locked']){track.stop();return}
+  if(activeCall!==id||!onCall()||selfMember()[k+'Locked']||gameSilence()){track.stop();return}
   localDevices[k]=track
   track.onended=()=>{if(localDevices[k]===track){stopTrack(k);render();command('media',{call:id,device:k,value:false}).catch(()=>{})}}
   await Promise.all([...links.values()].map(p=>p.senders[k]?.replaceTrack(track)))
@@ -256,7 +257,7 @@ async function establish(m,description,state){
  for(let [k,kind] of [['mic','audio'],['cam','video']]){
   const tx=offers?pc.addTransceiver(kind,{direction:'sendrecv'}):pc.getTransceivers().find(t=>t.receiver.track.kind===kind)
   tx.direction='sendrecv';p.senders[k]=tx.sender
-  if(localDevices[k])await tx.sender.replaceTrack(localDevices[k])
+  if(localDevices[k]&&!gameSilence())await tx.sender.replaceTrack(localDevices[k])
  }
  await pc.setLocalDescription(offers?await pc.createOffer():await pc.createAnswer())
  await new Promise(resolve=>{
@@ -304,6 +305,7 @@ function syncCall(){
  if(!activeCall)return
  if(!onCall()){stopCall(false);return}
  for(let k of ['mic','cam'])if(selfMember()[k+'Locked']&&localDevices[k]){stopTrack(k);toast('The admin disabled your '+(k==='cam'?'camera':'microphone'))}
+ applyGameSilence()
  for(let id of connections.keys())if(!room.members.some(m=>m.call===id)){connections.delete(id);disconnectPeer(id)}
  if(syncBridge()){drawTiles();return}
  for(let m of room.members)if(m.call&&m.call!==activeCall){

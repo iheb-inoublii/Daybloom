@@ -31,6 +31,7 @@ function arcadeStoreRoom(g){
  if(!g||arcadeCode!==g.code)gameCallNames=[]
  arcadeRoom=g;arcadeCode=g?.code||''
  if(!g&&room?.game)gameCallEnd()
+ if(g&&room?.game===g.code&&onCall())applyGameSilence()
  if(g)arcadeOffset=g.now-Date.now()
  try{if(g)sessionStorage.setItem(arcadeStore(),arcadeCode);else sessionStorage.removeItem(arcadeStore())}catch{}
 }
@@ -84,7 +85,7 @@ function arcadeBoard(){
  (over?'<div class="arCenter"><div class="arEmblem">🏆</div><h2>'+esc(g.summary)+'</h2>'+(g.word?'<p>Answer · '+esc(g.word)+'</p>':'')+(host?arcadeButton('Reset','Play again or switch games','primary'):blank('Waiting for the host to reopen the lobby.'))+'</div>':arcadeStage(g)))+
  (!waiting&&!over&&host?arcadeButton('Confirm','Return everyone to lobby','link'):'')+'</section><div class="stack"><section class="card"><h3>Players · '+ps.length+'</h3><div class="arPeople">'+people+'</div></section>'+
  '<section class="card"><h3>Game chat</h3><div id="arLog">'+(g.chat.map(m=>'<div class="'+(m.name?'':'arNews')+'">'+(m.name?'<b>'+esc(m.name)+'</b> · ':'')+esc(m.text)+'</div>').join('')||blank('Say hello to your group.'))+'</div>'+
- (g.phase==='night'?blank('Text chat pauses at night. Game calls stay live. Mute your mic if needed.'):ps[g.me].out&&!over?blank('Spectating this round.'):arcadeField('chat','Message','Send'))+'</section></div></div>'
+ (g.phase==='night'?blank('Night · Chat, microphones and cameras are paused.'):ps[g.me].out&&!over?blank('Spectating this round.'):arcadeField('chat','Message','Send'))+'</section></div></div>'
 }
 function arcadeField(k,h,label){
  return '<div class="arFlex"><input id="ar'+k+'" data-ar="'+k+'" value="'+esc(arcadeDraft[k]||'')+'" placeholder="'+h+'" aria-label="'+h+'" maxlength="120" autocomplete="off">'+arcadeButton(k,label,'primary')+'</div>'

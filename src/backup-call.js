@@ -121,7 +121,7 @@ function showFrames(b,data,delay,duration){
  })
 }
 function bridgeCapture(b){
- const mic=localDevices.mic,cam=localDevices.cam
+ const mic=gameSilence()?null:localDevices.mic,cam=gameSilence()?null:localDevices.cam
  b.warning=""
  try{
  if(b.mic!==mic){

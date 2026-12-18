@@ -1,6 +1,6 @@
 // Section labels are independent of stored page and action names.
 function sections3(){
- return {Today:['My day','Planner','Life Missions','Reminders','Progress','Insights'],Learn:['Study Center','Notes & quiz','German'],Focus:['Focus','Phone break','Study rooms'],Career:['Career'],Health:['Fitness','Training','Health log','Habits'],Social:['Friends','Games','Study rooms']}
+ return {Today:['My day','Planner','Life Missions','Reminders','Progress','Insights'],Learn:['Study Center','Notes & quiz','German','Library'],Focus:['Focus','Phone break','Study rooms'],Career:['Career'],Health:['Fitness','Training','Health log','Habits'],Social:['Friends','Games','Study rooms']}
 }
 function navigation3(dock=false){
  const groups=sections3()

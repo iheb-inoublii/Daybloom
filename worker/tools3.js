@@ -35,8 +35,10 @@ async function deleteProfile3(env,owner,key,uid,b){
  const user=(await sql('SELECT handle,email FROM bloom_profiles WHERE uid=? AND verifier=?',uid,await fingerprint('daybloom-key-v1:'+b.proof)).all()).results[0]
  if(!user)return fail('Check your password.',403)
  const backups=(await sql('SELECT day FROM activity_copies WHERE owner=?',key).all()).results
+ for(const x of (await sql('SELECT id FROM library_books WHERE owner=?',key).all()).results)await env.BUCKET.delete('books/'+x.id)
  for(const x of backups)await env.BUCKET.delete('backup/'+key+'/'+x.day)
  await db.batch([
+ sql('DELETE FROM library_grants WHERE book IN (SELECT id FROM library_books WHERE owner=?) OR thread IN (SELECT thread FROM circle_edges WHERE a=? OR b=?)',key,key,key),sql('DELETE FROM library_books WHERE owner=?',key),
  sql('DELETE FROM records WHERE owner=?',owner),sql('DELETE FROM calendar_links WHERE owner=?',owner),sql('DELETE FROM focus_links WHERE owner=?',owner),
  ...['activity_copies','member_cards','web_devices','web_alerts','voice_devices','message_devices'].map(t=>sql('DELETE FROM '+t+' WHERE owner=?',key)),
  sql('DELETE FROM devices WHERE account=?',uid),sql('DELETE FROM circle_people WHERE id=?',key),

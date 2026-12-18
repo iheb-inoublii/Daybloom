@@ -125,12 +125,12 @@ function paintDock(){
  const remote=people.filter(m=>m.tag!==room.me),camera=m=>m.cam&&!m.camLocked
  const shown=remote.find(camera)||(camera(me)?me:remote[0]||me)
  const name=shown.tag===me.tag?'You':shown.alias
- const state=[activeCall,shown.call,name,camera(shown),people.length,dockSmall,!!localDevices.mic,!!localDevices.cam,me.micLocked,me.camLocked,roomError].join('|')
+ const state=[activeCall,shown.call,name,camera(shown),people.length,dockSmall,gameSilence(),!!localDevices.mic,!!localDevices.cam,me.micLocked,me.camLocked,roomError].join('|')
  if(state===dockState&&!dock.hidden)return
  dockState=state
  const device=(key,i,label)=>{
-  const locked=me[key+'Locked'],live=!!localDevices[key]
-  const tip=locked?label+' locked by admin':label+(live?' on':' off')
+  const locked=me[key+'Locked']||!!gameSilence(),live=!!localDevices[key]?.enabled
+  const tip=gameSilence()?label+' off · '+gameSilence():locked?label+' locked by admin':label+(live?' on':' off')
   return '<button type="button" class="ib '+(live?'liveDevice':'')+'" aria-label="'+tip+'" title="'+tip+'" data-action="roomDevice:'+key+'" '+(locked?'disabled':'')+'>'+icon(locked?'lock':i+(live?'':'-off'),18)+'</button>'
  }
  dock.hidden=false

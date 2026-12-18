@@ -48,6 +48,7 @@ export default {
     if(!owner||req.headers.get('X-Daybloom')!==key)return fail('Sign in again',401)
     if(u.pathname.startsWith('/api/recovery/'))return recoveryAPI(req,env,owner,u.pathname)
     if(u.pathname==='/api/community')return community(req,env,owner,key)
+    if(u.pathname.startsWith('/api/files/books/'))return bookApi(env,key,{id:u.pathname.slice(17)},req)
     if(upload)return u.pathname.includes('/message/')?messageFile(req,env,key,u.pathname,ctx):roomFile(req,env,key,u.pathname)
     if(u.pathname==='/api/friends'||u.pathname.startsWith('/api/friends/'))return friendsApi(req,env.DB,owner,key,u.pathname,env,ctx)
     if(u.pathname==='/api/room'){
@@ -71,6 +72,6 @@ export default {
   const nonce=crypto.randomUUID().replaceAll('-','')
   const offline=u.pathname==='/offline-shell'
   const key=owner&&!offline?await fingerprint(owner):''
-  return new Response(HTML.replace('<script>', '<script nonce="'+nonce+'">').replace('/*ACCOUNT*/',JSON.stringify(key)).replace('/*MAIL*/',String(mailReady(env))),{headers:{...(offline?{'X-Daybloom-Shell':'1'}:{}),'content-type':'text/html;charset=utf-8','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer',"Content-Security-Policy":"default-src 'self'; frame-src https://open.spotify.com https://sdk.scdn.co; connect-src 'self' https://boards-api.greenhouse.io https://www.arbeitnow.com https://fonts.gstatic.com https://accounts.spotify.com https://api.spotify.com; worker-src 'self' blob:; script-src 'self' https://sdk.scdn.co 'nonce-"+nonce+"'; style-src 'self' 'unsafe-inline'; font-src data:; img-src 'self' data: blob: https://fonts.gstatic.com https://raw.githubusercontent.com https://i.scdn.co; media-src 'self' blob:; base-uri 'none'; form-action 'self'; object-src 'none'"}})
+  return new Response(HTML.replace('<script>', '<script nonce="'+nonce+'">').replace('/*ACCOUNT*/',JSON.stringify(key)).replace('/*MAIL*/',String(mailReady(env))),{headers:{...(offline?{'X-Daybloom-Shell':'1'}:{}),'content-type':'text/html;charset=utf-8','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer',"Content-Security-Policy":"default-src 'self'; frame-src https://open.spotify.com https://sdk.scdn.co; connect-src 'self' https://raw.githubusercontent.com https://boards-api.greenhouse.io https://www.arbeitnow.com https://fonts.gstatic.com https://accounts.spotify.com https://api.spotify.com; worker-src 'self' blob:; script-src 'self' https://sdk.scdn.co 'nonce-"+nonce+"'; style-src 'self' 'unsafe-inline'; font-src data:; img-src 'self' data: blob: https://fonts.gstatic.com https://raw.githubusercontent.com https://i.scdn.co; media-src 'self' blob:; base-uri 'none'; form-action 'self'; object-src 'none'"}})
  }
 }

@@ -50,6 +50,10 @@ await media(0,'moderate',{...lock,value:false})
 assert.equal((await media(1,'poll')).members.find(m=>m.tag===guest.me).mic,false)
 assert.equal((await action(3,'poll')).callers.length,2)
 console.log('PASS game membership, device ownership and host moderation')
+const guestMic={device:'mic',value:true,call:guest.members[0].call}
+const hostCam={device:'cam',value:true,call:host.members.find(m=>m.tag===host.me).call}
+await media(1,'media',guestMic)
+await media(0,'media',hostCam)
 for(let game=0;game<8;game++){
  await action(0,'reset');await action(0,'select',game);await action(0,'start','ar')
  let k=0
@@ -59,8 +63,20 @@ for(let game=0;game<8;game++){
  if(g.phase==='reveal'){await action(0,'next');continue}
  switch(g.phase){
  case 'night':
+ assert((await media(0,'poll')).members.every(m=>m.silenced==='Night'&&!m.mic&&!m.cam))
+ await media(1,'media',guestMic,409)
+ await media(0,'media',hostCam,409)
  await action(ps.findIndex(p=>p.role==='Seer'),'vote',spy)
- await action(spy,'vote',ps.findIndex(p=>p.role==='Villager'));break
+ await action(spy,'vote',spy===1?0:1)
+ for(const m of (await media(0,'poll')).members){
+  const survived=m.tag===(spy===1?guest.me:host.me)
+  assert.equal(m.silenced,survived?'':'Spectating')
+  assert.equal(m.mic||m.cam,survived)
+ }
+ if(spy===1)await media(0,'media',hostCam,409)
+ else await media(1,'media',guestMic,409)
+ console.log('PASS night pause, sunrise and spectator restrictions')
+ break
  case 'vote':
  for(let i=0;i<ps.length;i++)if(!ps[i].out)await action(i,'vote',i===spy?ps.findIndex((p,j)=>j!==i&&!p.out):spy)
  break

@@ -81,11 +81,15 @@ async function rooms(req,db,key,upload=null,push=null){
   let record=(await sql('SELECT * FROM study_rooms WHERE code=? AND expires>?',code,now).all()).results[0]
   if(!record)return fail('Room closed, expired or unknown',404)
   let r=JSON.parse(record.body),admin=key===r.host,who=r.members.find(m=>m.id===key)
+  let match
+  const silence=m=>match?.game===0&&match.phase!=='end'&&match.phase!=='lobby'?
+   match.players.find(p=>p.key===m.id)?.out?'Spectating':match.phase==='night'?'Night':'':''
   if(r.game){
    if(!['gameCall','media','moderate','signal','poll','repair','packet','backup','bye','depart','call'].includes(op)||op==='call'&&b.value)return fail('Game call only.',403)
    const game=(await sql('SELECT body FROM game_rooms WHERE code=? AND expires>?',r.game,now).all()).results[0]
    if(!game)return fail('Game closed.',404)
-   const players=JSON.parse(game.body).players,player=players.find(p=>p.key===key)
+   match=JSON.parse(game.body)
+   const players=match.players,player=players.find(p=>p.key===key)
    if(!player||typeof b.client!=='string'||b.client.length!==36)return fail('Join the game first.',403)
    r.host=players[0].key;admin=r.host===key
    r.members=r.members.filter(m=>players.some(p=>p.key===m.id))
@@ -154,6 +158,8 @@ async function rooms(req,db,key,upload=null,push=null){
   if(op==='packet'){
    if(!who.call||who.call!==b.call||!target?.call||target.call!==b.dest||!who.backup||!target.backup||who.backup.dest!==target.call||target.backup.dest!==who.call||now-who.seen>60000||now-target.seen>60000||r.members.filter(m=>m.call&&now-m.seen<60000).length!==2)return fail('Backup ended',409)
    if(!Number.isSafeInteger(b.seq)||b.seq<1||!Number.isSafeInteger(b.after)||b.after<0||typeof b.body!=='string'||b.body.length>72000||!/^[-A-Za-z0-9+/=]*$/.test(b.body))return fail('Invalid packet')
+   if(silence(who)&&b.body)b.body=''
+   if(silence(target))return json({packets:[]})
    if(b.body&&((b.audio&&(!who.mic||who.micLocked))||(b.video&&(!who.cam||who.camLocked))))return fail('Check media settings',409)
    if(!await allowed(db,'bridge:'+key,200,60000))return fail('Slow down',429)
    const dest='bridge:'+target.call
@@ -277,6 +283,7 @@ async function rooms(req,db,key,upload=null,push=null){
    if(b.value===true)who.call=crypto.randomUUID()
   }else if(op==='media'){
    if(!who.call||b.call!==who.call||!['mic','cam'].includes(b.device))return fail('Join the call first')
+   if(b.value&&silence(who))return fail('Listen only during '+silence(who),409)
    if(who[b.device+'Locked']&&b.value)return fail('The admin disabled this device.',403)
    who[b.device]=b.value===true
   }else if(op==='watch'){
@@ -337,11 +344,11 @@ async function rooms(req,db,key,upload=null,push=null){
    }
   }
   const host=r.members.find(m=>m.id===r.host)
-  return json({code,game:r.game,admin,direct:r.direct||'',shared:r.shared||[],access:r.listed?'Public':r.secret?'Password':'Private',permanent:!!r.permanent,board:r.board||[],signals,attempts,chat:r.chat,bans:admin?r.bans.map(m=>({tag:m.tag,alias:m.alias})):[],me:who.tag,now,expires:record.expires,title:r.direct?r.members.find(m=>m.id!==key).alias:r.title,cover:r.cover,track:r.track,theme:r.theme,music:r.music,end:r.end,mins:r.mins,locked:r.locked,share:host&&now-host.seen<60000?r.share:'',
+  return json({code,game:r.game,gameStep:match?.step,admin,direct:r.direct||'',shared:r.shared||[],access:r.listed?'Public':r.secret?'Password':'Private',permanent:!!r.permanent,board:r.board||[],signals,attempts,chat:r.chat,bans:admin?r.bans.map(m=>({tag:m.tag,alias:m.alias})):[],me:who.tag,now,expires:record.expires,title:r.direct?r.members.find(m=>m.id!==key).alias:r.title,cover:r.cover,track:r.track,theme:r.theme,music:r.music,end:r.end,mins:r.mins,locked:r.locked,share:host&&now-host.seen<60000?r.share:'',
    multiFrame:!!who.call&&r.members.some(m=>m.call&&m.backup?.dest===who.call&&m.backup?.multi),
    backup:who.backup?.pub,peerKey:r.members.find(m=>m.call&&m.backup?.dest===who.call&&m.backup)?.backup?.pub,
    departures:(r.departures||[]).filter(x=>now-x.at<300000).map(({alias,at,reason})=>({alias,at,reason})),
-   members:r.members.filter(m=>!m.gone).map(m=>({tag:m.tag,alias:m.alias,hand:!!m.hand,reaction:m.reaction?.until>now?m.reaction.emoji:'',call:now-m.seen<60000?m.call:null,mic:!!m.mic,cam:!!m.cam,micLocked:!!m.micLocked,camLocked:!!m.camLocked,host:m===host,active:!m.away&&now-m.seen<45000,...admin||m===who?{watch:m.watch,answer:admin?m.answer:undefined,offer:m===who?m.offer:undefined}:{}}))})
+   members:r.members.filter(m=>!m.gone).map(m=>({tag:m.tag,alias:m.alias,hand:!!m.hand,reaction:m.reaction?.until>now?m.reaction.emoji:'',call:now-m.seen<60000?m.call:null,silenced:silence(m),mic:!silence(m)&&!!m.mic,cam:!silence(m)&&!!m.cam,micLocked:!!m.micLocked,camLocked:!!m.camLocked,host:m===host,active:!m.away&&now-m.seen<45000,...admin||m===who?{watch:m.watch,answer:admin?m.answer:undefined,offer:m===who?m.offer:undefined}:{}}))})
  }
  return fail('Room busy. Please retry.',409)
 }

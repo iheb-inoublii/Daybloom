@@ -11,7 +11,7 @@ const clock=n=>pad(Math.floor(n/60))+':'+pad(n%60),minutes=s=>+s.slice(0,2)*60 +
 const duration=m=>m>=60?Math.floor(m/60)+'h'+(m%60?' '+m%60+'m':''):m+' min'
 const dateLabel=d=>d===day()?'Today':d===shift(day(),1)?'Tomorrow':fmt(d,{month:'short',day:'numeric',year:'numeric'})
 const cats={German:['languages','purple'],Career:['briefcase-business','blue'],Study:['graduation-cap','gold'],Health:['heart-pulse','mint'],Fitness:['dumbbell','pink'],Personal:['leaf','teal'],Work:['laptop','blue']}
-const nav={Games:'trophy','Study Center':'graduation-cap','Life Missions':'target','Health log':'heart-pulse','My day':'sun','Planner':'calendar-days','Focus':'timer','Notes & quiz':'notebook-pen',Habits:'sprout','Phone break':'smartphone-off','Study rooms':'users',Friends:'messages-square',Fitness:'dumbbell',German:'languages',Training:'activity',Career:'briefcase-business',Garden:'sprout',Insights:'chart-column',Progress:'chart-no-axes-column',Reminders:'bell'}
+const nav={Library:'book-open',Games:'trophy','Study Center':'graduation-cap','Life Missions':'target','Health log':'heart-pulse','My day':'sun','Planner':'calendar-days','Focus':'timer','Notes & quiz':'notebook-pen',Habits:'sprout','Phone break':'smartphone-off','Study rooms':'users',Friends:'messages-square',Fitness:'dumbbell',German:'languages',Training:'activity',Career:'briefcase-business',Garden:'sprout',Insights:'chart-column',Progress:'chart-no-axes-column',Reminders:'bell'}
 const uid=()=>crypto.randomUUID(), file=location.protocol==='file:',modal=$('#modal')
 let data={},pending={},page='My day',date=day(),today=date,filter='All',tab='Workouts',range=7,busy=false,ready=false,online=true,quiz,exercise='',localTimer,toastId,draftSubmit,alerted=new Set(),alerts=[],menu=false
 const find=id=>data[id]||{}, all=k=>Object.values(data).filter(x=>x.kind===k),tasks=d=>all('task').filter(t=>t.date===d).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99')||Number(b.high)-Number(a.high))
@@ -71,7 +71,7 @@ function score(){
  while(active.has(d)){streak++;d=shift(d,-1)}
  return {total,level:Math.floor(total/100)+1,streak}
 }
-function goto(p,library=false){if(!library&&p==='Fitness'&&page!==p&&all('set').length){tab='My lifts';myLiftQuery='';myLiftGroup='All muscles'}if(p!==page){readThread='';if(page==='Friends')stopTyping()}if(p!=='Focus')document.body?.classList?.remove('immerse');if(modal.open)modal.close();if(p==='Friends')socialAt=0;if(p==='Reminders'||p==='Study rooms'&&!room)loadInvites().catch(()=>{});page=p;if(room)lastSync=Math.min(lastSync,Date.now()-21000);date=day();filter='All';menu=false;window.scrollTo(0,0);render()}
+function goto(p,library=false){if(!library&&p==='Fitness'&&page!==p&&all('set').length){tab='My lifts';myLiftQuery='';myLiftGroup='All muscles'}if(p!==page){readThread='';if(page==='Friends')stopTyping()}if(p!=='Focus')document.body?.classList?.remove('immerse');if(modal.open)modal.close();if(p==='Friends')socialAt=0;if(p==='Library'&&bookOwner===account&&!bookBusy)bookRefresh();if(p==='Reminders'||p==='Study rooms'&&!room)loadInvites().catch(()=>{});page=p;if(room)lastSync=Math.min(lastSync,Date.now()-21000);date=day();filter='All';menu=false;window.scrollTo(0,0);render()}
 function render(){
  if(!ready||!data.prefs)return
  let openStages=page==='Life Missions'&&document.querySelectorAll?$$('.lifeCard details[open]').map(d=>d.id):[]
@@ -79,7 +79,7 @@ function render(){
  let {total,level,streak}=score(),home=page==='My day'
  let action=({Habits:['habit','Add habit'],Progress:['reflect','Check in'],'My day':['task','Add task'],Planner:['task','Add task'],Fitness:tab==='Body weight'?['weight','Log weight']:tab==='Workouts'?['gymAdd','Log sets']:null,Reminders:['reminder','Add reminder'],'Notes & quiz':['note','New note']})[page]
  customize()
- let pages={Games:arcadeHome,'Study Center':studyCenter,'Life Missions':lifePage,'Health log':healthLog,German:german,Training:trainingHub,Career:career,Garden:garden,Insights:analysisPage,Habits:habits,'Phone break':phonePage,'Study rooms':studio,Friends:friendsPage,'My day':dashboard,Planner:planner,Focus:focusPage,'Notes & quiz':notes,Fitness:fitness,Progress:stats,Reminders:reminderPage}
+ let pages={Library:bookLibrary,Games:arcadeHome,'Study Center':studyCenter,'Life Missions':lifePage,'Health log':healthLog,German:german,Training:trainingHub,Career:career,Garden:garden,Insights:analysisPage,Habits:habits,'Phone break':phonePage,'Study rooms':studio,Friends:friendsPage,'My day':dashboard,Planner:planner,Focus:focusPage,'Notes & quiz':notes,Fitness:fitness,Progress:stats,Reminders:reminderPage}
  $('#app').innerHTML=`
  ${menu?'<div class="shade" data-action="menu"></div>':''}
  <aside class="frame${prefs().frame||0} ${menu?'visible':''}"><div class="brand">${logo}Daybloom<small class="versionTag">3.0</small></div>
@@ -486,6 +486,7 @@ document.addEventListener('change',e=>{
 document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-action]');if(!b)return
  const [a,id]=b.dataset.action.split(':'),x=find(id),t=timer()
+ if(a.startsWith('lib'))return bookAction(a,id).catch(e=>toast(e.message))
  if(a.startsWith('gv'))return gameControls(a)
  if(a==='roomHang'&&room?.game)return gameCallEnd()
  if(a.startsWith('arc'))return arcadeClick(a,id).catch(e=>{if(e.name!=='AbortError')toast(e.message)})
