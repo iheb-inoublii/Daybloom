@@ -1,5 +1,5 @@
 const mailEnabled=/*MAIL*/
-const emailBox=()=>field('Email address','email','','email','required autocomplete="email" placeholder="you@example.com" maxlength=254')
+const emailBox=(value='')=>field('Email address','email',value,'email','required autocomplete="email" placeholder="you@example.com" maxlength=254')
 async function recoveryCall(op,body={}){
  const res=await personalFetch('/api/recovery/'+op,{method:'POST',headers:{'X-Daybloom':account,'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(20000)})
  if(res.status===401){lockAccount();throw Error('Sign in again')}
@@ -47,10 +47,14 @@ function passwordHelp(){
 }
 async function recoverySettings(){
  if(!profile)return
- if(!mailEnabled)return dialog('Recovery email','<p>Email delivery is not configured yet. Keep your password in a password manager until verification is available.</p>'+btn('close','Close','primary'))
  let result=await recoveryCall('status')
+ if(!mailEnabled&&result.email)return dialog('Recovery email','<p>Your address is verified, but email delivery is currently unavailable.</p>')
+ if(!mailEnabled)return mailStep('Account email','<p>This address is unverified. Password recovery will require email verification when delivery is available.</p>'+emailBox(result.pending),async({email},current)=>{
+  await recoveryCall('pending',{email})
+  if(current()){modal.close();toast('Email saved · Unverified')}
+ },'Save email')
  if(result.email)return dialog('Verified recovery email','<p>'+esc(result.email)+' is verified. Use this address with Forgot password to reset your login.</p>'+btn('close','Done','primary'))
- mailStep('Add recovery email','<p>Verify an email address so you can reset your Daybloom password if you forget it.</p>'+emailBox(),async({email},current)=>{
+ mailStep('Add recovery email','<p>Verify an email address so you can reset your Daybloom password if you forget it.</p>'+emailBox(result.pending),async({email},current)=>{
   let {id}=await recoveryCall('send',{email,purpose:'attach'})
   if(current())codePage('attach',email,id,async(check,open)=>{
    await recoveryCall('confirm',check)

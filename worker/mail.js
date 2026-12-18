@@ -1,6 +1,7 @@
 const mailKey=env=>env.BREVO_API_KEY||env.RESEND_API_KEY
 const mailReady=env=>!!(mailKey(env)&&env.DAYBLOOM_FROM)
 const normalizeEmail=s=>typeof s==='string'?s.trim().toLowerCase():''
+const validSignupEmail=email=>email.length<=254&&/^[a-z0-9._%+~-]+@[a-z0-9.-]+\.[a-z]{2,63}$/.test(email)&&!email.includes('..')&&!email.startsWith('.')&&!email.includes('.@')&&email.split('@')[1].split('.').every(s=>s.length>0&&s.length<=63&&!s.startsWith('-')&&!s.endsWith('-'))
 async function issueMail(req,env,profileId='',loginEmail=''){
  const db=env.DB
  const sql=(q,...args)=>db.prepare(q).bind(...args)
@@ -9,7 +10,7 @@ async function issueMail(req,env,profileId='',loginEmail=''){
  if(!b||JSON.stringify(b).length>1200)return fail('Invalid request')
  const {purpose}=b,email=normalizeEmail(b.email),handle=b.handle
  if(!loginEmail&&(!['signup','reset','attach'].includes(purpose)||(purpose==='attach')!==!!profileId))return fail('Invalid verification request')
- if(email.length>254||!/^[a-z0-9._%+~-]+@[a-z0-9.-]+\.[a-z]{2,63}$/.test(email))return fail('Enter a valid email address.')
+ if(!validSignupEmail(email))return fail('Enter a valid email address.')
  if(purpose==='signup'&&!handleOK(handle))return fail('Choose a valid username.')
  const ip=req.headers.get('cf-connecting-ip')||req.headers.get('x-real-ip')||'shared'
  if(!await allowed(db,'mailIp:'+ip,18,900000)||!await allowed(db,'mailAddr:'+email,4,900000))return fail('Please wait 15 minutes before requesting another code.',429)
@@ -65,13 +66,19 @@ async function recoveryAPI(req,env,owner,path){
  await env.DB.prepare('UPDATE bloom_profiles SET mfa=? WHERE uid=?').bind(input.enable?1:0,uid).run()
  return json({ok:true})
  }
+ if(path==='/api/recovery/pending'&&req.method==='POST'&&!mailReady(env)){
+ const input=await req.json().catch(()=>null),email=normalizeEmail(input?.email)
+ if(!validSignupEmail(email))return fail('Enter a valid email address.')
+ const r=await env.DB.prepare('UPDATE bloom_profiles SET pending_email=? WHERE uid=? AND email IS NULL').bind(email,uid).run()
+ return r.meta.changes?json({ok:true}):fail('Cannot change this address.',409)
+ }
  if(path==='/api/recovery/status'){
- const result=(await env.DB.prepare('SELECT email FROM bloom_profiles WHERE uid=?').bind(uid).all()).results[0]
- return json({email:result?.email||''})
+ const result=(await env.DB.prepare('SELECT email,pending_email FROM bloom_profiles WHERE uid=?').bind(uid).all()).results[0]
+ return json({email:result?.email||'',pending:result?.pending_email||''})
  }
  if(req.method!=='POST'||path!=='/api/recovery/confirm')return fail('Bad request')
  const address=await consumeMail(env,await req.json().catch(()=>null),'attach',uid)
  if(!address)return invalidCode()
- const linked=await env.DB.prepare('UPDATE OR IGNORE bloom_profiles SET email=? WHERE uid=? AND email IS NULL').bind(address,uid).run()
+ const linked=await env.DB.prepare('UPDATE OR IGNORE bloom_profiles SET pending_email=NULL,email=? WHERE uid=? AND email IS NULL').bind(address,uid).run()
  return linked.meta.changes?json({email:address}):fail('Address could not be linked.',409)
 }

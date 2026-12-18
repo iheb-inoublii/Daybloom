@@ -13,7 +13,7 @@ async function allowed(db,scope,limit,span){
 async function profileAPI(req,env,path){
  const db=env.DB
  if(path==='/api/profile/send')return issueMail(req,env)
- if(req.method!=='POST'||!['/api/profile/register','/api/profile/reset','/api/profile/confirm','/api/profile/salt','/api/profile/unlock'].includes(path))return fail('Invalid request',400)
+ if(req.method!=='POST'||!['/api/profile/available','/api/profile/register','/api/profile/reset','/api/profile/confirm','/api/profile/salt','/api/profile/unlock'].includes(path))return fail('Invalid request',400)
  const ip=req.headers.get('cf-connecting-ip')||req.headers.get('x-real-ip')||'shared'
  let input
  try{input=await req.json()}catch{return fail('Invalid request')}
@@ -22,6 +22,11 @@ async function profileAPI(req,env,path){
  const {handle,salt,proof,sealed,pub}=input
  const registering=path.endsWith('/register')
  if(!await allowed(db,'access:'+ip,120,60000))return fail('Please wait a minute and try again.',429)
+ if(path.endsWith('/available')||registering){
+  const taken=(await db.prepare('SELECT handle FROM bloom_profiles WHERE handle=? UNION ALL SELECT label FROM circle_people WHERE label=? LIMIT 1').bind(handle,handle).all()).results.length>0
+  if(path.endsWith('/available'))return json({available:!taken})
+  if(taken)return fail('That username is taken. Please choose another.',409)
+ }
  if(path.endsWith('/salt')){
  const row=(await db.prepare('SELECT salt FROM bloom_profiles WHERE handle=?').bind(handle).all()).results[0]
  return json({salt:row?.salt||crypto.randomUUID()})
@@ -47,12 +52,15 @@ async function profileAPI(req,env,path){
   return startDevice(req,db,uid)
  }
  const uid=crypto.randomUUID()
- let email=null
+ let email=null,pending=null
  if(mailReady(env)){
   email=await consumeMail(env,input.check,'signup',handle)
   if(!email)return invalidCode()
+ }else{
+  pending=normalizeEmail(input.check?.email)
+  if(!validSignupEmail(pending))return fail('Enter a valid email address.')
  }
- const ok=await db.prepare('INSERT OR IGNORE INTO bloom_profiles(handle,uid,salt,verifier,sealed,pub,created,email) VALUES(?,?,?,?,?,?,?,?)').bind(handle,uid,salt,verifier,sealed,pub,Date.now(),email).run()
+ const ok=await db.prepare('INSERT OR IGNORE INTO bloom_profiles(handle,uid,salt,verifier,sealed,pub,created,email,pending_email) VALUES(?,?,?,?,?,?,?,?,?)').bind(handle,uid,salt,verifier,sealed,pub,Date.now(),email,pending).run()
  if(!ok.meta.changes)return fail('That username is taken. Please choose another.',409)
  return startDevice(req,db,uid)
  }

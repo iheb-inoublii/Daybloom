@@ -103,16 +103,16 @@ async function personalFetch(path,opts){
  return fetch(path,await signedOptions(path,opts))
 }
 function accountPage(create=false,message=''){
- const words=create?['Create your account','Choose a username and password to start a private planner.']:['Welcome back','Sign in to pick up where you left off.']
+ const words=create?['Create your account','Friends can find you by your unique @username. Your email stays private.']:['Welcome back','Sign in to pick up where you left off.']
  $('#app').innerHTML=`<main class="authShell"><div class="authPanel"><section class="authArt">${landscape}
  <div class="brand">${logo}Daybloom</div><div class="pitch"><h1>Make time for<br>what matters.</h1><p>Plan your day, build habits and study together in one place.</p></div></section>
  <section class="authBody"><div class="tabs">${btn('signIn','Sign in',create?'':'on')}${btn('signUp','Sign up',create?'on':'')}</div>
  <h2>${words[0]}</h2><p>${words[1]}</p>
  <form id="credentials" method="post" autocomplete="on">
  <label>Username<input name="handle" autocomplete="username" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="Your username" maxlength="28" required></label>
- ${create&&mailEnabled?emailBox():''}
- <label>Password<div class="passwordBox"><input name="password" type="password" autocomplete="${create?'new-password':'current-password'}" placeholder="${create?'At least 12 characters':'Your password'}" minlength="${create?'12':'1'}" maxlength="256" required>${btn('revealPassword','Show','link')}</div></label>
- ${create?'<label>Confirm password<input type="password" name="confirm" autocomplete="new-password" placeholder="Repeat your password" maxlength="256" required></label><small>Use 3–28 letters, numbers or underscores for your username. '+(mailEnabled?'Check your email for an 8-digit verification code.':'Email recovery is not available yet. Save your password in a password manager.')+'</small>':''}
+ ${create?'<small role="status" id="handleHint">3–28 letters, numbers or underscores. Capitalization does not change your username.</small>'+emailBox():''}
+ <label>Password<div class="passwordBox"><input name="password" type="password" autocomplete="${create?'new-password':'current-password'}" placeholder="${create?'At least 12 characters':'Your password'}" minlength="${create?'12':'1'}" maxlength="256" required>${btn('revealPassword','Show','soft','Show password')}</div></label>
+ ${create?'<label>Confirm password<div class="passwordBox"><input type="password" name="confirm" autocomplete="new-password" placeholder="Repeat your password" maxlength="256" required>'+btn('revealConfirm','Show','soft','Show confirmation password')+'</div></label><small>'+(mailEnabled?'Check your email for an 8-digit verification code.':'Your email will be saved as unverified. Password recovery by email is unavailable until verification is set up.')+'</small>':''}
  ${create?'':btn('forgot','Forgot password?','link')}
  ${check('remember','Stay signed in for 30 days on this device',false)}<small>New tabs in this browser share your sign-in. Sign out on shared devices.</small>
  <div class="authError" role="alert">${esc(message)}</div>
@@ -122,9 +122,32 @@ function accountPage(create=false,message=''){
  <a class="auth outline" target="_top" id="siteLogin" href="${signLink}">Continue with ChatGPT</a>
  <small class="block">Already used Daybloom with ChatGPT? Choose that option to keep your existing data.</small></section></div></main>`
  let form=$('#credentials')
- form.querySelector('[data-action="revealPassword"]').onclick=e=>{
- let pw=form.elements.password
- pw.type=pw.type==='text'?'password':'text';e.currentTarget.textContent=pw.type==='text'?'Show':'Hide'
+ for(const button of form.querySelectorAll('.passwordBox button')){
+  const pw=button.previousElementSibling
+  button.onclick=()=>{
+   const visible=pw.type==='password'
+   pw.type=visible?'text':'password'
+   button.textContent=visible?'Hide':'Show'
+   button.title=button.textContent+(pw.name==='confirm'?' confirmation password':' password')
+   button.setAttribute('aria-label',button.title)
+  }
+ }
+ if(create){
+  const user=form.elements.handle,hint=$('#handleHint'),initial=hint.textContent
+  let seq=0,delay
+  user.oninput=()=>{
+   clearTimeout(delay)
+   const n=++seq,handle=user.value.trim().toLowerCase()
+   hint.textContent=initial
+   if(!/^[a-z0-9][a-z0-9_]{2,27}$/.test(handle))return
+   delay=setTimeout(async()=>{
+    try{
+     const {available}=await accountCall('available',{handle})
+     if(seq!==n)return
+     hint.textContent=available?'@'+handle+' is available.':'@'+handle+' is taken. Try adding a number or an underscore.'
+    }catch{if(seq===n)hint.textContent='We’ll check this username at signup.'}
+   },550)
+  }
  }
  $('[data-action="signUp"]').onclick=()=>{if(!authBusy&&!create)accountPage(true)}
  $('[data-action="signIn"]').onclick=()=>{if(!authBusy&&create)accountPage(false)}
@@ -141,7 +164,7 @@ function accountPage(create=false,message=''){
   if(create&&p.value!==confirm.value){err.textContent='The passwords don’t match.';return}
   authBusy=true;err.textContent='';submit.disabled=true;submit.textContent=create?'Creating account…':'Signing in…'
   try{
-   const checkInfo=create&&mailEnabled?await signupCheck(form.elements.email.value.trim(),handle):null
+   const checkInfo=create&&mailEnabled?await signupCheck(form.elements.email.value.trim(),handle):create?{email:form.elements.email.value.trim()}:null
    if(create&&mailEnabled&&!checkInfo){submit.disabled=false;submit.textContent='Send verification code';return}
    const opened=await openKey(handle,p.value,create,checkInfo)
    try{await saveSession(opened,remember.checked)}
