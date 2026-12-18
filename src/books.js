@@ -17,27 +17,27 @@ function bookLibrary(){
  if(account!==bookOwner){bookOwner=account;bookCache=[];bookFilter={q:'',genre:'All genres',shelf:'All books'};queueMicrotask(bookRefresh)}
  const genres=[...new Set(bookList().map(b=>b.genre))].sort()
  return '<section class="card libHead">'+title('Bookshelf',btn('libUpload','+ Add PDF','primary'))+btn('libDictionary',icon('book-open',16)+'My dictionary','soft')+
- '<p>'+bookCatalog.length+' free books from <a target="_blank" rel="noreferrer" href="https://standardebooks.org/">Standard Ebooks</a> and Wikisource · English, German, French and Arabic. Check local copyright. Text loads from GitHub or Wikisource.</p>'+
- '<div class="libFilters"><label>Search<input id="libSearch" placeholder="Title or author" value="'+esc(bookFilter.q)+'"></label>'+select('Language','libLanguage',['All languages',...Object.values(libLanguages)],libLanguages[bookFilter.lang]||'All languages')+select('Genre','libGenre',['All genres',...genres],bookFilter.genre)+select('Shelf','libShelf',['All books','Continue reading','Saved marks','My PDFs','Shared with me','Finished'],bookFilter.shelf)+btn('libRefresh',icon('refresh-cw'),'soft','Refresh PDFs')+'</div><small>'+esc(bookError||(bookBusy?'Updating PDFs…':'Your place, notes and highlights are private.'))+'</small></section><div id="libGrid">'+bookCards()+'</div>'
+ '<p>'+bookCatalog.length+' free books from <a target="_blank" rel="noreferrer" href="https://standardebooks.org/">Standard Ebooks</a> and Wikisource · English, German, French and Arabic. German levels are estimates. Check local copyright. External editions load from GitHub or Wikisource.</p>'+
+ '<div class="libFilters"><label>Search<input id="libSearch" placeholder="Title or author" value="'+esc(bookFilter.q)+'"></label>'+select('Language','libLanguage',['All languages',...Object.values(libLanguages)],libLanguages[bookFilter.lang]||'All languages')+select('German level','libLevel',['All levels','A1','A2','B1','B2','C1','C2'],bookFilter.level||'All levels')+select('Genre','libGenre',['All genres',...genres],bookFilter.genre)+select('Shelf','libShelf',['All books','Continue reading','Saved marks','My PDFs','Shared with me','Finished'],bookFilter.shelf)+btn('libRefresh',icon('refresh-cw'),'soft','Refresh PDFs')+'</div><small>'+esc(bookError||(bookBusy?'Updating PDFs…':'Your place, notes and highlights are private.'))+'</small></section><div id="libGrid">'+bookCards()+'</div>'
 }
 function bookCards(){
  const {q,genre,shelf}=bookFilter
  const books=bookList().filter(b=>{
   const p=bookPosition(b)
-  return (!bookFilter.lang||(b.lang||(b.slug?'en':''))===bookFilter.lang)&&(genre==='All genres'||genre===b.genre)&&[b.title,b.author,b.sender].join(' ').toLowerCase().includes(q.trim().toLowerCase())&&
+  return (!bookFilter.level||bookFilter.level==='All levels'||b.level===bookFilter.level)&&(!bookFilter.lang||(b.lang||(b.slug?'en':''))===bookFilter.lang)&&(genre==='All genres'||genre===b.genre)&&[b.title,b.author,b.sender].join(' ').toLowerCase().includes(q.trim().toLowerCase())&&
    (shelf==='All books'||shelf==='Continue reading'&&p.id&&!p.done||shelf==='Saved marks'&&bookMarks(b).length||shelf==='My PDFs'&&b.own||shelf==='Shared with me'&&b.sender||shelf==='Finished'&&p.done)
  }).sort((a,b)=>(bookPosition(b).updated||b.created||0)-(bookPosition(a).updated||a.created||0))
  return books.map(b=>{
   const p=bookPosition(b),hue=[...b.title].reduce((s,c)=>s+c.charCodeAt(0),0)%360
-  return '<article class="card libCard">'+btn('libRead:'+b.id,'<span class="libCover" style="--h:'+hue+'"><small>'+esc(b.genre)+' · '+(b.wiki||b.slug?(b.lang||'en').toUpperCase():'PDF')+'</small><strong dir="auto">'+esc(b.title)+'</strong><span>'+esc(b.author||'Personal PDF')+'</span></span>','libOpen')+
+  return '<article class="card libCard">'+btn('libRead:'+b.id,'<span class="libCover" style="--h:'+hue+'"><small>'+esc(b.genre)+' · '+(b.lang||b.slug?(b.lang||'en').toUpperCase():'PDF')+(b.level?' · '+b.level:'')+'</small><strong dir="auto">'+esc(b.title)+'</strong><span>'+esc(b.author||'Personal PDF')+'</span></span>','libOpen')+
    (b.sender?'<small>From '+esc(friendLabel(b.sender))+'</small>':'')+
    (p.id?'<progress max="'+Number(p.total)+'" value="'+Number(p.done?p.total:p.num-1)+'"></progress>':'')+
-   '<div>'+btn('libRead:'+b.id,p.done?'Finished · Read again':p.id?'Resume '+Number(p.num)+' / '+Number(p.total):b.wiki?'Read':b.slug?'Read · '+b.parts.length+' sections':'Open PDF','link')+(b.own?btn('libManage:'+b.id,'Share & manage','soft'):'')+'</div></article>'
+   '<div>'+btn('libRead:'+b.id,p.done?'Finished · Read again':p.id?'Resume '+Number(p.num)+' / '+Number(p.total):b.wiki||b.story?'Read':b.slug?'Read · '+b.parts.length+' sections':'Open PDF','link')+(b.own?btn('libManage:'+b.id,'Share & manage','soft'):'')+'</div></article>'
  }).join('')||'<p>No books here yet. Try another shelf or genre.</p>'
 }
 document.addEventListener('input',e=>{
- const k=e.target.id==='libSearch'?'q':({libLanguage:'lang',libGenre:'genre',libShelf:'shelf'})[e.target.name]
- if(k&&$('#libGrid')){bookFilter[k]=k==='lang'?libLangKey(e.target.value):e.target.value;$('#libGrid').innerHTML=bookCards()}
+ const k=e.target.id==='libSearch'?'q':({libLevel:'level',libLanguage:'lang',libGenre:'genre',libShelf:'shelf'})[e.target.name]
+ if(k&&$('#libGrid')){bookFilter[k]=k==='lang'?libLangKey(e.target.value):e.target.value;if(k==='level'&&bookFilter.level!=='All levels'){bookFilter.lang='de';$('[name=libLanguage]').value='German'}if(k==='lang'&&bookFilter.lang!=='de'){bookFilter.level='All levels';$('[name=libLevel]').value='All levels'}$('#libGrid').innerHTML=bookCards()}
 })
 async function bookUpload(v,f){
  if(!f||f.size>12*1024*1024)throw Error('Choose a PDF up to 12 MB.')
@@ -124,7 +124,8 @@ async function bookOpen(b){
  dialog(esc(b.title),'<div id="libReader"><div id="libTools"></div><div id="libLookup" hidden></div><div id="libScroll" tabindex="0">Loading book…</div><details id="libNotes"><summary>Bookmarks & notes</summary><textarea maxlength="3000" rows="2" placeholder="A private note for this page" id="libText"></textarea>'+btn('libNote','Save note','soft')+'<div id="libSaved"></div></details>'+(b.wiki?'<small><a target="_blank" rel="noreferrer" href="'+libSource(b)+'/wiki/'+encodeURIComponent(b.wiki)+'">'+esc(b.wiki)+' · Wikisource contributors</a> · Reformatted text · <a target="_blank" rel="noreferrer" href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></small>':'')+'</div>')
  modal.addEventListener('close',()=>{if(reader===r&&!modal.open)bookClose()},{once:true})
  try{
-  if(b.wiki)await libWiki(r)
+  if(b.story){r.sections=[b.story.map(textContent=>({textContent,localName:'p'}))];r.total=1}
+  else if(b.wiki)await libWiki(r)
   else if(!b.slug){
    const pdf=await import('/pdf.min.mjs?v=2')
    pdf.GlobalWorkerOptions.workerSrc='/pdf.worker.min.mjs?v=2'

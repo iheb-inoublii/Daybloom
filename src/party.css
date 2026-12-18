@@ -5,6 +5,9 @@
 .arHero small{letter-spacing:.14em;font-weight:800}
 .arJoin{max-width:320px;width:100%;background:#fff2;padding:10px;border-radius:20px;flex-wrap:nowrap}
 .arJoin input,.arFlex input{min-width:0;flex:1}
+#arCode{background:#faf9ff;color:#241c48;-webkit-text-fill-color:#241c48;caret-color:#5235b5;border:1px solid #c1b6ec;font-weight:700;letter-spacing:.06em}
+#arCode::placeholder{color:#62577f;-webkit-text-fill-color:#62577f;opacity:1}
+#arCode::selection{background:#4f36ac;color:white;-webkit-text-fill-color:white}
 .arJoin .primary{background:white;color:#5136b1}
 .arGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(224px,100%),1fr));gap:16px;margin-top:18px}
 .card.arTile{padding:14px;display:flex;flex-direction:column;gap:9px}

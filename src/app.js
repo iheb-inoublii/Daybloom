@@ -390,7 +390,7 @@ function noteForm(id){
  dialog(id?'Study note':'New note',field('Title','name',n.name,'text','required maxlength=90 autofocus')+category(n.cat||'German')+
  '<div class="row wrapline"><b>Quiz answers</b><button type="button" class="soft" id="addNotePic">+ Image answer</button></div><div id="notePics"></div><datalist id="notePrompts"></datalist>'+
  '<label>Notes (optional with images)<textarea name="body" maxlength="7000" placeholder="der Beruf = profession">'+esc(n.body)+'</textarea></label><small>Use question = answer, tab-separated pairs, or Anki cloze like {{c1::Berlin}}. Use the same question above to replace a text answer with a picture.</small>',v=>{
- const note={...v,id:owner,kind:'note',libFrom:n.libFrom,libTo:n.libTo},pics=[],questions=new Set()
+ const note={...v,id:owner,kind:'note',libFrom:n.libFrom,libTo:n.libTo,examples:n.examples},pics=[],questions=new Set()
  for(const [row,p] of draft){
  const q=row.querySelector('.picQ').value.trim(),caption=row.querySelector('.picCaption').value.trim()
  if(!q||questions.has(q)){row.querySelector('.picQ').focus();toast('Enter a unique question for each picture.');return false}
@@ -486,6 +486,7 @@ document.addEventListener('change',e=>{
 document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-action]');if(!b)return
  const [a,id]=b.dataset.action.split(':'),x=find(id),t=timer()
+ if(['dePhrase','deRun','deRetry','deGood','deHard'].includes(a))return deAction(a,id)
  if(a.startsWith('lib'))return bookAction(a,id).catch(e=>toast(e.message))
  if(a.startsWith('gv'))return gameControls(a)
  if(a==='roomHang'&&room?.game)return gameCallEnd()

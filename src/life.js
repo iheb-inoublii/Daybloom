@@ -241,7 +241,7 @@ function answerText(s,value){
 function dialogue(i){
  endInterview()
  const [q,a,en]=practiceLines[i]
- dialog(i<dbSceneStart?'German interview · '+(i+1)+' / '+dbSceneStart:dbScenes[i-dbSceneStart][0],
+ dialog(i>=deOffset?deTurn(i).x[2]+' · '+(deTurn(i).turn+1)+' / 3':i<dbSceneStart?'German interview · '+(i+1)+' / '+dbSceneStart:dbScenes[i-dbSceneStart][0],
  '<div class="interview"><div class="row wrapline"><h2 lang="de">'+q+'</h2>'+btn('lifeHear:'+i,icon('volume-2',17)+'Hear question','soft')+'</div>'+
  '<div class="question"><span lang="de">'+a+'</span><p>'+en+'</p></div>'+
  strip(btn('lifeModel:'+i,icon('volume-2',17)+'Hear answer','soft'),btn('lifeMic:'+i,'Practice aloud','outline'))+
@@ -249,15 +249,17 @@ function dialogue(i){
  '<details id="practiceOptions"><summary>On-device practice & privacy</summary><p>Standard recognition may send audio to your browser provider. On-device practice keeps audio here. It downloads about 133 MB the first time and may take a moment to process.</p>'+btn('lifeLocal','Use on-device German','soft')+(devicePractice&&(window.SpeechRecognition||window.webkitSpeechRecognition)?btn('lifeBrowser:'+i,'Use browser recognition','link'):'')+'</details>'+
  field('Your answer','spoken','','text','lang="de" autocomplete="off" placeholder="Speak or type in German"')+
  '<div id="heard" role="status"></div><small>Feedback compares words, not accent.</small></div>'+
- btn('lifeTalk:'+(i<dbSceneStart?(i+1)%dbSceneStart:dbSceneStart+(i-dbSceneStart+1)%dbScenes.length),'Next question','link'),v=>{
+ (i>=deOffset?'':btn('lifeTalk:'+(i<dbSceneStart?(i+1)%dbSceneStart:dbSceneStart+(i-dbSceneStart+1)%dbScenes.length),'Next question','link')),v=>{
  const words=s=>s.toLowerCase().normalize('NFC').replace(/ß/g,'ss').replace(/[^a-zäöü]+/g,' ').trim().split(/ +/).filter(Boolean)
  const said=words(v.spoken),expected=words(a)
  if(!said.length){$('#heard').textContent='Speak or type an answer first.';return false}
  const missing=expected.filter(word=>{const pos=said.indexOf(word);if(pos===-1)return true;said.splice(pos,1);return false})
+ if(i>=deOffset){deFeedback(i,said,missing);return false}
  $('#heard').textContent=missing.length?'Try these words again · '+missing.join(', '):'You included all the key words.'
  return false
  },'Compare words')
  const s=interviewSession={button:modal.querySelector('[data-action^="lifeMic:"]'),input:modal.querySelector('[name=spoken]'),info:$('#voiceState'),help:$('#practiceOptions'),local:modal.querySelector('[data-action="lifeLocal"]')}
+ if(i>=deOffset)deSetup(s,i)
  s.input.oninput=()=>{$('#heard').textContent=''}
  if(devicePractice||!window.SpeechRecognition&&!window.webkitSpeechRecognition){
   s.help.open=!localReady;s.device=true

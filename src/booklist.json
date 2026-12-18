@@ -1,5 +1,278 @@
 [
  {
+  "id": "db_de_1",
+  "lang": "de",
+  "level": "A1",
+  "title": "Der rote Schlüssel",
+  "author": "Daybloom",
+  "genre": "Short readers",
+  "story": [
+   "Ich heiße Samir. Heute ziehe ich nach Berlin. Meine Wohnung ist klein. Sie hat zwei Zimmer und einen Balkon.",
+   "Vor der Tür suche ich meinen Schlüssel. Er ist nicht in der Tasche. Eine Frau kommt aus dem Haus. „Suchst du etwas?“, fragt sie.",
+   "„Ja, meinen Schlüssel. Er ist rot.“ Die Frau lacht. „Schau mal! Er steckt in der Tür.“ Ich werde rot. Jetzt kenne ich meine Nachbarin."
+  ]
+ },
+ {
+  "id": "db_de_2",
+  "lang": "de",
+  "level": "A1",
+  "title": "Frühstück für zwei",
+  "author": "Daybloom",
+  "genre": "Short readers",
+  "story": [
+   "Lina steht um sieben Uhr auf. Sie hat Hunger. Im Kühlschrank sind nur Milch und Butter. Heute kommt ihr Bruder zum Frühstück.",
+   "Lina geht zum Bäcker. „Guten Morgen! Ich möchte vier Brötchen, bitte.“ Der Bäcker fragt: „Noch etwas?“ Lina sieht einen Apfelkuchen. „Ja, zwei Stück Kuchen, bitte.“",
+   "Zu Hause wartet ihr Bruder. Er hat eine große Tüte. Was ist in der Tüte? Vier Brötchen und zwei Stück Apfelkuchen! Jetzt haben sie auch etwas für morgen."
+  ]
+ },
+ {
+  "id": "db_de_3",
+  "lang": "de",
+  "level": "A1",
+  "title": "Wo ist der Bus?",
+  "author": "Daybloom",
+  "genre": "Short readers",
+  "story": [
+   "Paul wartet an der Haltestelle. Es ist acht Uhr. Um neun Uhr beginnt sein Deutschkurs. Der Bus kommt nicht.",
+   "Ein Mann fragt: „Wohin möchten Sie?“ Paul zeigt ihm die Adresse. „Zur Schule in der Gartenstraße.“ Der Mann schaut auf die Uhr. „Heute ist Sonntag. Der Bus fährt erst um zehn.“",
+   "Paul liest die Nachricht von seiner Lehrerin. Der Kurs beginnt am Montag! Er geht nach Hause und macht Kaffee."
+  ]
+ },
+ {
+  "id": "db_de_4",
+  "lang": "de",
+  "level": "A1",
+  "title": "Ein Platz im Park",
+  "author": "Daybloom",
+  "genre": "Short readers",
+  "story": [
+   "Mia hat ein neues Buch. Sie geht in den Park. Die Sonne scheint. Auf einer Bank sitzt ein alter Mann.",
+   "„Ist hier noch frei?“ Der Mann nickt. Mia setzt sich und liest. Der Mann liest auch. Nach zehn Minuten lachen beide.",
+   "„Was lesen Sie?“, fragt Mia. Der Mann zeigt sein Buch. Es ist das gleiche Buch! Jetzt sprechen sie über die Geschichte."
+  ]
+ },
+ {
+  "id": "db_de_5",
+  "lang": "de",
+  "level": "A1",
+  "title": "Die blaue Jacke",
+  "author": "Daybloom",
+  "genre": "Short readers",
+  "story": [
+   "Heute ist es kalt. Amir braucht eine Jacke. Im Laden sieht er eine blaue Jacke. Sie kostet vierzig Euro.",
+   "„Kann ich die Jacke anprobieren?“ Die Verkäuferin zeigt ihm die Kabine. Die Jacke ist zu klein. „Haben Sie die auch in Größe L?“",
+   "Die Verkäuferin bringt eine grüne Jacke. Sie passt gut und kostet nur dreißig Euro. Amir kauft die Jacke. Grün ist jetzt seine Lieblingsfarbe."
+  ]
+ },
+ {
+  "id": "db_de_6",
+  "lang": "de",
+  "level": "A1",
+  "title": "Mein erster Arbeitstag",
+  "author": "Daybloom",
+  "genre": "Short readers",
+  "story": [
+   "Ich bin neu im Büro. Ich arbeite im zweiten Stock. Meine Kollegin heißt Eva. Sie zeigt mir meinen Tisch und meinen Computer.",
+   "„Wie ist das Passwort?“, frage ich. Eva zeigt mir eine E-Mail auf meinem Handy. Ich öffne den Link und wähle ein Passwort.",
+   "Um zwölf Uhr fragt Eva: „Kommst du mit zum Essen?“ Ich sage: „Gern! Wo ist die Kantine?“ Eva lächelt. „Im ersten Stock. Komm, ich zeige sie dir.“"
+  ]
+ },
+ {
+  "id": "db_de_7",
+  "lang": "de",
+  "level": "A1",
+  "title": "Ein Anruf für Nora",
+  "author": "Daybloom",
+  "genre": "Short readers",
+  "story": [
+   "Nora ist im Supermarkt. Ihr Handy klingelt. Ihr Vater ist am Telefon. „Hallo Nora! Hast du heute Zeit?“",
+   "„Ja, ab fünf Uhr. Was machen wir?“ Ihr Vater sagt: „Ich koche heute Abend. Wir essen zusammen. Bringst du bitte Tomaten mit?“",
+   "Nora kauft sechs Tomaten. Um fünf Uhr steht sie vor der Tür. Ihr Vater öffnet. „Wo sind die Tomaten?“ Nora schaut in die Tasche. „Oh! Sie sind noch im Auto.“"
+  ]
+ },
+ {
+  "id": "db_de_8",
+  "lang": "de",
+  "level": "A1",
+  "title": "Die kleine Katze",
+  "author": "Daybloom",
+  "genre": "Short readers",
+  "story": [
+   "Im Garten ist eine Katze. Sie ist grau und sehr klein. Tom öffnet die Tür. Die Katze kommt ins Haus.",
+   "Tom gibt ihr Wasser. Dann sieht er einen Namen am Halsband. Die Katze heißt Luna. Dort steht auch eine Nummer.",
+   "Tom ruft an. Eine Frau sagt: „Danke! Ich suche Luna schon den ganzen Tag.“ Sie wohnt gleich nebenan. Am nächsten Tag kommt Luna wieder."
+  ]
+ },
+ {
+  "id": "db_de_9",
+  "lang": "de",
+  "level": "A1",
+  "title": "Sport am Abend",
+  "author": "Daybloom",
+  "genre": "Short readers",
+  "story": [
+   "Nach der Arbeit geht Max ins Fitnessstudio. Heute ist sein Freund Ali auch da. Sie fahren zehn Minuten Rad.",
+   "Ali fragt: „Was trainierst du heute?“ Max sagt: „Meine Arme. Und du?“ Ali trainiert heute die Beine. Beide schreiben ihre Übungen auf.",
+   "Am Ende trinken sie Wasser. Max schaut in sein Heft. Heute schafft er zehn Wiederholungen. Letzte Woche waren es acht. Er freut sich."
+  ]
+ },
+ {
+  "id": "db_de_10",
+  "lang": "de",
+  "level": "A1",
+  "title": "Post für Emma",
+  "author": "Daybloom",
+  "genre": "Short readers",
+  "story": [
+   "Emma wohnt in Hamburg. Ihre Schwester wohnt in Köln. Heute hat Emma Geburtstag. Es klingelt an der Tür.",
+   "Ein Mann bringt ein Paket. Emma öffnet es. Im Paket sind ein Foto und eine Karte. Auf der Karte steht: „Ich komme um drei!“",
+   "Es ist schon drei Uhr. Es klingelt wieder. Diesmal steht ihre Schwester vor der Tür. Sie hat einen Kuchen dabei."
+  ]
+ },
+ {
+  "id": "db_de_11",
+  "lang": "de",
+  "level": "A2",
+  "title": "Der falsche Koffer",
+  "author": "Daybloom",
+  "genre": "Short readers",
+  "story": [
+   "Als Sara am Bahnhof ankommt, regnet es. Sie steigt schnell in den Zug und stellt ihren schwarzen Koffer ins Regal. Neben ihr sitzt ein Mann mit einem schwarzen Koffer.",
+   "In Hannover steigt der Mann aus. Sara möchte ihren Pullover holen. Aber in ihrem Koffer liegen nur Hemden und ein großes Wörterbuch. An der Seite findet sie eine Telefonnummer.",
+   "Sie ruft sofort an. Zum Glück wartet der Mann noch am Bahnhof. Die beiden treffen sich am nächsten Tag in einem Café. Seit diesem Tag hängt ein gelbes Band an Saras Koffer."
+  ]
+ },
+ {
+  "id": "db_de_12",
+  "lang": "de",
+  "level": "A2",
+  "title": "Die Heizung bleibt kalt",
+  "author": "Daybloom",
+  "genre": "Short readers",
+  "story": [
+   "Seit gestern ist es in der Wohnung sehr kalt. Ben dreht die Heizung auf, aber nichts passiert. Er ruft seine Vermieterin an und beschreibt das Problem.",
+   "„Sind alle Zimmer kalt oder nur das Wohnzimmer?“, fragt sie. Ben prüft die anderen Zimmer. Auch im Bad bleibt die Heizung kalt. Die Vermieterin organisiert einen Termin für Dienstag.",
+   "Ben muss am Dienstag arbeiten. Seine Nachbarin kann die Tür öffnen. Am Abend ist die Wohnung wieder warm. Ben bringt seiner Nachbarin Blumen mit."
+  ]
+ },
+ {
+  "id": "db_de_13",
+  "lang": "de",
+  "level": "A2",
+  "title": "Ein Termin am Telefon",
+  "author": "Daybloom",
+  "genre": "Short readers",
+  "story": [
+   "Lea möchte einen Termin beim Zahnarzt vereinbaren. Sie schreibt ihren Namen und ihre Telefonnummer auf einen Zettel. Am Telefon ist sie oft nervös.",
+   "Die Mitarbeiterin spricht schnell. Lea versteht nur das Wort Donnerstag. „Könnten Sie die Uhrzeit bitte wiederholen?“ Die Mitarbeiterin antwortet langsam: „Um Viertel nach neun.“",
+   "„Also am Donnerstag um neun Uhr fünfzehn?“ Die Mitarbeiterin bestätigt den Termin. Lea trägt ihn in ihren Kalender ein. Den Zettel braucht sie beim nächsten Mal vielleicht nicht mehr."
+  ]
+ },
+ {
+  "id": "db_de_14",
+  "lang": "de",
+  "level": "A2",
+  "title": "Das WLAN im Büro",
+  "author": "Daybloom",
+  "genre": "Short readers",
+  "story": [
+   "Am Montag kann Deniz keine E-Mails öffnen. Auch die Webseite der Firma lädt nicht. Er fragt seine Kollegin, ob ihr Internet funktioniert.",
+   "Bei ihr ist alles in Ordnung. Deniz ruft den Support an. „Seit wann haben Sie das Problem?“ Er erklärt, dass er gestern von zu Hause gearbeitet hat.",
+   "Der Mitarbeiter bittet ihn, das richtige Netzwerk auszuwählen. Deniz ist noch mit dem Gäste-WLAN verbunden. Nach dem Wechsel funktioniert alles. Er bedankt sich und schreibt die Lösung auf."
+  ]
+ },
+ {
+  "id": "db_de_15",
+  "lang": "de",
+  "level": "A2",
+  "title": "Die neue Schicht",
+  "author": "Daybloom",
+  "genre": "Short readers",
+  "story": [
+   "Morgen hat Julia einen wichtigen Termin. Leider muss sie von acht bis vier Uhr im Hotel arbeiten. Sie fragt ihren Kollegen, ob er mit ihr tauschen kann.",
+   "Luis hat am Morgen einen Sprachkurs. Er kann erst um elf Uhr kommen. Julia rechnet nach. Wenn sie um elf Uhr geht, erreicht sie den Bus noch rechtzeitig.",
+   "Die Chefin ist einverstanden. Am Freitag übernimmt Julia dafür die letzten drei Stunden von Luis. Sie schreiben die Änderung in den Plan und informieren die Rezeption."
+  ]
+ },
+ {
+  "id": "db_de_16",
+  "lang": "de",
+  "level": "A2",
+  "title": "Ein Paket fehlt",
+  "author": "Daybloom",
+  "genre": "Short readers",
+  "story": [
+   "In der App steht, dass das Paket angekommen ist. Vor der Tür liegt aber nichts. Fatima schaut in den Briefkasten. Dort findet sie einen kleinen Zettel.",
+   "„Bei Familie Klein abgegeben“, liest sie. Im Haus wohnen zwei Familien mit diesem Namen. Im Erdgeschoss macht ein Junge auf. Er weiß nichts von einem Paket.",
+   "Im vierten Stock hat Fatima mehr Glück. Frau Klein hat auf sie gewartet. Die beiden trinken zusammen Tee. Aus einem fehlenden Paket wird ein schöner Nachmittag."
+  ]
+ },
+ {
+  "id": "db_de_17",
+  "lang": "de",
+  "level": "A2",
+  "title": "Das Vorstellungsgespräch",
+  "author": "Daybloom",
+  "genre": "Short readers",
+  "story": [
+   "Morgen hat Elias sein erstes Vorstellungsgespräch auf Deutsch. Seine Freundin spielt die Chefin. „Warum möchten Sie bei uns arbeiten?“, fragt sie.",
+   "Elias kennt viele Wörter, aber seine Antwort dauert drei Minuten. Seine Freundin bittet ihn, nur ein Beispiel zu nennen. Er erzählt von einer kleinen App für seinen Sportverein.",
+   "Beim zweiten Versuch spricht er ruhiger. Am nächsten Tag fragt ihn die echte Chefin nach der App. Diesmal braucht er keinen Zettel. Er zeigt ihr die App auf seinem Handy."
+  ]
+ },
+ {
+  "id": "db_de_18",
+  "lang": "de",
+  "level": "A2",
+  "title": "Ein Abend ohne Handy",
+  "author": "Daybloom",
+  "genre": "Short readers",
+  "story": [
+   "Jeden Abend möchte Lea lesen. Doch nach dem Essen schaut sie nur kurz auf ihr Handy. Plötzlich ist es zehn Uhr und das Buch liegt noch auf dem Tisch.",
+   "Am Dienstag legt sie das Handy in die Küche. Sie stellt einen Wecker auf zwanzig Minuten. Die ersten Seiten sind schwer, weil sie viele Wörter noch nicht kennt.",
+   "Lea markiert drei Wörter und liest weiter. Als der Wecker klingelt, möchte sie wissen, wie die Geschichte endet. Das Handy bleibt noch eine Stunde in der Küche."
+  ]
+ },
+ {
+  "id": "db_de_19",
+  "lang": "de",
+  "level": "B1",
+  "title": "Der Fehler am Freitag",
+  "author": "Daybloom",
+  "genre": "Short readers",
+  "story": [
+   "Kurz vor Feierabend meldet ein Kunde, dass er seine Bestellung nicht abschließen kann. In der Testumgebung läuft alles wie erwartet. Erst als Jana die Sprache des Browsers wechselt, erscheint dieselbe Fehlermeldung.",
+   "Die neue Version liest Preise mit einem Punkt statt mit einem Komma. Jana erklärt ihrem Team, welche Kunden betroffen sind. Gemeinsam entscheiden sie, die Änderung vorerst zurückzunehmen.",
+   "Am Montag ergänzt Jana einen Test für beide Schreibweisen. Bei der Besprechung fragt ihr Kollege, warum sie den Fehler so schnell gefunden hat. „Ich habe den Kunden gebeten, mir jeden Schritt zu zeigen.“"
+  ]
+ },
+ {
+  "id": "db_de_20",
+  "lang": "de",
+  "level": "B1",
+  "title": "Ein schwieriger Kunde",
+  "author": "Daybloom",
+  "genre": "Short readers",
+  "story": [
+   "Ein Gast steht an der Rezeption und verlangt ein anderes Zimmer. Obwohl er ausdrücklich um Ruhe gebeten hat, hört er seit sechs Uhr morgens Bauarbeiten. Alle Zimmer zum Innenhof sind noch belegt.",
+   "Murat lässt den Gast ausreden und fasst sein Anliegen zusammen. Dann bietet er ihm an, das Gepäck aufzubewahren und ab Mittag ein ruhiges Zimmer bereitzustellen. Der Gast muss allerdings um elf Uhr an einer Videokonferenz teilnehmen.",
+   "Nach einem kurzen Gespräch mit seiner Kollegin reserviert Murat einen freien Besprechungsraum. Der Gast bedankt sich. Was ihm am meisten geholfen hat, war die Frage, was er in den nächsten zwei Stunden braucht."
+  ]
+ },
+ {
+  "id": "db_de_21",
+  "lang": "de",
+  "level": "B2",
+  "title": "Die unsichtbare Arbeit",
+  "author": "Daybloom",
+  "genre": "Short readers",
+  "story": [
+   "Obwohl das Team in den letzten Wochen kaum neue Funktionen veröffentlicht hat, ist die Zahl der nächtlichen Störungen deutlich gesunken. Als die Geschäftsleitung nach dem Fortschritt fragt, zeigt die erste Folie allerdings nur eine leere Liste von Neuheiten.",
+   "Sofia schlägt vor, die eingesparte Zeit anhand der früheren Störungsberichte zu schätzen. Ihr Kollege warnt davor, einen günstigen Monat bereits als dauerhaften Erfolg zu verkaufen. Die beiden einigen sich auf einen Vergleich über mehrere Monate.",
+   "In der nächsten Sitzung stellt Sofia zwei konkrete Vorfälle gegenüber. Sie erklärt, was das Team inzwischen automatisch erkennt und welche Risiken weiterhin bestehen. Zum ersten Mal fragt die Geschäftsleitung, wie viel Zeit für vorbeugende Arbeit eingeplant ist."
+  ]
+ },
+ {
   "id": "se_arthur-conan-doyle_a-study-in-scarlet",
   "slug": "arthur-conan-doyle_a-study-in-scarlet",
   "title": "A Study in Scarlet",
@@ -1921,7 +2194,8 @@
   "wiki": "Hänsel und Gretel (1812)",
   "title": "Hänsel und Gretel (1812)",
   "author": "Brüder Grimm",
-  "genre": "Fairy tales"
+  "genre": "Fairy tales",
+  "level": "B2"
  },
  {
   "id": "ws_fr_21147",
@@ -1945,7 +2219,8 @@
   "wiki": "Das Urteil",
   "title": "Das Urteil",
   "author": "Franz Kafka",
-  "genre": "Literature"
+  "genre": "Literature",
+  "level": "B2"
  },
  {
   "id": "ws_fr_3737",
@@ -1969,7 +2244,8 @@
   "wiki": "Aschenputtel (1812)",
   "title": "Aschenputtel (1812)",
   "author": "Brüder Grimm",
-  "genre": "Fairy tales"
+  "genre": "Fairy tales",
+  "level": "B1"
  },
  {
   "id": "ws_fr_26355",
@@ -1993,7 +2269,8 @@
   "wiki": "Rapunzel (1812)",
   "title": "Rapunzel (1812)",
   "author": "Brüder Grimm",
-  "genre": "Fairy tales"
+  "genre": "Fairy tales",
+  "level": "B2"
  },
  {
   "id": "ws_fr_96731",
@@ -2017,7 +2294,8 @@
   "wiki": "Dornröschen (1812)",
   "title": "Dornröschen (1812)",
   "author": "Brüder Grimm",
-  "genre": "Fairy tales"
+  "genre": "Fairy tales",
+  "level": "B2"
  },
  {
   "id": "ws_fr_6661",
@@ -2041,7 +2319,8 @@
   "wiki": "Rumpelstilzchen (1812)",
   "title": "Rumpelstilzchen (1812)",
   "author": "Brüder Grimm",
-  "genre": "Fairy tales"
+  "genre": "Fairy tales",
+  "level": "B2"
  },
  {
   "id": "ws_fr_96727",
@@ -2065,7 +2344,8 @@
   "wiki": "Rothkäppchen (1812)",
   "title": "Rothkäppchen (1812)",
   "author": "Brüder Grimm",
-  "genre": "Fairy tales"
+  "genre": "Fairy tales",
+  "level": "B2"
  },
  {
   "id": "ws_fr_75877",
@@ -2089,7 +2369,8 @@
   "wiki": "Der gestiefelte Kater (1812)",
   "title": "Der gestiefelte Kater (1812)",
   "author": "Brüder Grimm",
-  "genre": "Fairy tales"
+  "genre": "Fairy tales",
+  "level": "B2"
  },
  {
   "id": "ws_fr_75879",
@@ -2105,7 +2386,8 @@
   "wiki": "Frau Holle (1812)",
   "title": "Frau Holle (1812)",
   "author": "Brüder Grimm",
-  "genre": "Fairy tales"
+  "genre": "Fairy tales",
+  "level": "B2"
  },
  {
   "id": "ws_fr_96735",
@@ -2121,7 +2403,8 @@
   "wiki": "Der Froschkönig oder der eiserne Heinrich (1812)",
   "title": "Der Froschkönig oder der eiserne Heinrich (1812)",
   "author": "Brüder Grimm",
-  "genre": "Fairy tales"
+  "genre": "Fairy tales",
+  "level": "C1"
  },
  {
   "id": "ws_fr_2004989",
@@ -2137,7 +2420,8 @@
   "wiki": "Ein Landarzt",
   "title": "Ein Landarzt",
   "author": "Franz Kafka",
-  "genre": "Literature"
+  "genre": "Literature",
+  "level": "C1"
  },
  {
   "id": "ws_de_2150",
@@ -2145,7 +2429,8 @@
   "wiki": "Vor dem Gesetz",
   "title": "Vor dem Gesetz",
   "author": "Franz Kafka",
-  "genre": "Literature"
+  "genre": "Literature",
+  "level": "C1"
  },
  {
   "id": "ws_de_8419",
@@ -2153,7 +2438,8 @@
   "wiki": "In der Strafkolonie",
   "title": "In der Strafkolonie",
   "author": "Franz Kafka",
-  "genre": "Literature"
+  "genre": "Literature",
+  "level": "C2"
  },
  {
   "id": "ws_de_1566",
@@ -2161,7 +2447,8 @@
   "wiki": "Erlkönig",
   "title": "Erlkönig",
   "author": "Johann Wolfgang von Goethe",
-  "genre": "Poetry"
+  "genre": "Poetry",
+  "level": "C1"
  },
  {
   "id": "ws_ar_6382a",

@@ -1,5 +1,5 @@
 .libHead a{color:var(--purple)}
-.libFilters{display:grid;grid-template-columns:minmax(110px,2fr) repeat(3,minmax(115px,1fr)) auto;align-items:end;gap:12px;margin:16px 0}
+.libFilters{display:grid;grid-template-columns:minmax(110px,2fr) repeat(4,minmax(104px,1fr)) auto;align-items:end;gap:12px;margin:16px 0}
 .libFilters label,.libCard{min-width:0}
 #libGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(190px,100%),1fr));gap:16px;margin-top:20px}
 #libGrid .libCard{padding:12px;display:flex;flex-direction:column;gap:10px;justify-content:space-between}
@@ -43,12 +43,22 @@
 .lwBar label,.lwBar input,.lwItem>div{flex:1;min-width:0}
 .lwBar select,.lwBar input{width:100%;padding:7px;min-width:0}
 .lwBar button{padding:9px;min-height:40px}
+.dePick{display:grid;grid-template-columns:1fr 1.5fr;gap:12px}
+.dePick label{min-width:0}
+.deNext,.deGoal{background:var(--tint);padding:16px;border-radius:16px;margin:12px 0;color:var(--ink)}
+.deNext p{margin:8px 0 14px;color:var(--ink)}
+.deRow{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);gap:10px}
+.deRow button{text-align:left}
+.deModel{margin:12px 0}
+.deModel summary,.deNext+details summary{color:var(--purple);cursor:pointer;font-weight:bold;padding:10px 0}
+.lwQuote{padding:9px 12px;border-left:3px solid var(--accent);margin:8px 0;background:var(--tint);border-radius:5px;font-weight:500;line-height:1.55}
+.lwQuote small{display:block;margin-top:5px;color:var(--muted)}
 .lwItem{align-items:center;padding:10px 0;border-top:1px solid var(--line)}
 #libLookup{padding:6px 10px;background:var(--tint);border-radius:12px}
 #libLookup small{display:block;font-size:.8rem}
 #libLookup:not([hidden])+#libScroll{height:clamp(150px,34dvh,430px)}
 #libTools:has(+ #libLookup:not([hidden])){display:none}
-@media(max-width:920px){
+@media(max-width:1100px){
 .libFilters{grid-template-columns:1fr 1fr;gap:8px}
 .libFilters label:first-child{grid-column:1/-1}
 .libFilters button{grid-column:1/-1}

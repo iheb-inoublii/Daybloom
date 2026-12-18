@@ -50,19 +50,48 @@ const libSelected=()=>{
  const text=libClean(sel.toString()).replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{M}\p{N}]+$/gu,'')
  return text.length<=100?text:''
 }
+function libSentence(word){
+ const sel=window.getSelection()
+ if(!word||!sel?.rangeCount)return ''
+ const range=sel.getRangeAt(0),start=range.startContainer
+ const parent=(start.parentElement?.closest('.libPdfWords,p')||$('#libScroll'))
+ if(!parent?.contains(start))return ''
+ const before=range.cloneRange()
+ before.selectNodeContents(parent);before.setEnd(start,range.startOffset)
+ let text=parent.textContent,index=before.toString().length
+ if(parent.classList.contains('libPdfWords')){
+  const spans=[...parent.querySelectorAll('span[role=presentation]')]
+  const at=spans.findIndex(n=>n.contains(start))
+  if(at>=0){index=spans.slice(0,at).reduce((n,s)=>n+s.textContent.length+1,range.startOffset);text=spans.map(s=>s.textContent).join(' ')}
+ }
+ const pieces=typeof Intl.Segmenter==='function'?new Intl.Segmenter(reader.b.lang||reader.from||'en',{granularity:'sentence'}).segment(text):text.matchAll(/[^.!?؟]+[.!?؟]*/gu)
+ for(const x of pieces){
+  const line=x.segment||x[0]
+  if(index>=x.index&&index<x.index+line.length){
+   const offset=Math.max(0,index-x.index-230)
+   return libClean(line.slice(offset,offset+560))
+  }
+ }
+ return ''
+}
+function libQuote(c){
+ const ex=find(c.note).examples?.find(x=>x.word===c.q)
+ return ex?'<blockquote dir="auto" class="lwQuote">'+esc(ex.sentence)+'<small>'+esc(ex.source)+'</small></blockquote>':''
+}
 let libSelectTimer
 document.addEventListener('selectionchange',()=>{
  clearTimeout(libSelectTimer)
- libSelectTimer=setTimeout(()=>{const word=libSelected();if(word&&word!==reader.word)libWordBox(reader,word)},240)
+ libSelectTimer=setTimeout(()=>{const word=libSelected();if(word&&(word!==reader.word||reader.context!==libSentence(word)))libWordBox(reader,word)},240)
 })
 function libWordBox(r,word){
  const el=$('#libLookup')
  if(!el)return
- r.word=word
+ r.word=word;r.context=libSentence(word)
  const from=r.from||r.b.lang||(/[\u0600-\u06ff]/.test(word)?'ar':'en')
  const to=r.to&&r.to!==from?r.to:from==='en'?'de':'en'
  const langs=Object.values(libLanguages)
  el.innerHTML='<div class="lwBar"><input id="lwWord" aria-label="Selected word" dir="auto" maxlength="100" placeholder="Type a word" value="'+esc(word)+'">'+btn('libHear',icon('volume-2',17),'soft','Hear pronunciation')+btn('libDismiss','×','outline','Close word tools')+'</div><div class="lwBar">'+select('From','lwFrom',langs,libLanguages[from])+select('To','lwTo',langs,libLanguages[to])+btn('libTranslate','Translate','soft')+'</div><div class="lwBar"><input id="lwMeaning" dir="auto" maxlength="180" aria-label="Translation" placeholder="Enter or edit translation">'+btn('libSaveWord','+ Dictionary','primary')+'</div><small role="status" id="lwStatus">Translate shares this word with Wiktionary or MyMemory. You can also type a meaning.</small>'
+ if(r.context)el.insertAdjacentHTML('beforeend','<details><summary>Save with sentence</summary><p dir="auto">'+esc(r.context)+'</p></details>')
  el.hidden=false
  const invalidate=()=>{r.lookup=null;$('#lwMeaning').value='';$('#lwStatus').textContent='Translate with Wiktionary or MyMemory, or type a meaning.'}
  $('#lwWord').oninput=invalidate
@@ -152,8 +181,10 @@ async function libLookupAction(a,r){
  if(!answer)return status.textContent='Translate first or enter your own meaning.'
  if([word,answer].some(x=>/\{\{c\d+::/i.test(x)))return status.textContent='Use plain text for this word.'
  const decks=all('note').filter(n=>n.libFrom===from&&n.libTo===to)
- const deck=decks.find(n=>n.body.length<6300&&cards(n).length<35)||{id:uid(),kind:'note',libFrom:from,libTo:to,cat:from==='de'?'German':'Study',name:'Dictionary · '+libLanguages[from]+' → '+libLanguages[to]+' · '+(decks.length+1),body:''}
- change({...deck,body:(deck.body?deck.body+'\n':'')+word+'\t'+answer})
+ const deck=decks.find(n=>JSON.stringify(n).length<56500&&n.body.length<6300&&cards(n).length<35)||{id:uid(),kind:'note',libFrom:from,libTo:to,cat:from==='de'?'German':'Study',name:'Dictionary · '+libLanguages[from]+' → '+libLanguages[to]+' · '+(decks.length+1),body:''}
+ const examples=(deck.examples||[]).filter(x=>x.word!==word)
+ if(r.context)examples.push({word,sentence:r.context,source:r.b.title+' · '+(r.doc?'Page ':'Section ')+r.num})
+ change({...deck,examples,body:(deck.body?deck.body+'\n':'')+word+'\t'+answer})
  status.textContent='Saved · Review in Library → My dictionary or Notes & quiz.'
 }
 function libDictionary(){
@@ -162,7 +193,7 @@ function libDictionary(){
   const q=$('#lwSearch').value.toLowerCase(),l=libLangKey($('[name=lwLang]').value)
   const list=libVocabulary().filter(c=>(!l||l===c.lang)&&(c.q+' '+c.a).toLowerCase().includes(q))
   const due=list.filter(c=>c.when<=Date.now())
-  $('#lwEntries').innerHTML=list.length?'<div class="lwBar">'+btn('libDue','Review due · '+due.length,'primary')+btn('libAll','Practice all · '+list.length,'soft')+'</div>'+list.map((c,i)=>'<div class="lwBar lwItem"><div><b dir="auto">'+esc(c.q)+'</b><p dir="auto">'+esc(c.a)+'</p><small>'+libLanguages[c.lang]+' → '+libLanguages[c.target]+'</small></div>'+btn('libSay:'+i,icon('volume-2'),'soft','Hear pronunciation')+ib('note:'+c.note,'pencil','Edit deck')+'</div>').join(''):blank('Select a word in a book, then save its translation here.')
+  $('#lwEntries').innerHTML=list.length?'<div class="lwBar">'+btn('libDue','Review due · '+due.length,'primary')+btn('libAll','Practice all · '+list.length,'soft')+'</div>'+list.map((c,i)=>'<div class="lwBar lwItem"><div><b dir="auto">'+esc(c.q)+'</b><p dir="auto">'+esc(c.a)+'</p>'+libQuote(c)+'<small>'+libLanguages[c.lang]+' → '+libLanguages[c.target]+'</small></div>'+btn('libSay:'+i,icon('volume-2'),'soft','Hear pronunciation')+ib('note:'+c.note,'pencil','Edit deck')+'</div>').join(''):blank('Select a word in a book, then save its translation here.')
   $('#lwEntries').onclick=e=>{
    const [action,index]=(e.target.closest('button')?.dataset.action||'').split(':')
    if(action==='libSay')libSpeak(list[index].q,list[index].lang)
