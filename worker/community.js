@@ -148,6 +148,6 @@ function servePlus(path){
  if(path==='/manifest.webmanifest')return new Response(JSON.stringify({name:'Daybloom',short_name:'Daybloom',start_url:'/',scope:'/',display:'standalone',background_color:'#f8f9fd',theme_color:'#7052e9',icons:[192,512].map(n=>({src:'/app-'+n+'.png',type:'image/png',sizes:n+'x'+n}))}),{headers:{'Content-Type':'application/manifest+json'}})
  if(!Object.hasOwn(ASSET,path))return
  if(path==='/anki/read.js')return new Response(atob(ASSET[path]),{headers:{'Content-Type':'text/javascript','Content-Security-Policy':"default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'"}})
- const type=path.endsWith('.wasm')?'application/wasm':path.endsWith('.png')?'image/png':path.endsWith('.zip')?'application/zip':'text/javascript'
+ const type=path.endsWith('.jpg')?'image/jpeg':path.endsWith('.json')?'application/json':path.endsWith('.wasm')?'application/wasm':path.endsWith('.png')?'image/png':path.endsWith('.zip')?'application/zip':'text/javascript'
  return new Response(Uint8Array.from(atob(ASSET[path]),c=>c.charCodeAt(0)),{headers:{'Content-Type':type,'Cache-Control':path==='/sw.js'?'no-cache':'public, max-age=3600'}})
 }
