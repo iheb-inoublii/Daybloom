@@ -1,5 +1,5 @@
 .libHead a{color:var(--purple)}
-.libFilters{display:grid;grid-template-columns:2fr 1fr 1fr auto;align-items:end;gap:12px;margin:16px 0}
+.libFilters{display:grid;grid-template-columns:minmax(110px,2fr) repeat(3,minmax(115px,1fr)) auto;align-items:end;gap:12px;margin:16px 0}
 .libFilters label,.libCard{min-width:0}
 #libGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(190px,100%),1fr));gap:16px;margin-top:20px}
 #libGrid .libCard{padding:12px;display:flex;flex-direction:column;gap:10px;justify-content:space-between}
@@ -30,7 +30,25 @@
 #libSaved>div{padding:10px 0;border-bottom:1px solid var(--line)}
 #libSaved span{flex:1}
 #libRights{width:auto}
-@media(max-width:720px){
+#libReader a{color:var(--purple)}
+.libSheet[lang=ar] p{font:1.45rem/2 Arial,sans-serif}
+.libSheet p{user-select:text;-webkit-user-select:text}
+.libDraw .libSheet p,.libDraw .libPdfWords{user-select:none;-webkit-user-select:none;pointer-events:none}
+.libDraw .libSheet p{pointer-events:auto}
+.libPdfWords{position:absolute;inset:0;overflow:hidden;line-height:1;text-size-adjust:none;transform-origin:0 0;width:100%!important;height:100%!important}
+.libPdfWords :is(span,br){position:absolute;white-space:pre;cursor:text;transform-origin:0 0;color:transparent;font-size:calc(var(--reading-scale) * var(--font-height));transform:rotate(var(--rotate,0deg)) scaleX(var(--scale-x,1));user-select:text;-webkit-user-select:text}
+.libPdfWords .markedContent{display:contents}
+.libPdfWords ::selection{background:#9272ff66;color:transparent}
+.lwBar{display:flex;align-items:end;gap:6px;flex-wrap:wrap;margin:6px 0}
+.lwBar label,.lwBar input,.lwItem>div{flex:1;min-width:0}
+.lwBar select,.lwBar input{width:100%;padding:7px;min-width:0}
+.lwBar button{padding:9px;min-height:40px}
+.lwItem{align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+#libLookup{padding:6px 10px;background:var(--tint);border-radius:12px}
+#libLookup small{display:block;font-size:.8rem}
+#libLookup:not([hidden])+#libScroll{height:clamp(150px,34dvh,430px)}
+#libTools:has(+ #libLookup:not([hidden])){display:none}
+@media(max-width:920px){
 .libFilters{grid-template-columns:1fr 1fr;gap:8px}
 .libFilters label:first-child{grid-column:1/-1}
 .libFilters button{grid-column:1/-1}

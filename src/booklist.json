@@ -1914,5 +1914,285 @@
    "chapter-4-11",
    "chapter-4-12"
   ]
+ },
+ {
+  "id": "ws_de_2378",
+  "lang": "de",
+  "wiki": "Hänsel und Gretel (1812)",
+  "title": "Hänsel und Gretel (1812)",
+  "author": "Brüder Grimm",
+  "genre": "Fairy tales"
+ },
+ {
+  "id": "ws_fr_21147",
+  "lang": "fr",
+  "wiki": "Contes du jour et de la nuit (éd. Flammarion, 1885)/La Parure",
+  "title": "La Parure",
+  "author": "Guy de Maupassant",
+  "genre": "Short stories"
+ },
+ {
+  "id": "ws_ar_2986",
+  "lang": "ar",
+  "wiki": "البخلاء",
+  "title": "البخلاء",
+  "author": "الجاحظ",
+  "genre": "Humor"
+ },
+ {
+  "id": "ws_de_1548",
+  "lang": "de",
+  "wiki": "Das Urteil",
+  "title": "Das Urteil",
+  "author": "Franz Kafka",
+  "genre": "Literature"
+ },
+ {
+  "id": "ws_fr_3737",
+  "lang": "fr",
+  "wiki": "Le Horla (recueil, Ollendorff 1895)/Le Horla",
+  "title": "Le Horla",
+  "author": "Guy de Maupassant",
+  "genre": "Short stories"
+ },
+ {
+  "id": "ws_ar_1987",
+  "lang": "ar",
+  "wiki": "حي بن يقظان",
+  "title": "حي بن يقظان",
+  "author": "ابن طفيل",
+  "genre": "Ideas & philosophy"
+ },
+ {
+  "id": "ws_de_1513",
+  "lang": "de",
+  "wiki": "Aschenputtel (1812)",
+  "title": "Aschenputtel (1812)",
+  "author": "Brüder Grimm",
+  "genre": "Fairy tales"
+ },
+ {
+  "id": "ws_fr_26355",
+  "lang": "fr",
+  "wiki": "Contes du jour et de la nuit (éd. Flammarion, 1885)/Le Père",
+  "title": "Le Père",
+  "author": "Guy de Maupassant",
+  "genre": "Short stories"
+ },
+ {
+  "id": "ws_ar_4893",
+  "lang": "ar",
+  "wiki": "الأدب الصغير",
+  "title": "الأدب الصغير",
+  "author": "عبد الله بن المقفع",
+  "genre": "Fables"
+ },
+ {
+  "id": "ws_de_1804",
+  "lang": "de",
+  "wiki": "Rapunzel (1812)",
+  "title": "Rapunzel (1812)",
+  "author": "Brüder Grimm",
+  "genre": "Fairy tales"
+ },
+ {
+  "id": "ws_fr_96731",
+  "lang": "fr",
+  "wiki": "Contes du jour et de la nuit (éd. Flammarion, 1885)/La Roche aux Guillemots",
+  "title": "La Roche aux Guillemots",
+  "author": "Guy de Maupassant",
+  "genre": "Short stories"
+ },
+ {
+  "id": "ws_ar_1876",
+  "lang": "ar",
+  "wiki": "ألف ليلة وليلة/السندباد البحري",
+  "title": "ألف ليلة وليلة · السندباد البحري",
+  "author": "تراث عربي",
+  "genre": "Adventure"
+ },
+ {
+  "id": "ws_de_24860",
+  "lang": "de",
+  "wiki": "Dornröschen (1812)",
+  "title": "Dornröschen (1812)",
+  "author": "Brüder Grimm",
+  "genre": "Fairy tales"
+ },
+ {
+  "id": "ws_fr_6661",
+  "lang": "fr",
+  "wiki": "Contes du jour et de la nuit (éd. Flammarion, 1885)/Le Crime au père Boniface",
+  "title": "Le Crime au père Boniface",
+  "author": "Guy de Maupassant",
+  "genre": "Short stories"
+ },
+ {
+  "id": "ws_ar_1607",
+  "lang": "ar",
+  "wiki": "ألف ليلة وليلة/الجزء الأول",
+  "title": "ألف ليلة وليلة · الجزء الأول",
+  "author": "تراث عربي",
+  "genre": "Adventure"
+ },
+ {
+  "id": "ws_de_24861",
+  "lang": "de",
+  "wiki": "Rumpelstilzchen (1812)",
+  "title": "Rumpelstilzchen (1812)",
+  "author": "Brüder Grimm",
+  "genre": "Fairy tales"
+ },
+ {
+  "id": "ws_fr_96727",
+  "lang": "fr",
+  "wiki": "Contes du jour et de la nuit (éd. Flammarion, 1885)/Le Vieux",
+  "title": "Le Vieux",
+  "author": "Guy de Maupassant",
+  "genre": "Short stories"
+ },
+ {
+  "id": "ws_ar_2935",
+  "lang": "ar",
+  "wiki": "المنقذ من الضلال",
+  "title": "المنقذ من الضلال",
+  "author": "أبو حامد الغزالي",
+  "genre": "Ideas & philosophy"
+ },
+ {
+  "id": "ws_de_24708",
+  "lang": "de",
+  "wiki": "Rothkäppchen (1812)",
+  "title": "Rothkäppchen (1812)",
+  "author": "Brüder Grimm",
+  "genre": "Fairy tales"
+ },
+ {
+  "id": "ws_fr_75877",
+  "lang": "fr",
+  "wiki": "Contes du jour et de la nuit (éd. Flammarion, 1885)/Un lâche",
+  "title": "Un lâche",
+  "author": "Guy de Maupassant",
+  "genre": "Short stories"
+ },
+ {
+  "id": "ws_ar_60811",
+  "lang": "ar",
+  "wiki": "أيها الولد",
+  "title": "أيها الولد",
+  "author": "أبو حامد الغزالي",
+  "genre": "Ideas & philosophy"
+ },
+ {
+  "id": "ws_de_2686",
+  "lang": "de",
+  "wiki": "Der gestiefelte Kater (1812)",
+  "title": "Der gestiefelte Kater (1812)",
+  "author": "Brüder Grimm",
+  "genre": "Fairy tales"
+ },
+ {
+  "id": "ws_fr_75879",
+  "lang": "fr",
+  "wiki": "Contes du jour et de la nuit (éd. Flammarion, 1885)/La Main",
+  "title": "La Main",
+  "author": "Guy de Maupassant",
+  "genre": "Short stories"
+ },
+ {
+  "id": "ws_de_2390",
+  "lang": "de",
+  "wiki": "Frau Holle (1812)",
+  "title": "Frau Holle (1812)",
+  "author": "Brüder Grimm",
+  "genre": "Fairy tales"
+ },
+ {
+  "id": "ws_fr_96735",
+  "lang": "fr",
+  "wiki": "Contes du jour et de la nuit (éd. Flammarion, 1885)/La Confession",
+  "title": "La Confession",
+  "author": "Guy de Maupassant",
+  "genre": "Short stories"
+ },
+ {
+  "id": "ws_de_24857",
+  "lang": "de",
+  "wiki": "Der Froschkönig oder der eiserne Heinrich (1812)",
+  "title": "Der Froschkönig oder der eiserne Heinrich (1812)",
+  "author": "Brüder Grimm",
+  "genre": "Fairy tales"
+ },
+ {
+  "id": "ws_fr_2004989",
+  "lang": "fr",
+  "wiki": "Contes de Perrault (éd. 1902)/Le Petit Poucet",
+  "title": "Le Petit Poucet",
+  "author": "Charles Perrault",
+  "genre": "Fairy tales"
+ },
+ {
+  "id": "ws_de_35668",
+  "lang": "de",
+  "wiki": "Ein Landarzt",
+  "title": "Ein Landarzt",
+  "author": "Franz Kafka",
+  "genre": "Literature"
+ },
+ {
+  "id": "ws_de_2150",
+  "lang": "de",
+  "wiki": "Vor dem Gesetz",
+  "title": "Vor dem Gesetz",
+  "author": "Franz Kafka",
+  "genre": "Literature"
+ },
+ {
+  "id": "ws_de_8419",
+  "lang": "de",
+  "wiki": "In der Strafkolonie",
+  "title": "In der Strafkolonie",
+  "author": "Franz Kafka",
+  "genre": "Literature"
+ },
+ {
+  "id": "ws_de_1566",
+  "lang": "de",
+  "wiki": "Erlkönig",
+  "title": "Erlkönig",
+  "author": "Johann Wolfgang von Goethe",
+  "genre": "Poetry"
+ },
+ {
+  "id": "ws_ar_6382a",
+  "lang": "ar",
+  "wiki": "كليلة ودمنة/باب الحمامة المطوقة",
+  "title": "كليلة ودمنة · باب الحمامة المطوقة",
+  "author": "عبد الله بن المقفع",
+  "genre": "Fables"
+ },
+ {
+  "id": "ws_ar_6382b",
+  "lang": "ar",
+  "wiki": "كليلة ودمنة/باب البوم والغربان",
+  "title": "كليلة ودمنة · باب البوم والغربان",
+  "author": "عبد الله بن المقفع",
+  "genre": "Fables"
+ },
+ {
+  "id": "ws_ar_6382c",
+  "lang": "ar",
+  "wiki": "كليلة ودمنة/باب القرد والغيلم",
+  "title": "كليلة ودمنة · باب القرد والغيلم",
+  "author": "عبد الله بن المقفع",
+  "genre": "Fables"
+ },
+ {
+  "id": "ws_ar_1607d",
+  "lang": "ar",
+  "wiki": "ألف ليلة وليلة/الجزء الثاني",
+  "title": "ألف ليلة وليلة · الجزء الثاني",
+  "author": "تراث عربي",
+  "genre": "Adventure"
  }
 ]
