@@ -487,6 +487,7 @@ document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-action]');if(!b)return
  const [a,id]=b.dataset.action.split(':'),x=find(id),t=timer()
  if(['dePhrase','deRun','deRetry','deGood','deHard'].includes(a))return deAction(a,id)
+ if(a.startsWith('tc'))return tutorAction(a,id)
  if(a.startsWith('lib'))return bookAction(a,id).catch(e=>toast(e.message))
  if(a.startsWith('gv'))return gameControls(a)
  if(a==='roomHang'&&room?.game)return gameCallEnd()

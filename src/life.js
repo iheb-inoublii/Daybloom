@@ -210,6 +210,7 @@ function endInterview(){
  const s=interviewSession
  if(!s)return
  interviewSession=null
+ if(s.tutor)tutorStop(s.tutor)
  s.cancel?.()
  speechTicket++;stopGerman()
  if(!localReady)releaseEar()
@@ -222,7 +223,7 @@ function stopAttempt(s){
  clearTimeout(s.limit);s.limit=null
  const stop=s.cancel;s.cancel=null;s.finish=null
  if(stop)stop()
- s.button.textContent='Practice aloud';s.button.removeAttribute('aria-pressed')
+ s.button.textContent=s.tutor?'Dictate':'Practice aloud';s.button.removeAttribute('aria-pressed')
  s.local.disabled=false
 }
 function offerLocal(s,message){
@@ -236,7 +237,8 @@ function answerText(s,value){
  if(!value?.trim())return speechNotice(s,'No words detected. Move closer to the microphone and retry.')
  s.input.value=value.trim()
  speechNotice(s,'Here’s what I heard. You can edit the text below.')
- s.input.form.requestSubmit()
+ if(!s.tutor)s.input.form.requestSubmit()
+ else speechNotice(s,'Check the transcript, then send it for text feedback.')
 }
 function dialogue(i){
  endInterview()
@@ -277,11 +279,11 @@ function hearGerman(device=false){
  if(!s||!modal.open)return
  if(s.cancel){
   if(s.finish)s.finish()
-  else{stopAttempt(s);speechNotice(s,'Stopped. Tap Practice aloud to try again.')}
+  else{stopAttempt(s);speechNotice(s,s.tutor?'Stopped. Tap Dictate to try again.':'Stopped. Tap Practice aloud to try again.')}
   return
  }
  speechTicket++;stopGerman();clearTimeout(earTimeout)
- $('#heard').textContent=''
+ if(!s.tutor)$('#heard').textContent=''
  if(device){s.device=true;devicePractice=true}
  if(s.device){
   if(!device&&!localReady&&!devicePractice)return offerLocal(s,'Select Use on-device German below to download the speech model.')
@@ -340,7 +342,7 @@ function startLocal(s){
    if(data.ready){
     localReady=true;stopAttempt(s);s.help.open=false
     s.local.textContent='Start on-device practice'
-    speechNotice(s,'On-device German is ready. Tap Practice aloud to start.')
+    speechNotice(s,s.tutor?'On-device German is ready. Tap Dictate.':'On-device German is ready. Tap Practice aloud to start.')
     return
    }
    s.processing=false;answerText(s,data.text)

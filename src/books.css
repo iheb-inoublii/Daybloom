@@ -43,6 +43,25 @@
 .lwBar label,.lwBar input,.lwItem>div{flex:1;min-width:0}
 .lwBar select,.lwBar input{width:100%;padding:7px;min-width:0}
 .lwBar button{padding:9px;min-height:40px}
+#modal:has(#tcApp),#modal:has(#tcSetup){width:min(660px,96vw);max-width:96vw;padding:clamp(14px,3vw,26px)}
+#modal:has(#tcApp) footer{display:none}
+#tcSetup,#tcApp,#tcComposer{display:grid;min-width:0;gap:10px}
+#tcSetup a{color:var(--purple);font-weight:bold}
+#tcSetup label{min-width:0}
+#tcLog{overflow:auto;overscroll-behavior:contain;height:clamp(190px,42dvh,520px);border:1px solid var(--line);border-radius:16px;padding:12px;position:relative}
+.tcReply,.tcUser{width:93%;margin:0 0 16px}
+.tcUser{padding:10px 14px;background:var(--tint);margin-left:auto;border-radius:16px 16px 3px 16px}
+#tcLog article>p{font-size:1.04rem;color:var(--ink);margin:0 0 6px}
+.tcCoach{background:var(--tint);padding:14px;border-radius:14px;margin:6px 0}
+.tcCoach p,#tcSetup p{margin:8px 0 12px;color:var(--ink)}
+.tcCoach small,#tcStatus,#voiceState{display:block;font-size:.81rem}
+.tcCoach summary{cursor:pointer;font-weight:bold;margin-bottom:8px}
+.tcTools,.tcTop{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:space-between}
+.tcTools button{flex:auto;min-height:42px;padding:8px;font-size:.86rem}
+#tcComposer textarea{min-height:54px;height:68px}
+#tcClip:empty,#tcStatus:empty,#tcApp #voiceState:empty{display:none}
+#tcApp #voiceState{color:var(--ink)}
+#tcSetup .group{grid-template-columns:1fr 2fr}
 .dePick{display:grid;grid-template-columns:1fr 1.5fr;gap:12px}
 .dePick label{min-width:0}
 .deNext,.deGoal{background:var(--tint);padding:16px;border-radius:16px;margin:12px 0;color:var(--ink)}

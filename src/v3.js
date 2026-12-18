@@ -210,7 +210,7 @@ function removeProfile3(){
  const proof=await openKey(profile.handle,v.pass,false,null,true)
  const result=await communityAPI('deleteAccount',{proof,confirm:v.confirm})
  if(!result.deleted)throw Error('Deletion unavailable')
- signedOut=true;quietRoom();spLogout()
+ tutorAuth=null;signedOut=true;quietRoom();spLogout()
  localStorage.removeItem(queueKey);sessionStorage.removeItem(roomKey)
  await deviceKey('delete').catch(()=>{})
  clearMarker();logouts?.postMessage(account);location.replace('/welcome')
