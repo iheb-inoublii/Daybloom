@@ -90,7 +90,7 @@ for(let game=0;game<8;game++){
  }
  case 'draw':assert(!(await action((g.turn+1)%4,'poll')).word);await action((g.turn+1)%4,'answer',g.word);break
  case 'table':
- for(let i=0;i<4;i++)await action(i,i===3?'stop':'fill',Array.from({length:6},(_,j)=>g.letter+'اب'+(j?i:'')))
+ for(let i=0;i<4;i++)await action(i,i===3?'stop':'fill',Array.from({length:7},(_,j)=>g.letter+'اب'+(j?i:'')))
  assert.equal(current.players[0].points[0],5);assert.equal(current.players[0].points[1],10);break
  case 'review':await action(1,'next',null,{},400);await action(0,'reject',1);await action(0,'next');break
  case 'race':assert(!current.word);await action(1,'answer',g.word);break

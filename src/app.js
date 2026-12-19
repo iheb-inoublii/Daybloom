@@ -11,7 +11,7 @@ const clock=n=>pad(Math.floor(n/60))+':'+pad(n%60),minutes=s=>+s.slice(0,2)*60 +
 const duration=m=>m>=60?Math.floor(m/60)+'h'+(m%60?' '+m%60+'m':''):m+' min'
 const dateLabel=d=>d===day()?'Today':d===shift(day(),1)?'Tomorrow':fmt(d,{month:'short',day:'numeric',year:'numeric'})
 const cats={German:['languages','purple'],Career:['briefcase-business','blue'],Study:['graduation-cap','gold'],Health:['heart-pulse','mint'],Fitness:['dumbbell','pink'],Personal:['leaf','teal'],Work:['laptop','blue']}
-const nav={Recipes:'utensils',Library:'book-open',Games:'trophy','Study Center':'graduation-cap','Life Missions':'target','Health log':'heart-pulse','My day':'sun','Planner':'calendar-days','Focus':'timer','Notes & quiz':'notebook-pen',Habits:'sprout','Phone break':'smartphone-off','Study rooms':'users',Friends:'messages-square',Fitness:'dumbbell',German:'languages',Training:'activity',Career:'briefcase-business',Garden:'sprout',Insights:'chart-column',Progress:'chart-no-axes-column',Reminders:'bell'}
+const nav={Money:'chart-column',News:'book-open',Recipes:'utensils',Library:'book-open',Games:'trophy','Study Center':'graduation-cap','Life Missions':'target','Health log':'heart-pulse','My day':'sun','Planner':'calendar-days','Focus':'timer','Notes & quiz':'notebook-pen',Habits:'sprout','Phone break':'smartphone-off','Study rooms':'users',Friends:'messages-square',Fitness:'dumbbell',German:'languages',Training:'activity',Career:'briefcase-business',Garden:'sprout',Insights:'chart-column',Progress:'chart-no-axes-column',Reminders:'bell'}
 const uid=()=>crypto.randomUUID(), file=location.protocol==='file:',modal=$('#modal')
 let data={},pending={},page='My day',date=day(),today=date,filter='All',tab='Workouts',range=7,busy=false,ready=false,online=true,quiz,exercise='',localTimer,toastId,draftSubmit,alerted=new Set(),alerts=[],menu=false
 const find=id=>data[id]||{}, all=k=>Object.values(data).filter(x=>x.kind===k),tasks=d=>all('task').filter(t=>t.date===d).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99')||Number(b.high)-Number(a.high))
@@ -43,10 +43,10 @@ async function sync(){
  let sent=Object.values(pending).slice(0,100)
  while(sent.length>1&&JSON.stringify(sent).length>600000)sent=sent.slice(0,Math.ceil(sent.length/2))
  try{
- const res=await personalFetch('/api/data',sent.length?{method:'POST',headers:{'Content-Type':'application/json','X-Daybloom':account},body:JSON.stringify(sent),signal:AbortSignal.timeout(12000)}:{headers:{'X-Daybloom':account},cache:'no-store',signal:AbortSignal.timeout(12000)})
- if(res.status===401){lockAccount();return}
+ const res=await personalFetch('/api/data',sent.length?{method:'POST',headers:{'Content-Type':'application/json','X-Daybloom':account},body:JSON.stringify(sent),signal:AbortSignal.timeout(12000)}:{headers:{'X-Daybloom':account,'X-Active':document.hidden?'0':'1'},cache:'no-store',signal:AbortSignal.timeout(12000)})
+ if(res.status===401||res.status===403){lockAccount();return}
  if(!res.ok)throw Error()
- let rows=await res.json(),prev=JSON.stringify(data)
+ hubOwner=res.headers.get('X-Dashboard')==='1';if(hubOwner)nav.Admin='users';else delete nav.Admin;let rows=await res.json(),prev=JSON.stringify(data)
  if(signedOut)return
  sent.forEach(x=>{if(pending[x.id]===x)delete pending[x.id]})
  data=Object.fromEntries(rows.map(x=>[x.id,x]))
@@ -71,7 +71,7 @@ function score(){
  while(active.has(d)){streak++;d=shift(d,-1)}
  return {total,level:Math.floor(total/100)+1,streak}
 }
-function goto(p,library=false){if(!library&&p==='Fitness'&&page!==p&&all('set').length){tab='My lifts';myLiftQuery='';myLiftGroup='All muscles'}if(p!==page){readThread='';if(page==='Friends')stopTyping()}if(p!=='Focus')document.body?.classList?.remove('immerse');if(modal.open)modal.close();if(p==='Friends')socialAt=0;if(p==='Library'&&bookOwner===account&&!bookBusy)bookRefresh();if(p==='Reminders'||p==='Study rooms'&&!room)loadInvites().catch(()=>{});page=p;if(room)lastSync=Math.min(lastSync,Date.now()-21000);date=day();filter='All';menu=false;window.scrollTo(0,0);render()}
+function goto(p,library=false){if(!library&&p==='Fitness'&&page!==p&&all('set').length){tab='My lifts';myLiftQuery='';myLiftGroup='All muscles'}if(p!==page){if(p==='Admin')hubStats=null;if(p==='News'&&Date.now()-(hubNewsData?.time||0)>900000)hubNewsData=null;readThread='';if(page==='Friends')stopTyping()}if(p!=='Focus')document.body?.classList?.remove('immerse');if(modal.open)modal.close();if(p==='Friends')socialAt=0;if(p==='Library'&&bookOwner===account&&!bookBusy)bookRefresh();if(p==='Reminders'||p==='Study rooms'&&!room)loadInvites().catch(()=>{});page=p;if(room)lastSync=Math.min(lastSync,Date.now()-21000);date=day();filter='All';menu=false;window.scrollTo(0,0);render()}
 function render(){
  if(!ready||!data.prefs)return
  let openStages=page==='Life Missions'&&document.querySelectorAll?$$('.lifeCard details[open]').map(d=>d.id):[]
@@ -79,7 +79,7 @@ function render(){
  let {total,level,streak}=score(),home=page==='My day'
  let action=({Habits:['habit','Add habit'],Progress:['reflect','Check in'],'My day':['task','Add task'],Planner:['task','Add task'],Fitness:tab==='Body weight'?['weight','Log weight']:tab==='Workouts'?['gymAdd','Log sets']:null,Reminders:['reminder','Add reminder'],'Notes & quiz':['note','New note']})[page]
  customize()
- let pages={Recipes:recipePage,Library:bookLibrary,Games:arcadeHome,'Study Center':studyCenter,'Life Missions':lifePage,'Health log':healthLog,German:german,Training:trainingHub,Career:career,Garden:garden,Insights:analysisPage,Habits:habits,'Phone break':phonePage,'Study rooms':studio,Friends:friendsPage,'My day':dashboard,Planner:planner,Focus:focusPage,'Notes & quiz':notes,Fitness:fitness,Progress:stats,Reminders:reminderPage}
+ let pages={Admin:hubAdmin,News:hubNews,Money:hubMoney,Recipes:recipePage,Library:bookLibrary,Games:arcadeHome,'Study Center':studyCenter,'Life Missions':lifePage,'Health log':healthLog,German:german,Training:trainingHub,Career:career,Garden:garden,Insights:analysisPage,Habits:habits,'Phone break':phonePage,'Study rooms':studio,Friends:friendsPage,'My day':dashboard,Planner:planner,Focus:focusPage,'Notes & quiz':notes,Fitness:fitness,Progress:stats,Reminders:reminderPage}
  $('#app').innerHTML=`
  ${menu?'<div class="shade" data-action="menu"></div>':''}
  <aside class="frame${prefs().frame||0} ${menu?'visible':''}"><div class="brand">${logo}Daybloom<small class="versionTag">3.0</small></div>
@@ -476,7 +476,7 @@ function rewards(){
  dialog('Your rewards','<div class="question">'+icon('trophy',40)+'<h2>Level '+level+' · '+total+' XP</h2>'+progress(total%100)+'<p>'+streak+' day streak · '+(100-total%100)+' XP to level up</p></div>'+strip(btn('go:Garden','Visit garden','primary'),btn('groveLedger','XP breakdown','soft'))+'<p>Earn 10 XP per completed task, 20 per focus session and 5 for each recalled card, exercise entry, daily weigh-in, completed habit or phone break.</p>'+[[10,'sprout','First steps'],[100,'award','Building momentum'],[250,'flame','On fire'],[500,'mountain','Peak performer'],[1000,'gem','Daybloom champion']].map(([n,i,t])=>'<div class="line">'+icon(total>=n?i:'lock')+t+'<small>'+(total>=n?'Unlocked':n+' XP')+'</small></div>').join(''))
 }
 function settings(){
- dialog('Account & settings',profileCard()+strip(btn('rewards','Rewards','soft'),btn('dbPrivacy','Privacy','soft'))+quickSettings()+field('First name (optional)','name',data.prefs.name,'text','maxlength=24')+'<p>'+(file?'Local copy · Data stays in this browser.':online?'Private workspace · Syncs across your signed-in devices.':'Offline · Changes queued.')+'</p>'+btn('notifications',icon('bell')+'Browser alerts','soft')+'<p>Set up background alerts separately on each device. Calendar downloads are available in Reminders.</p>'+ (Object.values(data).some(x=>x.example)?btn('clear','Remove starter examples','outline'):'')+'<p>Download a personal copy of all your records.</p>'+btn('export',icon('download',16)+'Export data','outline')+strip(profile?btn('vDelete','Delete account','danger'):''),v=>change({...data.prefs,name:v.name}),'Save settings')
+ dialog('Account & settings',profileCard()+(!profile&&!file&&(hubOwner||location.hash==='#owner')?btn(hubOwner?'go:Admin':'hubClaim',hubOwner?'Admin dashboard':'Owner setup','outline'):'')+strip(btn('rewards','Rewards','soft'),btn('dbPrivacy','Privacy','soft'))+quickSettings()+field('First name (optional)','name',data.prefs.name,'text','maxlength=24')+'<p>'+(file?'Local copy · Data stays in this browser.':online?'Private workspace · Syncs across your signed-in devices.':'Offline · Changes queued.')+'</p>'+btn('notifications',icon('bell')+'Browser alerts','soft')+'<p>Set up background alerts separately on each device. Calendar downloads are available in Reminders.</p>'+ (Object.values(data).some(x=>x.example)?btn('clear','Remove starter examples','outline'):'')+'<p>Download a personal copy of all your records.</p>'+btn('export',icon('download',16)+'Export data','outline')+strip(profile?btn('vDelete','Delete account','danger'):''),v=>change({...data.prefs,name:v.name}),'Save settings')
 }
 document.addEventListener('change',e=>{
  if(e.target.name==='studyFocus')change({...timer(),study:e.target.checked})
@@ -486,6 +486,7 @@ document.addEventListener('change',e=>{
 document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-action]');if(!b)return
  const [a,id]=b.dataset.action.split(':'),x=find(id),t=timer()
+ if(a.startsWith('hub'))return hubAct(a,id).catch(e=>toast(e.message))
  if(['dePhrase','deRun','deRetry','deGood','deHard'].includes(a))return deAction(a,id)
  if(a.startsWith('meal'))return mealAction(a,id)
  if(a.startsWith('tc'))return tutorAction(a,id)

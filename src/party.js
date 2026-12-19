@@ -3,7 +3,7 @@ const arcadeGames=[
  ['Mr White','🕵️',3,'Give a clue. Spot who never saw the word.','Everyone except Mr White knows the same word. Give one clue each, then vote. If caught, Mr White has one guess to win. Otherwise survive to the last two.'],
  ['Petal Rush','🌸',2,'Match colors and symbols. Race to an empty hand.','Match the flower color or the symbol. Exact pairs leave together. Sun gives another turn. Rain makes the next player draw one. Draw to pass. Clear your hand first.'],
  ['Sketch Sprint','🎨',2,'Draw a secret word while friends race to guess.','One turn per player. Draw without writing letters. The first correct guess earns 10 points and the artist gets 5. Prompts are in English.'],
- ['Bent Walad','🔤',2,'One letter, six categories. Play in Arabic or Latin script.','Fill a girl’s name, boy’s name, animal, plant, object and country starting with the letter. First complete row stops everyone. Unique answers earn 10, shared answers 5. The host can reject invalid answers before scoring. Five rounds.'],
+ ['Bent Walad','🔤',2,'One letter, seven categories. Play in Arabic or Latin script.','Fill a girl’s name, boy’s name, animal, plant, object, country and job starting with the letter. First complete row stops everyone. Unique answers earn 10, shared answers 5. The host can reject invalid answers before scoring. Five rounds.'],
  ['Number Dash','⚡',2,'Race to solve five mental math puzzles.','Multiply first, then add. First correct answer earns 10 points. Five rounds.'],
  ['Crowd Call','💬',2,'Would you rather? Predict the group favorite.','Pick one option in secret. Everyone on the majority side gets one point. Both groups score on a tie. Five rounds.'],
  ['Word Twist','🧩',2,'Unscramble the letters before your friends.','Type the original English word. The first correct answer earns 10 points. Five rounds.']
@@ -12,7 +12,7 @@ let arcadeRoom=null,arcadeCode='',arcadeDraft={},arcadeLine=null,arcadeInk=0,arc
 const arcadeColors=['#24223d','#e04165','#4171df','#078667','#ee9c19','#ffffff']
 const arcadeStore=()=> 'gameRoom:'+account
 const arcadeButton=(action,text,style='soft')=>btn('arc'+action,text,style)
-const arcadeCategories=ar=>ar?['بنت','ولد','حيوان','نبات','جماد','بلاد']:['Girl’s name','Boy’s name','Animal','Plant','Object','Country']
+const arcadeCategories=ar=>ar?['بنت','ولد','حيوان','نبات','جماد','بلاد','مهنة']:['Girl’s name','Boy’s name','Animal','Plant','Object','Country','Job']
 function arcadeHome(){
  return '<div id="gameVoice" hidden></div><div id="arcade">'+(arcadeRoom?arcadeBoard():arcadeShelf())+'</div>'
 }
@@ -109,7 +109,7 @@ function arcadeStage(g){
  if(g.phase==='choice')return '<h3>Which would you choose?</h3><div class="stack">'+g.question.split('|').map((v,i)=>arcadeButton('Choose:'+i,esc(v),g.choice===i?'primary':'soft')).join('')+'</div>'+blank('Picks stay secret until the reveal.')
  if(g.phase==='table'||g.phase==='review'){
  const cats=arcadeCategories(g.arabic)
- if(g.phase==='review')return '<h3>Review · '+g.letter+'</h3>'+blank('10 unique · 5 shared · 0 invalid. The host can tap a score to exclude or restore it.')+'<div class="arSheet"><table><thead><tr><th>Player</th>'+cats.map(c=>'<th>'+c+'</th>').join('')+'</tr></thead><tbody>'+g.players.map((p,j)=>'<tr><th>'+esc(p.name)+'</th>'+p.answers.map((v,i)=>'<td>'+esc(v||'—')+'<br>'+(host?arcadeButton('Reject:'+(6*j+i),p.points[i]<0?'Undo':String(p.points[i]),'soft'):Math.max(0,p.points[i]))+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'+(host?arcadeButton('Next','Confirm scores','primary'):blank('Waiting for scores.'))
+ if(g.phase==='review')return '<h3>Review · '+g.letter+'</h3>'+blank('10 unique · 5 shared · 0 invalid. The host can tap a score to exclude or restore it.')+'<div class="arSheet"><table><thead><tr><th>Player</th>'+cats.map(c=>'<th>'+c+'</th>').join('')+'</tr></thead><tbody>'+g.players.map((p,j)=>'<tr><th>'+esc(p.name)+'</th>'+p.answers.map((v,i)=>'<td>'+esc(v||'—')+'<br>'+(host?arcadeButton('Reject:'+(7*j+i),p.points[i]<0?'Undo':String(p.points[i]),'soft'):Math.max(0,p.points[i]))+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'+(host?arcadeButton('Next','Confirm scores','primary'):blank('Waiting for scores.'))
  return word(g.letter)+'<p>Start every answer with this letter. Answers save as you type. Stop ends the round for everyone.</p><div class="arCells" dir="'+(g.arabic?'rtl':'ltr')+'">'+cats.map((c,i)=>'<label>'+c+'<input autocomplete="off" maxlength="36" id="arCell'+i+'" data-ar="cell'+i+'" value="'+esc(arcadeDraft['cell'+i]??g.answers?.[i])+'"></label>').join('')+'</div>'+arcadeButton('Stop','Stop & compare','primary')
  }
  if(me.out)return word('Spectating')+blank('You are out. Follow the discussion in game chat.')
@@ -167,7 +167,7 @@ function arcadeBind(){
  arcadeRequest('ink',arcadeLine,{color:arcadeInk});arcadeLine=null
  }
 }
-function arcadeCells(){return Array.from({length:6},(_,i)=>arcadeDraft['cell'+i]??arcadeRoom.answers?.[i]??'')}
+function arcadeCells(){return Array.from({length:7},(_,i)=>arcadeDraft['cell'+i]??arcadeRoom.answers?.[i]??'')}
 document.addEventListener('input',e=>{
  const k=e.target.dataset?.ar
  if(e.target.name==='arAlpha')arcadeDraft.alpha=e.target.value

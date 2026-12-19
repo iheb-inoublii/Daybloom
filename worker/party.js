@@ -121,7 +121,7 @@ function partyChoice(g){
 }
 function partyTable(g){
  for(const p of g.players){
-  p.answers??=Array(6).fill('')
+  p.answers??=Array(7).fill('')
   p.points=p.answers.map((v,i)=>{
    const w=matchParty(v)
    if(!w.startsWith(matchParty(g.letter))||w.length<2)return 0
@@ -177,8 +177,8 @@ function partyMove(g,me,b){
  }
  if(phase==='reveal'&&!me&&a==='next')return partyRound(g)
  if(phase==='review'&&!me){
-  if(a==='reject'&&Number.isInteger(n)&&n>=0&&n<ps.length*6){
-   const q=ps[Math.floor(n/6)],i=n%6
+  if(a==='reject'&&Number.isInteger(n)&&n>=0&&n<ps.length*7){
+   const q=ps[Math.floor(n/7)],i=n%7
    if(q.points[i])q.points[i]*=-1
    return
   }
@@ -241,7 +241,7 @@ function partyMove(g,me,b){
   if(ps.every(q=>q.choice!=null))partyChoice(g)
   return
  }
- if(phase==='table'&&['fill','stop'].includes(a)&&Array.isArray(n)&&n.length===6){
+ if(phase==='table'&&['fill','stop'].includes(a)&&Array.isArray(n)&&n.length===7){
   p.answers=n.map(x=>cleanParty(x,36))
   if(a==='stop'){
    if(!p.answers.every(x=>matchParty(x).length>1&&matchParty(x).startsWith(matchParty(g.letter))))throw Error('Complete every category with the round letter.')

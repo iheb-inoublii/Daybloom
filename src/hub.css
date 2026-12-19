@@ -1,0 +1,10 @@
+.hubGrid,.hubMetrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start;margin:14px 0}
+.hubMetrics{grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));gap:10px;align-items:stretch}
+.hubMetrics>div,.hubQuote{background:color-mix(in srgb,var(--accent) 10%,transparent);border-radius:16px;padding:16px}
+.hubMetrics strong{display:block;font-size:clamp(18px,2vw,26px);letter-spacing:-.04em;margin-top:6px;overflow-wrap:anywhere}
+.hubGrid>.card{margin:0;min-width:0}.hubLine{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.hubLine>div{max-width:100%}
+.hubGrid .hubBudget .hubLine{border:none;padding-bottom:5px}.hubBudget{margin-bottom:10px}.hubTrack{height:8px;border-radius:20px;overflow:hidden;background:var(--line)}.hubTrack>div{height:100%;border-radius:inherit;background:var(--accent)}.hubOver .hubTrack>div{background:#e58638}
+.hubBars{display:flex;gap:10px;overflow:auto;padding:16px 0}.hubBars>div{text-align:center;flex:1;min-width:30px}.hubBars>div>div{height:98px;display:flex;align-items:end;justify-content:center;gap:2px}.hubBars i{width:9px;background:var(--accent);border-radius:5px}.hubBars i+i{background:#2ca793}
+.hubStory{display:grid;align-content:space-between;gap:14px;height:100%}.hubStory a{color:var(--ink);font-size:1.16rem;font-weight:750;line-height:1.45;text-decoration:none;overflow-wrap:anywhere}.hubStory a:hover{text-decoration:underline}.hubStory button{justify-self:start}
+.hubQuote{border-left:3px solid currentColor;background:color-mix(in srgb,currentColor 11%,transparent);padding:9px 13px;font-size:.86em;opacity:.85;overflow-wrap:anywhere;margin-bottom:7px;border-radius:5px 12px 12px 5px}.hubQuote strong{display:block;font-size:.88em;margin-bottom:4px}.hubPreview{display:flex;align-items:center;gap:8px;grid-column:1/-1}.hubPreview .hubQuote{flex:1;min-width:0}
+@media(max-width:850px){.hubGrid{grid-template-columns:1fr}.hubMetrics{grid-template-columns:repeat(2,minmax(0,1fr))}.hubMetrics>div{padding:10px}.hubStory a{font-size:1.03rem}}

@@ -141,7 +141,7 @@ function callPanel(r){
  </section>
  ${r.direct||r.game?'':`<section class="card conversation">${title(icon('message-circle')+'Room chat','<small>Last 60</small>')}
  <div id="messages" class="${chatClass()}" role="log" aria-live="polite">${chatHtml(r)}</div>
- <form id="chatForm">${messageTools('room')}<input aria-label="Message everyone" maxlength="600" placeholder="Message everyone…" autocomplete="off" value="${esc(chatDraft)}"><button type="submit" class="primary" aria-label="Send message">${icon('send-horizontal',18)}</button></form>
+ ${hubPreview('r'+room.code)}<form id="chatForm">${messageTools('room')}<input aria-label="Message everyone" maxlength="600" placeholder="Message everyone…" autocomplete="off" value="${esc(chatDraft)}"><button type="submit" class="primary" aria-label="Send message">${icon('send-horizontal',18)}</button></form>
  <small>Visible to current and future room members.</small></section>`}</div>`
 }
 function bindChat(){
@@ -158,7 +158,7 @@ function bindChat(){
   let snapshot=chatDraft
   chatSending=true
   try{
-   await command('message',{text:message})
+   const replying='r'+room.code;await command('message',{text:hubCompose(replying,message)});hubClear(replying)
    if(chatDraft===snapshot){chatDraft='';let next=$('#chatForm input');if(next){next.value='';next.focus({preventScroll:true})}}
   }catch(e){toast(e.message)}finally{chatSending=false}
  }

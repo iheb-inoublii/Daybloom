@@ -46,6 +46,10 @@ export default {
     if(req.headers.has('X-Bloom-ID'))owner=await profileOwner(req,env.DB,u)
     const key=owner?await fingerprint(owner):''
     if(!owner||req.headers.get('X-Daybloom')!==key)return fail('Sign in again',401)
+    const master=await hubAccess(env.DB,key)
+    if(master.blocked)return fail('Account suspended',403)
+    if(u.pathname==='/api/dashboard')return hubControl(req,env,master.admin,key,owner)
+    if(u.pathname==='/api/headlines')return hubFeeds()
     if(u.pathname.startsWith('/api/recovery/'))return recoveryAPI(req,env,owner,u.pathname)
     if(u.pathname==='/api/community')return community(req,env,owner,key)
     if(u.pathname.startsWith('/api/files/books/'))return bookApi(env,key,{id:u.pathname.slice(17)},req)
@@ -67,7 +71,8 @@ export default {
     const rows=await db.prepare('SELECT body FROM records WHERE owner=?').bind(owner).all()
     const records=rows.results.map(r=>JSON.parse(r.body))
     if(req.method==='POST')await backup(env,key,records).catch(()=>{})
-    return Response.json(records,{headers:{'Cache-Control':'no-store'}})
+    if(req.headers.get('X-Active')==='1')await hubVisit(db,key)
+    return Response.json(records,{headers:{'Cache-Control':'no-store','X-Dashboard':master.admin?'1':'0'}})
   }
   const nonce=crypto.randomUUID().replaceAll('-','')
   const offline=u.pathname==='/offline-shell'

@@ -117,6 +117,8 @@ function bloomSticker(i){
  return '<svg class="bloomSticker pose'+i+'" viewBox="0 0 140 151" role="img" aria-label="'+bloomStickers[i]+'"><g class="bud"><g fill="'+colors[i]+'" stroke="#fff" stroke-width="2">'+petals+'</g><circle cx="70" cy="68" r="32" fill="#ffe89c" stroke="white" stroke-width="3"/><g fill="#382049">'+eyes+'<path d="M62 76q8 4 16 0q-8 16-16 0"/></g><g fill="#ff9a83"><ellipse cx="51" cy="74" rx="5" ry="3"/><ellipse cx="89" cy="74" rx="5" ry="3"/></g></g><text class="budProp" x="96" y="52" font-size="32">'+['👋','💪','💖','☕','🌟','💤','📚','🙌','🎉'][i]+'</text><rect x="6" y="116" width="128" height="29" rx="14" fill="#302348" stroke="white" stroke-width="3"/><text fill="white" x="70" y="136" text-anchor="middle" font-family="system-ui" font-weight="700" font-size="15">'+bloomStickers[i]+'</text></svg>'
 }
 function chatBody(text){
+ const quote=hubQuoted(text)
+ if(quote)return hubQuoteBox(quote[1])+esc(quote[2])
  if(/^Group call · [A-Z2-9]{10}$/.test(text))return btn('roomAccept:'+text.slice(-10),'Join group call · '+text.slice(-10),'soft')
  const m=/^\[Bloom sticker ([0-8])\] /.exec(text)
  return m?bloomSticker(+m[1]):esc(text)
