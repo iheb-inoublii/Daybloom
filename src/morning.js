@@ -89,7 +89,7 @@ function morningCalendar(){
  const a=document.createElement('a');a.download='Daybloom-morning.ics';a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
 }
 function musicChoice(){
- dialog('Study music',btn('amYT','YouTube · Video or playlist','primary')+btn('amSP','Spotify · Music and playlists','outline')+'<small>Playback is personal. The player stays on screen as you switch sections.</small>')
+ dialog('Study music',btn('radioBrowse',icon('radio',18)+'Live radio · Free','primary')+btn('amYT','YouTube · Video or playlist','outline')+btn('amSP','Spotify · Music and playlists','outline')+'<small>Playback is personal. The player stays on screen as you switch sections.</small>')
 }
 function musicPath(s){
  try{
@@ -118,7 +118,7 @@ const guideIndex=[
  ['Reminders','alert alarm notifications sounds','Create a reminder with a date and time. Open browser alerts to check permissions and sounds.'],
  ['News','cybersecurity cyber security morning briefing articles countries topics','Open Interests, pick topics and up to four countries, then set the time. Download the reminder for your calendar. Saved keeps articles for later.'],
  ['Focus','timer break pomodoro study block','Pick a task, start a 25-minute session and take a short break afterwards. Use the long break after four rounds.'],
- ['Music','youtube spotify song playlist listen audio','Choose Music in Today or Focus. Pick YouTube and paste a video or playlist link, or choose Spotify to connect your account.'],
+ ['Music','radio youtube spotify song playlist listen audio','Open Music in Today or Focus. Pick Live radio and star a station to save it. For YouTube, paste a link and tap Show controls to expand the player.'],
  ['Phone break','scrolling addiction distraction blocker iphone','Start a phone-free challenge and log distractions. Use the blocker instructions to connect your devices.'],
  ['Study Center','subjects exam studying courses','Create a subject. Add related materials and plan your next study session.'],
  ['Notes & quiz','anki notes flashcards cards pdf review memorize','Create a note and enter one question = answer per line. Review due cards and rate how hard each answer was.'],
@@ -173,7 +173,7 @@ function morningAction(a,id){
  case 'amDismiss':return change({...data.dailyIssue,dismissed:true})
  case 'amMore':morningLimit+=10;return render()
  case 'amMusic':return musicChoice()
- case 'amSP':modal.close();if(ytDock)closeTunes();if(spAuth())return spOpen().catch(spError);return tunesSetup()
+ case 'amSP':modal.close();if(ytDock||radioDock)closeTunes();if(spAuth())return spOpen().catch(spError);return tunesSetup()
  case 'amYT':return musicYT()
  case 'amHelp':return guideChat()
  case 'amBrowse':return guideChat('Browse features')

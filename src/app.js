@@ -488,6 +488,7 @@ document.addEventListener('click',async e=>{
  const [a,id]=b.dataset.action.split(':'),x=find(id),t=timer()
  if(a.startsWith('am'))return morningAction(a,id)
  if(a.startsWith('yt'))return ytControl(a)
+ if(a.startsWith('radio'))return radioAction(a,id)
  if(a.startsWith('hub'))return hubAct(a,id).catch(e=>toast(e.message))
  if(['dePhrase','deRun','deRetry','deGood','deHard'].includes(a))return deAction(a,id)
  if(a.startsWith('meal'))return mealAction(a,id)

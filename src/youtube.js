@@ -14,7 +14,7 @@ function ytLoad(){
  return ytReady
 }
 function ytMove(d,x,y){
- if(ytDock!==d)return
+ if(ytDock!==d&&radioDock!==d)return
  const h=d.host,v=window.visualViewport
  const left=(v?.offsetLeft||0)+6,top=(v?.offsetTop||0)+6
  const right=left+(v?.width||innerWidth)-12,bottom=top+(v?.height||innerHeight)-12
@@ -84,6 +84,8 @@ function ytMount(path,link){
  '<div class="ytBody"><iframe id="ytFrame" title="YouTube player" referrerpolicy="strict-origin-when-cross-origin" width="100%" height="205" src="https://www.youtube-nocookie.com/embed/'+esc(path)+'&amp;enablejsapi=1&amp;origin='+encodeURIComponent(location.origin)+'" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>'+
  '<div class="ytTransport" hidden>'+ib('ytPlay','play','Play','primary')+(playlist?ib('ytNext','skip-forward','Next song'):'')+ib('ytMute','volume-2','Mute')+'<input type="range" min="0" max="100" step="1" aria-label="YouTube volume"></div>'+
  '<div class="ytFoot"><a target="_blank" rel="noopener noreferrer" href="'+esc(link)+'">YouTube ↗</a>'+btn('ytHide','Pause & hide','link')+'</div></div>'
+ host.classList.add('ytBare')
+ host.querySelector('[data-action="ytBare"]').textContent='Show controls'
  ytDraggable(d)
  const frame=host.querySelector('iframe'),slider=host.querySelector('input')
  slider.oninput=()=>{

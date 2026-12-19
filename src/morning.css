@@ -8,7 +8,7 @@ article.hubStory:has(.amPhoto:not([hidden])){grid-template-rows:auto auto 1fr au
 .amToday .link{display:grid;min-width:0;text-align:left;justify-content:start;padding:4px;gap:4px}.amToday strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}.amToday small{color:var(--purple)}
 .amHelper{position:fixed;right:20px;bottom:20px;border-radius:50%;background:var(--accent);box-shadow:0 4px 16px #21165530;color:white;z-index:5;width:45px;height:45px;min-height:45px;padding:0}
 .amHelper:hover{background:var(--purple);color:var(--panel)}
-body:has(#tunesDock:not([hidden],.ytPanel),#callDock:not([hidden]),.shade) .amHelper,.immerse .amHelper{display:none}
+body:has(#tunesDock:not([hidden],.ytPanel,.rdPlayer),#callDock:not([hidden]),.shade) .amHelper,.immerse .amHelper{display:none}
 body:has(#tunesDock.ytPanel) .amHelper{z-index:7}
 dialog:has(#amChat){margin:auto 18px 22px auto;max-width:min(400px,calc(100vw - 32px));padding:20px}
 #amChat{overflow:auto;max-height:40dvh;padding-right:4px}
