@@ -83,7 +83,7 @@ function render(){
  $('#app').innerHTML=`
  ${menu?'<div class="shade" data-action="menu"></div>':''}
  <aside class="frame${prefs().frame||0} ${menu?'visible':''}"><div class="brand">${logo}Daybloom<small class="versionTag">3.0</small></div>
- <nav>${navigation3()}<small>Personal</small>${btn("go:Garden",icon("sprout",19)+"Garden",page==="Garden"?"active":"")}${btn("vQuests",icon("trophy",19)+"Daily quests")}</nav>
+ <nav>${navigation3()}<small>Personal</small>${personalNav()}${btn("vQuests",icon("trophy",19)+"Daily quests")}</nav>
  <div class="bottom">
  ${btn('rewards',`<div class="row"><i class="medal">${icon('trophy',22)}</i><div><b>Level ${level}</b><small>${total%100} / 100 XP</small></div>${icon('chevron-right',17)}</div>${progress(total%100)}`,'reward')}
  ${btn('settings',(prefs().photo?'<img class="miniPhoto" src="'+esc(prefs().photo)+'">':icon('circle-user-round'))+esc(data.prefs.name||'Account'),'settings')}</div></aside>

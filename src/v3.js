@@ -1,6 +1,10 @@
 // Section labels are independent of stored page and action names.
 function sections3(){
- return {Today:['My day','News','Money',...(hubOwner?['Admin']:[]),'Planner','Life Missions','Reminders','Progress','Insights'],Learn:['Study Center','Notes & quiz','German','Library'],Focus:['Focus','Phone break','Study rooms'],Career:['Career'],Health:['Fitness','Recipes','Training','Health log','Habits'],Social:['Friends','Games','Study rooms']}
+ return {Today:['My day',...(hubOwner?['Admin']:[]),'Planner','Life Missions','Reminders','Insights'],News:['News'],Learn:['Study Center','Notes & quiz','German','Library'],Focus:['Focus','Phone break','Study rooms'],Career:['Career'],Health:['Fitness','Recipes','Training','Health log','Habits'],Social:['Friends','Games','Study rooms']}
+}
+const personalPages=['Garden','Progress','Money']
+function personalNav(){
+ return personalPages.map(p=>btn('go:'+p,icon(nav[p],19)+p,page===p?'active':'')).join('')
 }
 function navigation3(dock=false){
  const groups=sections3()

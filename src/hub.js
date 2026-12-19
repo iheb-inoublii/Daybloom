@@ -77,7 +77,8 @@ function hubNews(){
  const story=(x,i)=>{
  const savedItem=saved.find(r=>r.link===x.link)
  if(!/^https:\/\//i.test(x.link))return ''
- return '<article class="card hubStory"><small>'+esc(x.topic)+' · '+esc(x.source)+' · '+new Date(x.at).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})+'</small><a target="_blank" rel="noopener noreferrer" href="'+esc(x.link)+'">'+esc(x.title)+' ↗</a>'+btn(savedItem?'hubForget:'+savedItem.id:'hubSave:'+d.articles.indexOf(x),savedItem?'Saved ✓':'Save','soft')+'</article>'
+ const brief=x.brief||d?.articles.find(t=>t.link===x.link)?.brief
+ return '<article class="card hubStory"><small>'+esc(x.topic)+' · '+esc(x.source)+' · '+new Date(x.at).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})+'</small><div><a target="_blank" rel="noopener noreferrer" href="'+esc(x.link)+'">'+esc(x.title)+' ↗</a>'+(brief?'<p>'+esc(brief)+'</p>':'')+'</div>'+btn(savedItem?'hubForget:'+savedItem.id:'hubSave:'+d.articles.indexOf(x),savedItem?'Saved ✓':'Save','soft')+'</article>'
  }
  return pane('Daily briefing',strip(...['All','IT','World','Saved'].map(x=>btn('hubTopic:'+x,x,hubTopic===x?'primary':'outline')))+'<p>'+(d?.time?'Checked '+new Date(d.time).toLocaleString()+' · Updates every 15 minutes while open.':'Headlines from BBC News, The Guardian and Ars Technica')+'</p>',btn('hubNews','Refresh','soft'))+(list.length?'<div class="hubGrid">'+list.map(story).join('')+'</div>':pane(hubTopic,hubTopic==='Saved'?'Save headlines to read later.':!d?'Checking the feeds…':'Feeds unavailable. Try refreshing in a few minutes.'))
 }

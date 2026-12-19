@@ -60,6 +60,20 @@ async function hubFeeds(){
  if(!hubLoading)hubLoading=hubRead().finally(()=>hubLoading=null)
  return json(await hubLoading)
 }
+function hubBrief(raw,title){
+ const entities={lt:'<',gt:'>',nbsp:' ',quot:'"',apos:"'",rsquo:'’',lsquo:'‘',ldquo:'“',rdquo:'”',ndash:'–',mdash:'—',amp:'&',hellip:'…'}
+ const text=raw.slice(0,12000).replace(/&(#x[\da-f]+|#\d+|[a-z]+);/gi,(m,k)=>{
+  if(k[0]!=='#')return entities[k.toLowerCase()]??m
+  const n=Number(k.slice(1).replace(/^x/i,'0x'))
+  return n>0&&n<=0x10ffff?String.fromCodePoint(n):''
+ }).replace(/<\/(?:p|li|div)>|<br\s*\/?>/gi,'\n').replace(/<[^>]*>/g,' ')
+ const parts=text.split(/\n/).map(x=>x.replace(/\s+/g,' ').trim()).filter(x=>x.length>20&&x!==title&&!/^(?:•|continue reading|read more|sign up|follow our)/i.test(x))
+ let brief=parts[0]||''
+ if(brief.length<90&&parts[1]&&parts[1].length+brief.length<300)brief+=' '+parts[1]
+ if(brief.length<=300)return brief
+ const cut=brief.slice(0,298),stop=cut.search(/[.!?](?=\s[^.!?]*$)/)
+ return stop>=90?cut.slice(0,stop+1):cut.replace(/\s+\S*$/,'')+'…'
+}
 async function hubRead(){
  const feeds=[
  ['World','BBC News','https://feeds.bbci.co.uk/news/world/rss.xml'],
@@ -74,7 +88,8 @@ async function hubRead(){
    return (await r.text()).split(/<item(?:\s[^>]*)?>/i).slice(1,21).flatMap(s=>{
     const field=t=>(s.split('<'+t+'>')[1]?.split('</'+t+'>')[0]||'').replace(/<!\[CDATA\[|\]\]>/g,'').trim().replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'")
     const title=field('title'),link=field('link').split('#')[0],at=Date.parse(field('pubDate'))
-    return title&&/^https:\/\/(?:www\.)?(?:bbc\.com|bbc\.co\.uk|theguardian\.com|arstechnica\.com)\//i.test(link)&&at?[{title,link,at,source,topic}]:[]
+    const brief=hubBrief(field('description'),title)||hubBrief(field('content:encoded'),title)
+    return title&&/^https:\/\/(?:www\.)?(?:bbc\.com|bbc\.co\.uk|theguardian\.com|arstechnica\.com)\//i.test(link)&&at?[{title,link,at,source,topic,brief}]:[]
    })
   }catch{return []}
  }))).flat().sort((a,b)=>b.at-a.at)
