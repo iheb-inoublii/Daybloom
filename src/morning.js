@@ -101,7 +101,7 @@ function musicPath(s){
  }catch{return ''}
 }
 function musicYT(){
- dialog('Play YouTube',field('Video or playlist link','link',data.ytStudy?.link||'','url','required placeholder="https://youtu.be/…"')+check('save','Remember this link',!!data.ytStudy)+'<small>Paste a playlist to skip between songs. Mini keeps playing with a smaller video. Hide pauses playback. On iPhone, use the device volume buttons.</small>',v=>{
+ dialog('Play YouTube',field('Video or playlist link','link',data.ytStudy?.link||'','url','required placeholder="https://youtu.be/…"')+check('save','Remember this link',!!data.ytStudy)+'<small>Drag the dotted handle to move the player. Hide controls keeps the music playing. Pause &amp; hide hides the whole video. Use a playlist to skip songs.</small>',v=>{
  const path=musicPath(v.link)
  if(!path){toast('Use a YouTube video or playlist link');return false}
  if(v.save)change({kind:'ytStudy',id:'ytStudy',link:v.link})

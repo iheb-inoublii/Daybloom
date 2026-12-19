@@ -13,6 +13,58 @@ function ytLoad(){
  })
  return ytReady
 }
+function ytMove(d,x,y){
+ if(ytDock!==d)return
+ const h=d.host,v=window.visualViewport
+ const left=(v?.offsetLeft||0)+6,top=(v?.offsetTop||0)+6
+ const right=left+(v?.width||innerWidth)-12,bottom=top+(v?.height||innerHeight)-12
+ const bar=$('.mobileDock')?.getBoundingClientRect()
+ const floor=bar?.height&&bar.top>top?Math.min(bottom,bar.top-6):bottom
+ const w=h.offsetWidth,height=h.offsetHeight
+ const clamp=(a,b,n)=>Math.max(a,Math.min(b,n))
+ const maxX=right-w,maxY=Math.max(top,Math.min(bottom-height,Math.max(floor-height,top)))
+ let px=clamp(left,maxX,x??d.x??maxX-8),py=clamp(top,maxY,y??d.y??maxY-8)
+ // Reserve the help button's corner, even while the app redraws navigation.
+ const gap=innerWidth<=1010?64:78
+ if(px+w>right-gap&&py+height>floor-gap){
+  if(maxY-gap>=top&&(maxX-gap<left||py-maxY<=px-maxX))py=maxY-gap
+  else if(maxX-gap>=left)px=maxX-gap
+ }
+ d.x=px;d.y=py
+ Object.assign(h.style,{left:px+'px',top:py+'px',right:'auto',bottom:'auto'})
+}
+function ytDraggable(d){
+ const handle=d.host.querySelector('.ytGrip')
+ let drag=null
+ handle.onpointerdown=e=>{
+  if(!e.isPrimary||e.button!==0)return
+  const r=d.host.getBoundingClientRect()
+  handle.setPointerCapture(e.pointerId)
+  drag={id:e.pointerId,x:e.clientX-r.left,y:e.clientY-r.top}
+ }
+ handle.onpointermove=e=>{
+  if(drag?.id===e.pointerId)ytMove(d,e.clientX-drag.x,e.clientY-drag.y)
+ }
+ handle.onlostpointercapture=()=>{drag=null}
+ handle.onkeydown=e=>{
+  const delta={ArrowLeft:[-16,0],ArrowRight:[16,0],ArrowUp:[0,-16],ArrowDown:[0,16]}[e.key]
+  if(!delta)return
+  e.preventDefault();ytMove(d,d.x+delta[0],d.y+delta[1])
+ }
+ const fit=()=>ytMove(d)
+ const watcher=new ResizeObserver(fit)
+ watcher.observe(d.host)
+ window.addEventListener('resize',fit)
+ window.visualViewport?.addEventListener('resize',fit)
+ window.visualViewport?.addEventListener('scroll',fit)
+ d.detach=()=>{
+  watcher.disconnect()
+  window.removeEventListener('resize',fit)
+  window.visualViewport?.removeEventListener('resize',fit)
+  window.visualViewport?.removeEventListener('scroll',fit)
+ }
+ fit()
+}
 function ytDispose(){
  const d=ytDock
  if(!d)return
@@ -20,16 +72,19 @@ function ytDispose(){
  clearInterval(d.tick)
  clearTimeout(d.pauseTimer)
  d.player?.destroy?.()
- d.host.classList.remove('ytMini','ytHidden','ytPanel')
+ d.detach?.()
+ for(const side of ['left','right','top','bottom'])d.host.style.removeProperty(side)
+ d.host.classList.remove('ytMini','ytHidden','ytPanel','ytBare')
 }
 function ytMount(path,link){
  const host=$('#tunesDock'),playlist=path.includes('list=')
  const d=ytDock={host,playlist,ready:false,hidden:false,player:null}
  host.hidden=false;host.classList.remove('folded');host.classList.add('ytPanel')
- host.innerHTML='<div class="tunesHead">'+btn('ytMini','Mini','soft','Compact video')+btn('ytHide','Hide','link','Pause and hide video')+btn('amMusic','Change','link')+ib('tunesClose','x','Close YouTube')+'</div>'+
+ host.innerHTML='<div class="tunesHead"><button type="button" class="ytGrip" title="Drag to move" aria-label="Move player by dragging or using arrow keys">⠿</button>'+btn('ytMini','Mini','soft','Compact video')+btn('ytBare','Hide controls','link')+btn('amMusic','Change','link')+ib('tunesClose','x','Close YouTube')+'</div>'+
  '<div class="ytBody"><iframe id="ytFrame" title="YouTube player" referrerpolicy="strict-origin-when-cross-origin" width="100%" height="205" src="https://www.youtube-nocookie.com/embed/'+esc(path)+'&amp;enablejsapi=1&amp;origin='+encodeURIComponent(location.origin)+'" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>'+
  '<div class="ytTransport" hidden>'+ib('ytPlay','play','Play','primary')+(playlist?ib('ytNext','skip-forward','Next song'):'')+ib('ytMute','volume-2','Mute')+'<input type="range" min="0" max="100" step="1" aria-label="YouTube volume"></div>'+
- '<a target="_blank" rel="noopener noreferrer" href="'+esc(link)+'">Open in YouTube ↗</a></div>'
+ '<div class="ytFoot"><a target="_blank" rel="noopener noreferrer" href="'+esc(link)+'">YouTube ↗</a>'+btn('ytHide','Pause & hide','link')+'</div></div>'
+ ytDraggable(d)
  const frame=host.querySelector('iframe'),slider=host.querySelector('input')
  slider.oninput=()=>{
   if(!d.ready)return
@@ -75,8 +130,8 @@ function ytHideNow(d){
  clearTimeout(d.pauseTimer)
  d.hiding=false;d.hidden=true
  d.host.classList.add('ytHidden')
- const b=d.host.querySelector('[data-action="ytHide"]')
- b.textContent='Show YouTube';b.title='Show YouTube';b.setAttribute('aria-label',b.title)
+ const b=d.host.querySelector('[data-action="ytBare"]')
+ b.textContent=d.playOnShow?'Show & play':'Show YouTube'
 }
 function ytControl(a){
  const d=ytDock
@@ -90,9 +145,14 @@ function ytControl(a){
  if(a==='ytShow'||d.hidden){
   if(d.resume)return d.resume()
   d.hidden=false;h.classList.remove('ytHidden')
-  const b=h.querySelector('[data-action="ytHide"]')
-  b.textContent='Hide';b.title='Pause and hide video';b.setAttribute('aria-label',b.title)
+  h.querySelector('[data-action="ytBare"]').textContent='Hide controls'
+  if(d.playOnShow&&d.ready){d.playOnShow=false;p.playVideo()}
   ytPaint(d);return
+ }
+ if(a==='ytBare'){
+  const bare=h.classList.toggle('ytBare')
+  h.querySelector('[data-action="ytBare"]').textContent=bare?'Show controls':'Hide controls'
+  ytMove(d);return
  }
  if(a==='ytHide'){
   if(!d.ready){
@@ -102,7 +162,8 @@ function ytControl(a){
    d.resume=()=>{const link=h.querySelector('a').href,path=musicPath(link);closeTunes();ytMount(path,link)}
    return ytHideNow(d)
   }
-  if(![1,3].includes(p.getPlayerState()))return ytHideNow(d)
+  d.playOnShow=[1,3].includes(p.getPlayerState())
+  if(!d.playOnShow)return ytHideNow(d)
   d.hiding=true;clearTimeout(d.pauseTimer)
   d.pauseTimer=setTimeout(()=>{if(d.hiding){d.hiding=false;toast('Pause the video first, then tap Hide.')}},2000)
   p.pauseVideo();return
