@@ -193,11 +193,42 @@ function focusPage(){
  return `<div class="zen"><div class="tools" style="justify-content:flex-end;margin-bottom:12px">${btn('moreBlocker',icon('shield-check',16)+'<span id="blockerState">Set up website blocker</span>','soft')}${alertLabel()}</div>${focusCard()}<section class="card gap">${title("Today's sessions",'<b>'+duration(list.length*25)+'</b>')}
  ${list.map(x=>'<div class="line">'+icon('circle-check')+esc(x.name)+'<small>'+new Date(x.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+'</small></div>').join('')||empty('headphones','Ready when you are','Take a 5-minute break after each focus session and 15 minutes after four.')}</section></div>`
 }
-function paintTimer(){
+// The v2 extension accepts one deadline and rejects older revisions. Share
+// the merged clock across tabs without turning a group round into a personal timer.
+let lastBlockClock={}
+function blockerClock(t,round,previous){
+ const now=Date.now(),key='daybloom.blockClock.'+account
+ let state=lastBlockClock.key===key?lastBlockClock:{}
+ try{state=JSON.parse(localStorage.getItem(key))||state}catch{}
+ const next={...state,key}
+ if((t.focusRevision||0)>=(state.personalRev||0)){
+  next.personalRev=t.focusRevision||0
+  next.personal=t.mode==='Focus'?t.end||0:0
+ }
+ // Keep the first local deadline stable through polling jitter and End early.
+ if(round&&!round.direct&&!round.game&&round.mins===25&&round.end>round.now){
+  if(state.remote!==round.end){
+   next.remote=round.end
+   next.group=now+Math.min(1500000,round.end-round.now)
+  }
+ }else if(previous?.end&&previous.end===state.remote){
+  next.remote=next.group=0
+ }
+ if(next.group<=now)next.remote=next.group=0
+ const end=Math.max(next.personal||0,next.group||0)
+ next.until=end>now?end:0
+ if(next.until!==state.until)next.revision=Math.max(now,(state.revision||0)+1)
+ if(JSON.stringify(next)!==JSON.stringify(state)){
+  lastBlockClock=next
+  try{localStorage.setItem(key,JSON.stringify(next))}catch{}
+ }
+ return [next.until,next.revision||0].join(',')
+}
+function paintTimer(round,previous){
  let t=timer(),left=remaining(t),time=clock(left)
  const root=document.documentElement
  if(root&&ready&&data.prefs&&!signedOut){
-  const clockValue=[t.mode==='Focus'&&t.end>Date.now()?t.end:0,t.focusRevision||0].join(',')
+  const clockValue=blockerClock(t,round,previous)
   if(root.dataset.focusClock!==clockValue)root.dataset.focusClock=clockValue
   const label=$('#blockerState')
   if(label)label.textContent=root.dataset.blockerStatus||(/iPhone|iPad|iPod/.test(navigator.userAgent)?'iPhone app blocker':'Set up website blocker')
