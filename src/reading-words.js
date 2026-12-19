@@ -109,7 +109,10 @@ function libWordBox(r,word){
 }
 function libSpeak(word,lang){
  if(lang==='de')return speakWord(word)
- ++speechTicket;stopGerman()
+ const ticket=++speechTicket;stopGerman()
+ if(readingAvailable(lang))return naturalSpeak(word,ticket,lang,device)
+ device()
+ function device(){
  const synth=window.speechSynthesis
  const fail=()=>toast('Install a '+libLanguages[lang]+' speech voice on this device and try again.')
  if(!synth||!window.SpeechSynthesisUtterance)return fail()
@@ -120,6 +123,7 @@ function libSpeak(word,lang){
  u.lang=voice?.lang||({en:'en-US',fr:'fr-FR',ar:'ar-SA'})[lang];u.rate=.85
  u.onerror=e=>{if(!['interrupted','canceled'].includes(e.error))fail()}
  synth.speak(u)
+ }
 }
 const libVocabulary=()=>all('note').filter(n=>n.libFrom).flatMap(n=>cards(n).map(c=>({...c,lang:n.libFrom,target:n.libTo})))
 async function libDefinition(word,lang,follow=true){

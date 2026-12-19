@@ -154,7 +154,7 @@ function memoDraw(s){
  const sentence=stage===1
  body=(sentence?'<p>Sentence '+(part+1)+' / '+parts.length+' · Listen, look away and repeat it aloud.</p>'+box(esc(parts[part])):box(memoMask(s,'read')))+
  strip(btn('memoPlay',icon('volume-2',17)+(sentence?'Listen':'Read aloud'),'soft'),sentence?btn('memoLoop','Loop','outline'):'',sentence?btn('memoShadow','Shadow','outline'):'',btn('memoStop','Stop','link'))+
- '<p id="voiceState" role="status">'+(x.lang==='German'?'German voice · Thorsten may download about 93 MB on first use.':'Uses an available '+x.lang+' voice on your device.')+'</p>'+
+ readingDetails(x.lang)+'<p id="voiceState" role="status">'+(x.lang==='German'?'German voice · Thorsten may download about 93 MB on first use.':readingAvailable(memoLanguages[x.lang].slice(0,2))?readingModels[memoLanguages[x.lang].slice(0,2)]+' · First play may download 93 MB.':'Uses an available '+x.lang+' voice on your device.')+'</p>'+
  (sentence?'<details><summary>My meaning or translation</summary><textarea id="mmMeaning" maxlength="350" rows="3" dir="auto" placeholder="Explain this sentence in your own words…">'+esc(x.meanings?.[part])+'</textarea>'+btn('memoMeaning','Save note','soft')+'</details><small>Shadow plays the sentence, leaves time for you to repeat it, then plays it again.</small>'+strip(part?btn('memoBack','Previous','outline'):'',part+1<parts.length?btn('memoForward','Next sentence','primary'):next,btn('memoSplit','Practice this sentence','soft')):next)
  }else if(stage===2){
  const ranked=memoShuffle(words.map((_,i)=>i)).sort((a,b)=>(x.weak[b]||0)-(x.weak[a]||0))
@@ -244,6 +244,10 @@ function memoSay(s){
  if(s.x.lang==='German'){l.ticket=speechTicket+1;speakWord(text);return}
  const ticket=l.ticket=++speechTicket
  stopGerman()
+ const code=lang.slice(0,2)
+ if(readingAvailable(code))return naturalSpeak(text,ticket,code,device)
+ device()
+ function device(){
  try{
   const voices=speechSynthesis.getVoices(),voice=voices.find(v=>v.lang===lang)||voices.find(v=>v.lang.toLowerCase().split(/[-_]/)[0]===lang.split('-')[0])
   if(voices.length&&!voice)throw Error()
@@ -252,6 +256,7 @@ function memoSay(s){
   u.rate=.88;u.onend=()=>memoVoiceEnd(ticket);u.onerror=()=>memoVoiceEnd(ticket,true)
   speechSynthesis.speak(u)
  }catch{s.loop=null;memoStatus('Install a '+s.x.lang+' speech voice on this device to listen.')}
+ }
 }
 function memoAppend(text){
  const el=$('#mmAnswer')

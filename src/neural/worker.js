@@ -1,6 +1,17 @@
-// Piper de_DE-thorsten-medium, local inference. No text leaves the worker.
+// Piper medium voices, local inference. No text leaves the worker.
 const assets={"voice":"https://huggingface.co/rhasspy/piper-voices/resolve/main/de/de_DE/thorsten/medium/de_DE-thorsten-medium.onnx","simd":"https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/ort-wasm-simd.wasm","ph":"https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize.wasm","data":"https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize.data"}
 const hashes={voice:'/ScOs9Hr+R12P4oPlJsbG+vf766hjDqvhXfdNFNuBk8=',ph:'t3fNEHqR0rzGoepG8sJqZip0BzlP6EWJGYrqqD3XqdY=',simd:'9TO18heQVj11VsYRw4NaxlhI7jJtomiarFTtfZzIxqQ=',data:'KfECXrI6W1wZLNFKbvvORQlAL/JlQFBy7m99Ggm3j4w='}
+// Use a single model per worker to limit memory on phones. Pin the
+// phoneme table and 22.05 kHz models to the classic Piper release.
+const language=new URLSearchParams(location.search).get('voice')
+const base='https://huggingface.co/rhasspy/piper-voices/resolve/375a0fe641dea077c2a47b4e9a056d6da521eed3/'
+if(language==='fr'){
+ assets.voice=base+'fr/fr_FR/siwis/medium/fr_FR-siwis-medium.onnx'
+ hashes.voice='ZB0asJfaK4ESjAdoEO2wUrOF3syL4zgYFIAqZKc7r5k='
+}else if(language==='en'){
+ assets.voice=base+'en/en_US/ljspeech/medium/en_US-ljspeech-medium.onnx'
+ hashes.voice='b1KnUeI0mr56dnNesJ3Bh1KYx36iNC/9L+95/4G4fyI='
+}
 let loaded=0,engine,pending,working=false
 async function asset(id){
  const cache=await self.caches?.open('daybloom-de-1').catch(()=>null)
@@ -40,9 +51,10 @@ async function load(){
 async function pronounce({session,ph,data},text,slow){
  const ids=[]
  const module=await createPiperPhonemize({wasmBinary:new Uint8Array(ph),getPreloadedPackage:()=>data,print:line=>{if(line.startsWith('{'))ids.push(...JSON.parse(line).phoneme_ids)}})
- module.callMain(['-l','de','--input',JSON.stringify([{text}]),'--espeak_data','/espeak-ng-data'])
+ module.callMain(['-l',language==='fr'?'fr':language==='en'?'en-us':'de','--input',JSON.stringify([{text}]),'--espeak_data','/espeak-ng-data'])
  if(!ids.length)throw Error('No phonemes')
- const result=await session.run({input:new ort.Tensor('int64',BigInt64Array.from(ids,BigInt),[1,ids.length]),input_lengths:new ort.Tensor('int64',BigInt64Array.of(BigInt(ids.length)),[1]),scales:new ort.Tensor('float32',Float32Array.of(.5,slow?1.17:1.05,.333),[3])})
+ const german=language==='de'
+ const result=await session.run({input:new ort.Tensor('int64',BigInt64Array.from(ids,BigInt),[1,ids.length]),input_lengths:new ort.Tensor('int64',BigInt64Array.of(BigInt(ids.length)),[1]),scales:new ort.Tensor('float32',Float32Array.of(german ? .5 : .667, slow ? 1.17 : german ? 1.05 : 1, german ? .333 : .8),[3])})
  return result.output.data
 }
 // German CTC model by Oliver Guhr, MIT. ONNX int8 export by Rafaelmstori.
