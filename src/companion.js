@@ -22,7 +22,7 @@ function cheerForWork(before,reason){
  cheerTimer=setTimeout(()=>card.remove(),3800)
 }
 const workBefore=()=>({...score(),balance:groveBalance()})
-const spotifyButton=()=>btn('tunesOpen',icon('headphones',17)+'Spotify','soft')
+const spotifyButton=()=>btn('tunesOpen',icon('headphones',17)+'Music','soft')
 const spotifyFocus='https://open.spotify.com/playlist/37i9dQZF1DWZeKCadgRdKQ'
 function spotifyPath(value){
  const cleaned=value.trim().replace(/^https:\/\/open\.spotify\.com\/user\/spotify\/playlist\//,'https://open.spotify.com/playlist/')
@@ -62,6 +62,5 @@ function tunesAction(a){
  if(a==='tunesFold')return host.classList.toggle('folded')
  if(a==='tunesFocus'){modal.close();return launchTunes(spotifyPath(spotifyFocus))}
  if(a==='tunesOpen'&&!host.hidden){host.classList.remove('folded');return}
- if(spAuth())return spOpen().catch(spError)
- tunesSetup()
+ musicChoice()
 }

@@ -91,7 +91,7 @@ function render(){
  <div class="flex controls">${btn('lifeSearch','<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>','ib notification','Search Daybloom')}${btn('rewards',`<span class="fire">${icon('flame',21)}</span>${streak} <span class="wide">day${streak===1?'':'s'}</span>`,'streak','Daily streak')}${inviteBell()}${action?btn(action[0],icon('plus',19)+'<span>'+action[1]+'</span>','primary',action[1]):''}</div></header>
  ${!online?'<div class="banner">Offline · Changes queued on this device. '+btn('retry','Retry')+'</div>':''}
  ${alerts.length?'<div class="banner">'+icon('bell')+esc(alerts[0]) +ib('dismiss','x','Dismiss')+'</div>':''}
- <div id="musicBar"></div>${sectionTabs()}${additions()}${pages[page]()}${page==='Phone break'?phoneExtra():''}${mobileDock()}
+ <div id="musicBar"></div>${sectionTabs()}${page==='My day'?strip(spotifyButton(),btn('dbTools','Customize','link')):''}${additions()}${pages[page]()}${page==='Phone break'?phoneExtra():''}${mobileDock()}${guideButton()}
  </div></main>`
  for(const key of openStages){const el=document.getElementById(key);if(el)el.open=true}
  if(room){syncSound();paintMusicStrip()}
@@ -106,7 +106,7 @@ function dashboard(){
  <div class="date">${esc(prefs().seasonBadge||"")}${icon('calendar-days',17)}${fmt(day(),{weekday:'long',month:'long',day:'numeric',year:'numeric'})}</div>
  <h2>Good ${g}${data.prefs.name?', '+esc(data.prefs.name):''}!</h2>
  <div class="goal"><div class="row"><span>${done} of ${list.length} tasks completed</span><strong>${pct}%</strong></div>${progress(pct)}</div></div>${myDayFriend()}</section>
- ${prefs().showStart?'<div class="banner">'+btn('dbWelcome','Welcome · Get started with Daybloom','link')+ib('dbDismiss','x','Dismiss welcome')+'</div>':''}${today3()}${bloomHome()}${dailyLine()}<div class="grid"><div class="stack"><section class="card taskcard">${title("Today's tasks",btn('go:Planner','Planner','link'))}
+ ${prefs().showStart?'<div class="banner">'+btn('dbWelcome','Welcome · Get started with Daybloom','link')+ib('dbDismiss','x','Dismiss welcome')+'</div>':''}${morningCard()}${today3()}${bloomHome()}${dailyLine()}<div class="grid"><div class="stack"><section class="card taskcard">${title("Today's tasks",btn('go:Planner','Planner','link'))}
  <div class="filters">${['All','To do','Done'].map((f,i)=>btn('filter:'+f,f+' <small>'+[list.length,list.length-done,done][i]+'</small>',filter===f?'chosen':'')).join('')}</div>
  ${taskRows(list.filter(t=>filter==='All'||Boolean(t.done)===(filter==='Done')))}
  ${btn('task',icon('plus',18)+'Add task','link add')}</section>
@@ -311,7 +311,7 @@ function notify(text,kind='other',stamp=0){
 }
 function tick(){
  if(!ready||!data.prefs)return
- extraAlarms();checkCardTime()
+ extraAlarms();checkCardTime();morningCheck()
  if(restUntil&&Date.now()>=restUntil){restUntil=0;notify('Rest complete')}
  if(today!==day()){if(date===today)date=day();today=day();render()}
  let t=timer()
@@ -476,7 +476,7 @@ function rewards(){
  dialog('Your rewards','<div class="question">'+icon('trophy',40)+'<h2>Level '+level+' · '+total+' XP</h2>'+progress(total%100)+'<p>'+streak+' day streak · '+(100-total%100)+' XP to level up</p></div>'+strip(btn('go:Garden','Visit garden','primary'),btn('groveLedger','XP breakdown','soft'))+'<p>Earn 10 XP per completed task, 20 per focus session and 5 for each recalled card, exercise entry, daily weigh-in, completed habit or phone break.</p>'+[[10,'sprout','First steps'],[100,'award','Building momentum'],[250,'flame','On fire'],[500,'mountain','Peak performer'],[1000,'gem','Daybloom champion']].map(([n,i,t])=>'<div class="line">'+icon(total>=n?i:'lock')+t+'<small>'+(total>=n?'Unlocked':n+' XP')+'</small></div>').join(''))
 }
 function settings(){
- dialog('Account & settings',profileCard()+(!profile&&!file&&(hubOwner||location.hash==='#owner')?btn(hubOwner?'go:Admin':'hubClaim',hubOwner?'Admin dashboard':'Owner setup','outline'):'')+strip(btn('rewards','Rewards','soft'),btn('dbPrivacy','Privacy','soft'))+quickSettings()+field('First name (optional)','name',data.prefs.name,'text','maxlength=24')+'<p>'+(file?'Local copy · Data stays in this browser.':online?'Private workspace · Syncs across your signed-in devices.':'Offline · Changes queued.')+'</p>'+btn('notifications',icon('bell')+'Browser alerts','soft')+'<p>Set up background alerts separately on each device. Calendar downloads are available in Reminders.</p>'+ (Object.values(data).some(x=>x.example)?btn('clear','Remove starter examples','outline'):'')+'<p>Download a personal copy of all your records.</p>'+btn('export',icon('download',16)+'Export data','outline')+strip(profile?btn('vDelete','Delete account','danger'):''),v=>change({...data.prefs,name:v.name}),'Save settings')
+ dialog('Account & settings',profileCard()+strip(btn('dbWelcome','Getting started','soft'),btn('amToggle',prefs().hideHelper?'Show help chat':'Hide help chat','soft'))+(!profile&&!file&&(hubOwner||location.hash==='#owner')?btn(hubOwner?'go:Admin':'hubClaim',hubOwner?'Admin dashboard':'Owner setup','outline'):'')+strip(btn('rewards','Rewards','soft'),btn('dbPrivacy','Privacy','soft'))+quickSettings()+field('First name (optional)','name',data.prefs.name,'text','maxlength=24')+'<p>'+(file?'Local copy · Data stays in this browser.':online?'Private workspace · Syncs across your signed-in devices.':'Offline · Changes queued.')+'</p>'+btn('notifications',icon('bell')+'Browser alerts','soft')+'<p>Set up background alerts separately on each device. Calendar downloads are available in Reminders.</p>'+ (Object.values(data).some(x=>x.example)?btn('clear','Remove starter examples','outline'):'')+'<p>Download a personal copy of all your records.</p>'+btn('export',icon('download',16)+'Export data','outline')+strip(profile?btn('vDelete','Delete account','danger'):''),v=>change({...data.prefs,name:v.name}),'Save settings')
 }
 document.addEventListener('change',e=>{
  if(e.target.name==='studyFocus')change({...timer(),study:e.target.checked})
@@ -486,6 +486,7 @@ document.addEventListener('change',e=>{
 document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-action]');if(!b)return
  const [a,id]=b.dataset.action.split(':'),x=find(id),t=timer()
+ if(a.startsWith('am'))return morningAction(a,id)
  if(a.startsWith('hub'))return hubAct(a,id).catch(e=>toast(e.message))
  if(['dePhrase','deRun','deRetry','deGood','deHard'].includes(a))return deAction(a,id)
  if(a.startsWith('meal'))return mealAction(a,id)

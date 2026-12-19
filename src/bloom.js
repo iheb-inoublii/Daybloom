@@ -49,10 +49,7 @@ function dbPetShop(){
  return pane(esc(p.name)+' · '+stage,blank(['Curious and playful','A gentle listener','Energetic and loyal','Clever and adventurous','Calm and thoughtful','A patient friend','A dreamy night owl'][i])+
  strip(...dbOutfits.map((name,j)=>btn('dbWear:'+j,name+(p.bond<[0,4,12,24][j]?' · '+[0,4,12,24][j]+' ♥':''),j===(p.look||0)?'soft':'outline')))+blank('Earn hearts by feeding and playing. Your pet grows at 4, 12 and 24 hearts.'))
 }
-function dbWelcome(){
- dialog('Welcome to Daybloom 2.0',blank('Start with one thing you want to finish today. Your companion grows as you make time for what matters.')+
- strip(btn('task','Add a task','primary'),btn('plan','Plan my day','soft'),btn('go:Study Center','Create a subject','soft'),btn('lifeOffline','Offline access','soft'),btn('notifications','Alerts','soft'),btn('dbClub','Friends & challenges','soft'),btn('moreCustomize','Choose a theme','soft')))
-}
+function dbWelcome(){return guideTour(0)}
 async function bloomAction(a,id,b){
  if(a==='dbSpace')return dbDecorShop()
  if(a==='dbDecor'){

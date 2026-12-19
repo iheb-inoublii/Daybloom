@@ -59,7 +59,7 @@ function sideWidgets(){
 }
 function dailyLine(){
  let next=bloomNext(),p=prefs()
- return '<div class="dailyLine">'+(p.hideQuote?'':'<div>'+icon('sparkles',19)+'<span>'+quote()+'</span>'+ib('moreQuote','refresh-cw','Another quote','',16)+'</div>')+'<div class="dbQuick">'+ib('go:Life Missions','target','Life Missions')+ib('tunesOpen','headphones','Spotify')+btn('dbTools',icon('settings',15)+'Customize','soft')+'</div>'+'</div>'
+ return '<div class="dailyLine">'+(p.hideQuote?'':'<div>'+icon('sparkles',19)+'<span>'+quote()+'</span>'+ib('moreQuote','refresh-cw','Another quote','',16)+'</div>')+'<div class="dbQuick">'+ib('go:Life Missions','target','Life Missions')+'</div>'+'</div>'
 }
 function mobileDock(){return '<div class="mobileDock">'+navigation3(true)+'</div>'}
 const periods=['Daily','Weekdays','Weekends','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday']
@@ -275,8 +275,9 @@ function additions(){
  }
  if(page==='My day')return ''
  if(page==='Study rooms'&&(room?.direct||room?.game))return ''
- if(['My day','Focus','Study rooms','Notes & quiz','Study Center'].includes(page))(buttons[page]??=[]).unshift(spotifyButton())
- return buttons[page]?strip(...buttons[page]):''
+ if(['Focus','Study rooms','Notes & quiz','Study Center'].includes(page))(buttons[page]??=[]).unshift(spotifyButton())
+ const actions=buttons[page]||[]
+ return actions.length>3?strip(...actions.slice(0,2),'<details class="amExtras"><summary>More</summary>'+strip(...actions.slice(2))+'</details>'):actions.length?strip(...actions):''
 }
 function phoneExtra(){
  const target=prefs().challenge||60,count=sum(lastDays(7),phoneMinutes)

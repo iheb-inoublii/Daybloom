@@ -1,4 +1,4 @@
-let hubOwner=false,hubStats,hubStorage,hubNewsData,hubTopic='All',hubMonth='',hubFilter='All',hubLoadingNews=false,hubReading=false
+let hubOwner=false,hubStats,hubStorage,hubNewsData,hubTopic='For you',hubMonth='',hubFilter='All',hubLoadingNews=false,hubReading=false
 const hubQuotes=new Map()
 const hubQuoted=t=>/^“(.{1,120}?)”\s+([\s\S]+)$/.exec(t||'')
 const hubQuoteBox=s=>'<div class="hubQuote"><strong>↩ Replying to</strong><div>'+esc(s)+'</div></div>'
@@ -61,26 +61,26 @@ function hubAdmin(){
 }
 async function hubReadNews(){
  if(hubLoadingNews)return
- hubLoadingNews=true
+ hubLoadingNews=true;const requested=JSON.stringify(morningPrefs())
  try{
-  const res=await personalFetch('/api/headlines',{headers:{'X-Daybloom':account}})
+  const res=await personalFetch('/api/headlines',{method:'POST',headers:{'X-Daybloom':account,'Content-Type':'application/json'},body:JSON.stringify({regions:morningPrefs().regions})})
   if(!res.ok)throw Error()
-  hubNewsData=await res.json()
+  const feed=await res.json();if(requested!==JSON.stringify(morningPrefs())){hubLoadingNews=false;return hubReadNews()}hubNewsData=feed;morningStore()
  }catch{hubNewsData={articles:[],time:0}}
  hubLoadingNews=false
- if(page==='News')render()
+ if(page==='News'||page==='My day')render()
 }
 function hubNews(){
  const d=hubNewsData,saved=all('hubStory')
  if(!d&&!hubLoadingNews)queueMicrotask(hubReadNews)
- const list=hubTopic==='Saved'?saved:(d?.articles||[]).filter(x=>hubTopic==='All'||x.topic===hubTopic)
+ const list=morningList(d,saved)
  const story=(x,i)=>{
  const savedItem=saved.find(r=>r.link===x.link)
  if(!/^https:\/\//i.test(x.link))return ''
  const brief=x.brief||d?.articles.find(t=>t.link===x.link)?.brief
- return '<article class="card hubStory"><small>'+esc(x.topic)+' · '+esc(x.source)+' · '+new Date(x.at).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})+'</small><div><a target="_blank" rel="noopener noreferrer" href="'+esc(x.link)+'">'+esc(x.title)+' ↗</a>'+(brief?'<p>'+esc(brief)+'</p>':'')+'</div>'+btn(savedItem?'hubForget:'+savedItem.id:'hubSave:'+d.articles.indexOf(x),savedItem?'Saved ✓':'Save','soft')+'</article>'
+ return '<article class="card hubStory">'+morningPicture(x,i)+'<small>'+esc(x.topic)+' · '+esc(x.source)+' · '+new Date(x.at).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})+'</small><div><a target="_blank" rel="noopener noreferrer" href="'+esc(x.link)+'">'+esc(x.title)+' ↗</a>'+(brief?'<p>'+esc(brief)+'</p>':'')+'</div>'+btn(savedItem?'hubForget:'+savedItem.id:'hubSave:'+i,savedItem?'Saved ✓':'Save','soft')+'</article>'
  }
- return pane('Daily briefing',strip(...['All','IT','World','Saved'].map(x=>btn('hubTopic:'+x,x,hubTopic===x?'primary':'outline')))+'<p>'+(d?.time?'Checked '+new Date(d.time).toLocaleString()+' · Updates every 15 minutes while open.':'Headlines from BBC News, The Guardian and Ars Technica')+'</p>',btn('hubNews','Refresh','soft'))+(list.length?'<div class="hubGrid">'+list.map(story).join('')+'</div>':pane(hubTopic,hubTopic==='Saved'?'Save headlines to read later.':!d?'Checking the feeds…':'Feeds unavailable. Try refreshing in a few minutes.'))
+ return morningHeader(d,list.length)+(list.length?'<div class="hubGrid">'+list.slice(0,morningLimit).map(story).join('')+'</div>'+(list.length>morningLimit?btn('amMore','More stories','outline'):''):pane(esc(hubTopic),hubTopic==='Saved'?'Save headlines to read later.':!d?'Checking the feeds…':'No matching stories yet. Check Explore or refresh in a few minutes.'))
 }
 
 const hubCats=['Needs','Food','Transport','Subscriptions','Pleasure','Savings','Other']
@@ -124,9 +124,9 @@ function hubFinance(a,id){
 let hubWorking=false
 async function hubAct(a,id){
  if(a==='hubCancel')return hubClear(id)
- if(a==='hubTopic'){hubTopic=id;return render()}
+ if(a==='hubTopic'){morningLimit=10;hubTopic=id;return render()}
  if(a==='hubNews')return hubReadNews()
- if(a==='hubSave'){const x=hubNewsData.articles[id];if(!all('hubStory').some(t=>t.link===x.link))change({...x,kind:'hubStory',id:uid()});return}
+ if(a==='hubSave'){const x=morningList(hubNewsData,all('hubStory'))[id];if(!x)return;if(!all('hubStory').some(t=>t.link===x.link))change({...x,kind:'hubStory',id:uid()});return}
  if(a==='hubForget')return change(remove(id))
  if(a==='hubClaim')return dialog('Activate owner dashboard','<p>Use your private one-time setup code while signed in with your ChatGPT account.</p>'+field('Setup code','code','','password','required autocomplete="off"'),v=>{
  hubRequest('claim',{code:v.code}).then(()=>{modal.close();hubOwner=true;nav.Admin='users';goto('Admin')}).catch(e=>toast(e.message));return false

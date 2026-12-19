@@ -76,6 +76,11 @@ function hubBrief(raw,title){
 }
 async function hubRead(){
  const feeds=[
+ ['Cybersecurity','The Hacker News','https://feeds.feedburner.com/TheHackersNews'],
+ ['Cybersecurity','BleepingComputer','https://www.bleepingcomputer.com/feed/'],
+ ['Business','BBC News','https://feeds.bbci.co.uk/news/business/rss.xml'],
+ ['Science','BBC News','https://feeds.bbci.co.uk/news/science_and_environment/rss.xml'],
+ ['Sport','BBC Sport','https://feeds.bbci.co.uk/sport/rss.xml'],
  ['World','BBC News','https://feeds.bbci.co.uk/news/world/rss.xml'],
  ['IT','BBC News','https://feeds.bbci.co.uk/news/technology/rss.xml'],
  ['World','The Guardian','https://www.theguardian.com/world/rss'],
@@ -87,9 +92,9 @@ async function hubRead(){
    if(!r.ok)return []
    return (await r.text()).split(/<item(?:\s[^>]*)?>/i).slice(1,21).flatMap(s=>{
     const field=t=>(s.split('<'+t+'>')[1]?.split('</'+t+'>')[0]||'').replace(/<!\[CDATA\[|\]\]>/g,'').trim().replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'")
-    const title=field('title'),link=field('link').split('#')[0],at=Date.parse(field('pubDate'))
+    const title=field('title').trim(),link=field('link').split('#')[0],at=Date.parse(field('pubDate'))
     const brief=hubBrief(field('description'),title)||hubBrief(field('content:encoded'),title)
-    return title&&/^https:\/\/(?:www\.)?(?:bbc\.com|bbc\.co\.uk|theguardian\.com|arstechnica\.com)\//i.test(link)&&at?[{title,link,at,source,topic,brief}]:[]
+    return title&&/^https:\/\/(?:www\.)?(?:bbc\.com|bbc\.co\.uk|theguardian\.com|arstechnica\.com|thehackernews\.com|bleepingcomputer\.com)\//i.test(link)&&at?[{title,link,at,source,topic,brief,image:morningImage(s)}]:[]
    })
   }catch{return []}
  }))).flat().sort((a,b)=>b.at-a.at)
