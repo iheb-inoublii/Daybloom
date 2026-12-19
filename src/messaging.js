@@ -239,7 +239,42 @@ setInterval(async()=>{
 },900)
 const messagePath=(scope,id)=>'/api/files/'+scope+'/message/'+id
 let filePosting=false
-async function messageAction(a,id){
+// Delegate to the conversation card because incoming messages can redraw the log.
+let dropCard,dropTimeout
+function clearChatDrop(){
+ clearTimeout(dropTimeout)
+ dropCard?.classList.remove('chatDropping')
+ dropCard=null
+}
+function chatFileDrag(e){
+ if(modal.open||!e.dataTransfer?.types.includes('Files'))return
+ const card=e.target.closest?.('#conversation,.conversation')
+ const scope=page==='Friends'&&card?.querySelector('#dmForm')?'dm':
+  page==='Study rooms'&&card?.querySelector('#chatForm')?'room':''
+ if(!scope)return
+ e.preventDefault()
+ if(e.type==='drop'){
+  clearChatDrop()
+  if(filePosting)return toast('Wait for your attachment to finish sending.')
+  const files=e.dataTransfer.files
+  if(files.length!==1)return toast('Drop one picture at a time.')
+  const f=files[0]
+  if(!/[.](png|gif|jpe?g|webp)$/i.test(f.name))return toast('Drop a JPG, PNG, GIF or WebP picture.')
+  if(!f.size||f.size>10000000)return toast('Choose a non-empty image up to 10 MB.')
+  return messageAction('msgAttach',scope,f)
+ }
+ e.dataTransfer.dropEffect='copy'
+ if(dropCard!==card){clearChatDrop();dropCard=card;card.classList.add('chatDropping')}
+ clearTimeout(dropTimeout)
+ dropTimeout=setTimeout(clearChatDrop,700)
+}
+document.addEventListener('dragover',chatFileDrag)
+document.addEventListener('dragleave',e=>{
+ if(dropCard?.contains(e.target)&&!dropCard.contains(e.relatedTarget))clearChatDrop()
+})
+document.addEventListener('dragend',clearChatDrop)
+document.addEventListener('drop',chatFileDrag)
+async function messageAction(a,id,initial){
  if(a==='msgPhoto'){
   const img=$('[data-action="msgPhoto:'+id+'"] img')
   if(img?.src?.startsWith('blob:'))dialog('Photo', '<img class="largePhoto" src="'+esc(img.src)+'" alt="'+esc(img.alt)+'">'+btn('msgGet:'+id,'Download','soft'))
@@ -311,6 +346,7 @@ async function messageAction(a,id){
   return false
  }
  function uploadDialog(){
+
  dialog(gif?'Send a GIF':'Send a file','<p>To <b>'+esc(recipient)+'</b>'+(group?' · Current and future room members can download it.':'')+'</p>'+
  (gif?'':btn('dbRecord',icon('video',16)+'Record video · 30s','soft'))+'<label>'+(gif?'Or upload your own GIF':'Choose a file')+'<input type="file" id="msgFile" accept="'+(gif?'image/gif,.gif':attachmentTypes)+'"></label><small>Up to 10 MB · Select a short video or other file</small><img id="photoDraft" hidden alt="Attachment preview">'+
  field('Message (optional)','caption',before,'text','maxlength='+(group?600:1000))+'<p id="fileStatus" role="status"></p>',v=>{
@@ -325,6 +361,12 @@ async function messageAction(a,id){
   if(!preview.hidden)preview.src=url=URL.createObjectURL(f)
  }
  picker.onchange=()=>draftImage(picker.files[0])
+ if(initial instanceof File){
+  const selection=new DataTransfer()
+  selection.items.add(initial)
+  picker.files=selection.files
+  draftImage(initial)
+ }
  modal.addEventListener('close',()=>{if(url)URL.revokeObjectURL(url)},{once:true})
  }
 }

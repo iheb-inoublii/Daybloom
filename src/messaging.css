@@ -103,3 +103,7 @@ body:has(#callDock.compact:not([hidden])) main{padding-bottom:90px}
  #chatForm input,#dmForm input{font-size:1rem}
 }
 
+
+.chatDropping{position:relative;outline:2px dashed var(--purple);outline-offset:-5px}
+.chatDropping::after{content:"Drop a picture to preview";position:absolute;inset:8px;display:grid;place-items:center;pointer-events:none;z-index:5;border-radius:16px;background:var(--tint);color:var(--purple);font-weight:700;text-align:center;padding:12px}
+#fileStatus{overflow-wrap:anywhere}
