@@ -1,0 +1,83 @@
+.mpSummary{display:grid;grid-template-columns:1fr 1fr;gap:18px;padding:20px;border-radius:20px;background:var(--tint);align-items:center;margin:14px 0 6px}
+.mpSummary h2{margin:4px 0;font-size:1.55rem}
+.mpSummary h2 small{font-size:.92rem}
+.mpSummary progress{display:block;width:100%;height:10px;accent-color:var(--accent);margin-bottom:6px}
+.mpSummary .tools{margin-top:8px}
+.mpFine{display:block;margin-bottom:16px}
+#mpSettings{display:grid;min-width:0;gap:14px}
+#mpSettings label{min-width:0}
+#mpSettings details{padding:10px 12px;border:1px solid var(--line);border-radius:12px}
+#mpSettings summary{cursor:pointer;font-weight:700}
+#mpSettings details p{font-size:.92rem;margin:8px 0}
+.mpChecks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.mpChecks label{font-size:.86rem}
+.mpHint{font-size:.88rem;color:var(--purple);font-weight:650;white-space:pre-wrap}
+.mpChoice{display:grid;grid-template-columns:30% 1fr;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.mpChoice .dishPic{aspect-ratio:1.1}
+.mpChoice small,.knBuy b small{display:block;margin:4px 0}
+#modal:has(#mpSettings){width:min(630px,96vw);max-width:96vw}
+@media(max-width:680px){.mpSummary{grid-template-columns:1fr;gap:8px;padding:15px}.mpSummary button{flex:auto}#modal:has(#mpSettings){padding:16px}.mpChecks{grid-template-columns:1fr}.knRow>div button{font-size:.8rem;padding:7px}.knBuy b{text-align:right}}
+.dishPic{position:relative;overflow:hidden;border-radius:14px;aspect-ratio:1.75;background:var(--tint);width:100%}
+.dishPic img{position:absolute;width:403.2%;max-width:none;height:auto;display:block}
+#recipeView .dishPic{aspect-ratio:2}
+.mealGrid .mealCard{padding:14px}
+.knTabs,.knDates,.knBuy,.knRow>div{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.knTabs{margin-bottom:20px}
+.knTabs button{flex:1;min-height:44px}
+.knDates,.knBuy{justify-content:space-between;margin:12px 0}
+.knDates>div{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;flex:1}
+.knDates .outline{font-size:1.5rem;min-width:44px}
+.kitchen summary{cursor:pointer;color:var(--purple);font-size:.87rem}
+.knWeek{margin-top:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:16px}
+.knWeek .knDay{padding:16px}
+.knDay h2{font-size:1rem}
+.knDay p{margin:12px 0}
+.knRow{display:grid;gap:7px;padding:12px 0;border-top:1px solid var(--line);margin-top:10px}
+.knRow button,#knOptions button{justify-self:start;text-align:left}
+.knRow button{min-height:36px}
+.knBuy{flex-direction:row;flex-wrap:nowrap;padding:9px 0;border-bottom:1px solid var(--line);cursor:pointer;font-weight:500}
+.knBuy span{flex:1}
+.knBuy input{width:21px;height:21px;accent-color:var(--accent)}
+.knBuy input:checked+span{text-decoration:line-through;color:var(--muted)}
+.knStats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
+.knStats>div{padding:14px;background:var(--tint);border-radius:14px;min-width:0}
+.knStats strong{font-size:1.4rem}
+.knStats progress{width:100%;height:10px;accent-color:var(--accent)}
+.knStats>div+div progress{accent-color:#17856e}
+.knLog{margin-top:16px}
+#knOptions{max-height:47dvh;overflow:auto;display:grid;gap:4px}
+#knOptions button{min-height:44px;justify-content:start;padding:9px 2px;border-bottom:1px solid var(--line);width:100%;border-radius:0}
+@media(max-width:550px){.knTabs{display:grid;gap:4px;grid-template-columns:repeat(4,1fr);margin-bottom:10px}.knTabs button{font-size:.77rem;padding:5px 3px}.card.kitchen{padding:14px}.kitchen .heading{margin-bottom:6px}.kitchen .mealFilters{margin:8px 0;gap:6px}.kitchen label{font-size:.77rem;gap:3px}.kitchen :is(select,input){padding:8px;height:40px}.kitchen h2{font-size:1.04rem}#mealResults>p{margin:9px 0}.knSummary .heading,.knDay .heading{flex-wrap:wrap}.knSummary .tools button{flex:auto}.knStats>div{padding:9px}.knStats strong{display:block}.knSummary{padding:14px}.knDates button{padding:6px 9px}}
+#credentials .passwordBox{display:flex;align-items:center;gap:7px;position:static;width:100%;min-width:0}
+#credentials .passwordBox input{padding-right:10px;flex:1;min-width:0;width:0}
+#credentials .passwordBox button{display:inline-flex;position:static;min-width:64px;min-height:44px;background:#eeeaff;color:#432a94;font-weight:700;opacity:1;padding:8px}
+#credentials #handleHint{line-height:1.45}
+.mealFilters{display:grid;grid-template-columns:1.5fr repeat(3,1fr);gap:10px;margin:18px 0}
+.mealFilters label,.mealCard{min-width:0}
+.mealGrid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,268px),1fr))}
+.mealCard,#recipeView{display:flex;flex-direction:column;gap:14px}
+.mealCard h2{font-size:1.18rem;line-height:1.35}
+.mealCard .heading,#recipeView .heading,#recipeView h3,#recipeView p{margin:0}
+#mealResults>p{margin:18px 0}
+.mealCard>.outline{margin-top:auto}
+.mealIcon{background:var(--tint);padding:9px 13px;border-radius:16px;font-size:1.65rem}
+.mealCard .soft{font-size:1.3rem;min-height:42px}
+.mealNumbers,.mealMacros{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:.84rem}
+.mealNumbers>*{border:1px solid var(--line);border-radius:8px;padding:5px 8px}
+.mealNumbers b,.mealMacros,.mealStore{background:var(--tint);color:var(--ink)}
+.mealMacros,.mealStore{border-radius:14px;padding:14px}
+.mealMacros>div{flex:1;text-align:center;min-width:56px}
+.mealMacros b,.mealMacros small{display:block}
+.mealMacros b{font-size:1rem}
+#mealAmounts{padding:0;margin:0}
+#mealAmounts li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}
+#mealAmounts b{white-space:nowrap}
+.mealSteps label{display:flex;align-items:flex-start;gap:10px;flex-direction:row;padding:12px 0;cursor:pointer;font-size:1rem;line-height:1.6;font-weight:500}
+.mealSteps input{width:20px;height:20px;flex-shrink:0;accent-color:var(--accent)}
+.mealSteps input:checked+span{text-decoration:line-through;color:var(--muted)}
+#recipeView a{color:var(--purple)}
+#recipeView summary{cursor:pointer}
+#recipeView .mealStore p{color:inherit;font-size:.92rem;margin-top:6px}
+#modal:has(#recipeView){width:min(640px,95vw);max-width:95vw}
+@media(max-width:900px){.mealFilters{grid-template-columns:1fr 1fr}.mealFilters select{padding-inline:7px}}
+@media(max-width:440px){#modal:has(#recipeView){padding:17px}.mealMacros{gap:4px;padding:10px 4px}.mealMacros>div{min-width:48px}.mealMacros small{font-size:.73rem}}

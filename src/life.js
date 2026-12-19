@@ -210,6 +210,7 @@ function endInterview(){
  const s=interviewSession
  if(!s)return
  interviewSession=null
+ if(s.tutor)tutorStop(s.tutor)
  s.cancel?.()
  speechTicket++;stopGerman()
  if(!localReady)releaseEar()
@@ -222,7 +223,7 @@ function stopAttempt(s){
  clearTimeout(s.limit);s.limit=null
  const stop=s.cancel;s.cancel=null;s.finish=null
  if(stop)stop()
- s.button.textContent='Practice aloud';s.button.removeAttribute('aria-pressed')
+ s.button.textContent=s.tutor?'Dictate':'Practice aloud';s.button.removeAttribute('aria-pressed')
  s.local.disabled=false
 }
 function offerLocal(s,message){
@@ -236,12 +237,13 @@ function answerText(s,value){
  if(!value?.trim())return speechNotice(s,'No words detected. Move closer to the microphone and retry.')
  s.input.value=value.trim()
  speechNotice(s,'Here’s what I heard. You can edit the text below.')
- s.input.form.requestSubmit()
+ if(!s.tutor)s.input.form.requestSubmit()
+ else speechNotice(s,'Check the transcript, then send it for text feedback.')
 }
 function dialogue(i){
  endInterview()
  const [q,a,en]=practiceLines[i]
- dialog(i<dbSceneStart?'German interview · '+(i+1)+' / '+dbSceneStart:dbScenes[i-dbSceneStart][0],
+ dialog(i>=deOffset?deTurn(i).x[2]+' · '+(deTurn(i).turn+1)+' / 3':i<dbSceneStart?'German interview · '+(i+1)+' / '+dbSceneStart:dbScenes[i-dbSceneStart][0],
  '<div class="interview"><div class="row wrapline"><h2 lang="de">'+q+'</h2>'+btn('lifeHear:'+i,icon('volume-2',17)+'Hear question','soft')+'</div>'+
  '<div class="question"><span lang="de">'+a+'</span><p>'+en+'</p></div>'+
  strip(btn('lifeModel:'+i,icon('volume-2',17)+'Hear answer','soft'),btn('lifeMic:'+i,'Practice aloud','outline'))+
@@ -249,15 +251,17 @@ function dialogue(i){
  '<details id="practiceOptions"><summary>On-device practice & privacy</summary><p>Standard recognition may send audio to your browser provider. On-device practice keeps audio here. It downloads about 133 MB the first time and may take a moment to process.</p>'+btn('lifeLocal','Use on-device German','soft')+(devicePractice&&(window.SpeechRecognition||window.webkitSpeechRecognition)?btn('lifeBrowser:'+i,'Use browser recognition','link'):'')+'</details>'+
  field('Your answer','spoken','','text','lang="de" autocomplete="off" placeholder="Speak or type in German"')+
  '<div id="heard" role="status"></div><small>Feedback compares words, not accent.</small></div>'+
- btn('lifeTalk:'+(i<dbSceneStart?(i+1)%dbSceneStart:dbSceneStart+(i-dbSceneStart+1)%dbScenes.length),'Next question','link'),v=>{
+ (i>=deOffset?'':btn('lifeTalk:'+(i<dbSceneStart?(i+1)%dbSceneStart:dbSceneStart+(i-dbSceneStart+1)%dbScenes.length),'Next question','link')),v=>{
  const words=s=>s.toLowerCase().normalize('NFC').replace(/ß/g,'ss').replace(/[^a-zäöü]+/g,' ').trim().split(/ +/).filter(Boolean)
  const said=words(v.spoken),expected=words(a)
  if(!said.length){$('#heard').textContent='Speak or type an answer first.';return false}
  const missing=expected.filter(word=>{const pos=said.indexOf(word);if(pos===-1)return true;said.splice(pos,1);return false})
+ if(i>=deOffset){deFeedback(i,said,missing);return false}
  $('#heard').textContent=missing.length?'Try these words again · '+missing.join(', '):'You included all the key words.'
  return false
  },'Compare words')
  const s=interviewSession={button:modal.querySelector('[data-action^="lifeMic:"]'),input:modal.querySelector('[name=spoken]'),info:$('#voiceState'),help:$('#practiceOptions'),local:modal.querySelector('[data-action="lifeLocal"]')}
+ if(i>=deOffset)deSetup(s,i)
  s.input.oninput=()=>{$('#heard').textContent=''}
  if(devicePractice||!window.SpeechRecognition&&!window.webkitSpeechRecognition){
   s.help.open=!localReady;s.device=true
@@ -275,11 +279,11 @@ function hearGerman(device=false){
  if(!s||!modal.open)return
  if(s.cancel){
   if(s.finish)s.finish()
-  else{stopAttempt(s);speechNotice(s,'Stopped. Tap Practice aloud to try again.')}
+  else{stopAttempt(s);speechNotice(s,s.tutor?'Stopped. Tap Dictate to try again.':'Stopped. Tap Practice aloud to try again.')}
   return
  }
  speechTicket++;stopGerman();clearTimeout(earTimeout)
- $('#heard').textContent=''
+ if(!s.tutor)$('#heard').textContent=''
  if(device){s.device=true;devicePractice=true}
  if(s.device){
   if(!device&&!localReady&&!devicePractice)return offerLocal(s,'Select Use on-device German below to download the speech model.')
@@ -338,7 +342,7 @@ function startLocal(s){
    if(data.ready){
     localReady=true;stopAttempt(s);s.help.open=false
     s.local.textContent='Start on-device practice'
-    speechNotice(s,'On-device German is ready. Tap Practice aloud to start.')
+    speechNotice(s,s.tutor?'On-device German is ready. Tap Dictate.':'On-device German is ready. Tap Practice aloud to start.')
     return
    }
    s.processing=false;answerText(s,data.text)

@@ -87,12 +87,12 @@ function callRecord(m){
  (missed?btn('phoneDial:'+chatThread,incoming?'Call back':'Retry','soft'):'')+'</div>'
 }
 function friendMessages(){
- return (circle.thread===chatThread?circle.messages:[]).map(m=>m.info?.call?callRecord(m):'<div data-mid="'+m.seq+'" class="bubble '+(m.mine?'own':'')+'" '+(!m.mine&&m.unread?'data-unseen="'+m.seq+'"':'')+'><div>'+(m.author&&!m.mine?'<b>'+esc(friendLabel(m.author))+'</b><br>':'')+(m.info?.pinned?'📌 ':'')+chatBody(m.message)+'</div>'+attachmentLink(m.attachment)+messageExtras(m,false)+'<small>'+new Date(m.sent).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})+'</small>'+(m.mine?currentFriend()?.group?receipt(m.views,true):receipt(!m.unread,false,m.delivered):'')+'</div>').join('')||empty('message-circle',circle.thread===chatThread?'Say hello':'Opening chat…')
+ return (circle.thread===chatThread?circle.messages:[]).map(m=>m.info?.call?callRecord(m):'<div data-mid="'+m.seq+'" class="bubble '+(m.mine?'own':'')+'" '+(!m.mine&&m.unread?'data-unseen="'+m.seq+'"':'')+'><div>'+(m.author&&!m.mine?'<b>'+esc(friendLabel(m.author))+'</b><br>':'')+(m.info?.pinned?'📌 ':'')+chatBody(m.message)+arcadeInvitation(m.message)+'</div>'+attachmentLink(m.attachment)+messageExtras(m,false)+'<small>'+new Date(m.sent).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})+'</small>'+(m.mine?currentFriend()?.group?receipt(m.views,true):receipt(!m.unread,false,m.delivered):'')+'</div>').join('')||empty('message-circle',circle.thread===chatThread?'Say hello':'Opening chat…')
 }
 function friendPanel(){
  const f=currentFriend()
  if(!f)return empty('messages-square','Direct messages','Select a friend to open your conversation.')
- return '<div class="row"><div class="flex" id="activePerson">'+friendIdentity(f)+'</div><div class="flex">'+(f.group?btn('talkMembers','Members','soft'):ib('phoneDial:'+f.thread,'phone-call','Voice call · Microphone on when answered','soft')+ib('friendOptions:'+f.thread,'ellipsis','Friend options'))+'</div></div>'+chatBar()+'<div id="dmLog" class="'+chatClass()+'" role="log">'+friendMessages()+'</div><div id="dmActivity" role="status">'+dmActivity(f)+'</div><form id="dmForm" class="flex">'+messageTools('dm')+'<input name="dm" maxlength="1000" required aria-label="Private message" placeholder="Write a message…" autocomplete="off" value="'+esc(drafts.get(f.thread))+'"><button class="primary" aria-label="Send private message">'+icon('send-horizontal',18)+'</button></form><small>Swipe right to reply · Latest 100 messages. Search for older messages.</small>'
+ return '<div class="row"><div class="flex" id="activePerson">'+friendIdentity(f)+'</div><div class="flex">'+(f.group?btn('talkMembers','Members','soft'):ib('phoneDial:'+f.thread,'phone-call','Voice call · Microphone on when answered','soft')+ib('friendOptions:'+f.thread,'ellipsis','Friend options'))+'</div></div>'+chatBar()+'<div id="dmLog" class="'+chatClass()+'" role="log">'+friendMessages()+'</div><div id="dmActivity" role="status">'+dmActivity(f)+'</div>'+hubPreview('d'+f.thread)+'<form id="dmForm" class="flex">'+messageTools('dm')+'<input name="dm" maxlength="1000" required aria-label="Private message" placeholder="Write a message…" autocomplete="off" value="'+esc(drafts.get(f.thread))+'"><button class="primary" aria-label="Send private message">'+icon('send-horizontal',18)+'</button></form><small>Swipe right to reply · Latest 100 messages. Search for older messages.</small>'
 }
 function friendsPage(){
  return '<section class="card friendIntro"><div><small>Share your '+(circle.label.startsWith('#')?'friend code':'username')+'</small><div class="flex"><h2>'+esc(circle.label?friendLabel(circle.label):'Connecting…')+'</h2>'+ib('friendCopy','copy','Copy my friend ID')+'</div></div>'+btn('friendAdd',icon('user-plus',18)+'Add friend','primary')+'</section><p>Only accepted friends can call, message you and see when you’re online. Open Message &amp; call alerts to enable notifications on this device when Daybloom is closed. Answering starts your microphone with the camera off.</p><div id="socialStatus" role="status">'+esc(circleError)+'</div><div class="friendGrid"><section id="friendsList" class="card">'+friendList()+'</section><section id="conversation" class="card">'+friendPanel()+'</section></div>'
@@ -186,16 +186,16 @@ window.addEventListener('blur',stopTyping)
 function finishDM(thread,pending){
  if(sendingDM.get(thread)!==pending)return
  sendingDM.delete(thread)
- if(drafts.get(thread)===pending.body){
-  drafts.delete(thread)
+ if(drafts.get(thread)===(pending.raw??pending.body)){
+  drafts.delete(thread);hubClear('d'+thread)
   if(chatThread===thread&&$('#dmForm input'))$('#dmForm input').value=''
  }
 }
-async function sendDM(f,body){
+async function sendDM(f,body,raw){
  if(!f||!body?.trim()||socialPosting)return
  stopTyping()
  const old=sendingDM.get(f.thread)
- const pending={id:old?.body===body?old.id:uid(),body}
+ const pending={id:old?.body===body?old.id:uid(),body,raw}
  sendingDM.set(f.thread,pending)
  paintDMActivity()
  if(await refreshSocial('send',{thread:f.thread,label:f.label,text:body,clientId:pending.id}))finishDM(f.thread,pending)
@@ -206,6 +206,6 @@ document.addEventListener('submit',async e=>{
  if(e.target.id!=='dmForm')return
  e.preventDefault()
  const f=currentFriend(),input=e.target.querySelector('input'),body=input.value
- await sendDM(f,body)
+ if(body.trim())await sendDM(f,hubCompose('d'+f.thread,body),body)
 })
 

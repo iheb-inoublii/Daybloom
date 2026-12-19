@@ -45,6 +45,8 @@ async function community(req,env,owner,key){
  const db=env.DB,sql=(q,...args)=>db.prepare(q).bind(...args),one=async(...q)=>(await sql(...q).all()).results[0]
  const uid=owner.startsWith('bloom:')?owner.slice(6):null,now=Date.now(),current=await fingerprint(req.headers.get('X-Device')||'')
  if(['pushInfo','pushOn','pushOff','pushTest'].includes(b.op))return pushAction(req,env,key,b)
+ if(['bookList','bookDelete','bookGrant'].includes(b.op))return bookApi(env,key,b)
+ if(b.op==='party')return partyApi(db,key,b)
  if(b.op==='deleteAccount')return deleteProfile3(env,owner,key,uid,b)
  if(b.op==='calendarLink'||b.op==='focusLink'){
   const table=b.op==='calendarLink'?'calendar_links':'focus_links'
@@ -146,6 +148,6 @@ function servePlus(path){
  if(path==='/manifest.webmanifest')return new Response(JSON.stringify({name:'Daybloom',short_name:'Daybloom',start_url:'/',scope:'/',display:'standalone',background_color:'#f8f9fd',theme_color:'#7052e9',icons:[192,512].map(n=>({src:'/app-'+n+'.png',type:'image/png',sizes:n+'x'+n}))}),{headers:{'Content-Type':'application/manifest+json'}})
  if(!Object.hasOwn(ASSET,path))return
  if(path==='/anki/read.js')return new Response(atob(ASSET[path]),{headers:{'Content-Type':'text/javascript','Content-Security-Policy':"default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'"}})
- const type=path.endsWith('.wasm')?'application/wasm':path.endsWith('.png')?'image/png':path.endsWith('.zip')?'application/zip':'text/javascript'
+ const type=path.endsWith('.jpg')?'image/jpeg':path.endsWith('.json')?'application/json':path.endsWith('.wasm')?'application/wasm':path.endsWith('.png')?'image/png':path.endsWith('.zip')?'application/zip':'text/javascript'
  return new Response(Uint8Array.from(atob(ASSET[path]),c=>c.charCodeAt(0)),{headers:{'Content-Type':type,'Cache-Control':path==='/sw.js'?'no-cache':'public, max-age=3600'}})
 }

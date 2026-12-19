@@ -15,6 +15,7 @@ const themes=['Lavender lake','Evergreen','Golden hour','Midnight','Snowfall','F
 const roomLeft=()=>room.end?Math.max(0,Math.ceil((room.end-Date.now()-roomClock)/1000)):room.mins*60
 const scene=roomScene
 function studio(){
+ if(room?.game)return pane('Game call in progress',blank('Your microphone and camera controls are in Games.')+strip(btn('go:Games','Back to game','primary'),btn('roomHang','Leave call','outline')))
  if(room?.direct)return '<section class="card">'+title('Private call · '+esc(friendLabel(room.title)),btn('go:Friends','Friends','soft'))+'</section>'+callPanel(room)
  if(!room)return `<div class="roomIntro">${scene(0)}<div><div class="date">${icon('users')}Study together</div><h2>Find your focus together.</h2><p>Study face to face, join by audio or just type in chat.</p></div></div>
  <div class="notelist">
@@ -57,12 +58,16 @@ function showRoom(r,force=false){
  if(signedOut||r.direct&&(!activeCall||!r.members.some(m=>m.tag===r.me&&m.call===activeCall)))return
  let old=room;room=r;roomClock=r.now-Date.now();lastSync=Date.now();roomError=''
  prepareExit(r.code).catch(()=>{})
- if(!r.direct)sessionStorage.setItem(roomKey,r.code)
+ if(!r.direct&&!r.game)sessionStorage.setItem(roomKey,r.code)
  refreshMedia()
  syncSound();paintMusicStrip()
  if(!r.admin&&watching&&r.share!==connectedShare)endStream()
  if(r.admin&&stream&&r.share!==connectedShare)endStream()
  syncCall()
+ if(r.game){
+  if(!onCall()){clearRoom();return}
+  paintDock();gameCallPaint();return
+ }
  if(!old?.members?.some(m=>m.call)&&r.members.some(m=>m.call)&&!activeCall)notify('Call started in '+r.title)
  if(boardOpen&&page==='Study rooms'&&JSON.stringify(old?.board)!==JSON.stringify(r.board))drawBoard()
  paintDock()
@@ -78,12 +83,12 @@ function showRoom(r,force=false){
  roomUpdates(old,r)
 }
 function clearRoom(){
- const wasPhone=room?.direct
+ const wasGame=room?.game,wasPhone=room?.direct
  if(!wasPhone)setRoomFollow('')
  if(wasPhone)document.getElementById?.("phoneModalControls")?.remove?.()
  stopMix()
  exitRequest=null
- boardOpen=false;stopCall(false);chatDraft='';inboxFetched=0;room=null;refreshMedia();sessionStorage.removeItem(roomKey);endStream();listen(0);lastPaint='';roomError='';render();if(wasPhone)restorePhoneRoom()
+ boardOpen=false;stopCall(false);chatDraft='';inboxFetched=0;room=null;refreshMedia();sessionStorage.removeItem(roomKey);endStream();listen(0);lastPaint='';roomError='';render();if(wasPhone)restorePhoneRoom();if(wasGame)gameCallRestore()
 }
 async function resumeRoom(){
  let code=sessionStorage.getItem(roomKey)
@@ -100,10 +105,10 @@ async function pollRoom(){
  if(!room||roomBusy||roomPoll||signedOut)return
  roomPoll=true
  let prev=room
- try{let r=await requestRoom('poll',{...roomRead(),away:!stream&&!watching&&(page!=='Study rooms'||document.hidden)});if(prev===room&&!roomBusy){if(r.closed){clearRoom();toast('Call ended')}else showRoom(r,!!roomError)}}
+ try{let r=await requestRoom('poll',{...roomRead(),away:!stream&&!watching&&(page!==(room.game?'Games':'Study rooms')||document.hidden)});if(prev===room&&!roomBusy){if(r.closed){clearRoom();toast('Call ended')}else showRoom(r,!!roomError)}}
  catch(e){if(room&&room===prev){
   roomError='Reconnecting…'
-  if(Date.now()-lastSync>60000){if(room.direct)return endPhone();quietRoom()}
+  if(Date.now()-lastSync>60000){if(room.direct)return endPhone();if(room.game)return gameCallEnd();quietRoom()}
   if(page==='Study rooms')render();else paintDock()
  }}
  finally{roomPoll=false}
@@ -114,7 +119,9 @@ async function command(op,details={}){
  if(roomBusy)throw Error('Please wait a moment.')
  roomBusy=true
  try{
+ const code=room?.code
  let r=await requestRoom(op,details)
+ if(code!==room?.code)return
  if(r.closed){const ended=op==='leave'&&room?.admin;clearRoom();toast(ended?'Room closed':'Left room');return}
  if(op==='share'&&details.value)connectedShare=r.share
  showRoom(r,op!=='board')

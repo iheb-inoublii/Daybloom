@@ -59,7 +59,7 @@ function sideWidgets(){
 }
 function dailyLine(){
  let next=bloomNext(),p=prefs()
- return '<div class="dailyLine">'+(p.hideQuote?'':'<div>'+icon('sparkles',19)+'<span>'+quote()+'</span>'+ib('moreQuote','refresh-cw','Another quote','',16)+'</div>')+'<div class="dbQuick">'+ib('go:Life Missions','target','Life Missions')+ib('tunesOpen','headphones','Spotify')+btn('dbTools',icon('settings',15)+'Customize','soft')+'</div>'+'</div>'
+ return '<div class="dailyLine">'+(p.hideQuote?'':'<div>'+icon('sparkles',19)+'<span>'+quote()+'</span>'+ib('moreQuote','refresh-cw','Another quote','',16)+'</div>')+'<div class="dbQuick">'+ib('go:Life Missions','target','Life Missions')+'</div>'+'</div>'
 }
 function mobileDock(){return '<div class="mobileDock">'+navigation3(true)+'</div>'}
 const periods=['Daily','Weekdays','Weekends','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday']
@@ -120,9 +120,9 @@ function jobForm(id){
 const germanWords=()=>all('note').filter(n=>n.cat==='German').flatMap(cards).filter(c=>!c.q.includes('_____'))
 function german(){
  let words=germanWords(),known=words.filter(c=>c.level>=3).length
- return '<div class="stack">'+pane('German practice',metrics([['Vocabulary',words.length],['Memorized',known],['Due today',words.filter(c=>c.due<=Date.now()).length]])+strip(tool('Article','languages','Der, die, das'),tool('Listening','headphones','Listening'),tool('Word','plus','Add word'),tool('VoiceSettings','volume-2','German voice'))+'<small id="voiceProgress" role="status">'+(preferredGerman(germanVoices())===thorsten?'Thorsten · First playback downloads about 93 MB.':'')+'</small>')+
+ return '<div class="stack">'+deShelf()+pane('German practice',metrics([['Vocabulary',words.length],['Memorized',known],['Due today',words.filter(c=>c.due<=Date.now()).length]])+strip(tool('Article','languages','Der, die, das'),tool('Listening','headphones','Listening'),tool('Word','plus','Add word'),tool('VoiceSettings','volume-2','German voice'))+'<small id="voiceProgress" role="status">'+(preferredGerman(germanVoices())===thorsten?'Thorsten · First playback downloads about 93 MB.':'')+'</small>')+
  pane('My dictionary',blank('German notes with one word = translation per line appear here. Include the article to practice gender.')+'<input id="wordSearch" type="search" aria-label="Search dictionary" placeholder="Search either language">'+
- '<div id="dictionary">'+words.map((w,i)=>listRow(w.q,w.a+(w.level>=3?' · Memorized':''),ib('moreSpeak:'+i,'volume-2','Hear '+w.q)+ib('note:'+w.note,'pencil','Edit note'))).join('')+'</div>',btn('go:Notes & quiz','All notes','soft'))+'</div>'
+ '<div id="dictionary">'+words.map((w,i)=>'<div class="deEntry">'+listRow(w.q,w.a+(w.level>=3?' · Memorized':''),ib('moreSpeak:'+i,'volume-2','Hear '+w.q)+ib('note:'+w.note,'pencil','Edit note')) +libQuote(w)+'</div>').join('')+'</div>',btn('go:Notes & quiz','All notes','soft'))+'</div>'
 }
 let audioWord='',training=[]
 let voiceChoices=[],speechTicket=0
@@ -263,7 +263,7 @@ function additions(){
  const buttons={
  'My day':[btn('go:Life Missions',icon('target',17)+'Missions','soft'),btn('lifeWidgets','Widgets','soft'),tool('Customize','settings','Personalize'),tool('Routines','repeat-2','Routines')],
  Planner:[btn('vCalendar','Sync calendar','soft'),btn('dbCalendar','Google Calendar','soft'),btn('lifeCalendar','Export calendar','soft'),btn('go:Life Missions','Missions','soft'),tool('Routines','repeat-2','Routines')],
- German:[btn('dbLevels','A1 – C2','soft'),btn('dbTalk','Conversation','soft'),btn('lifeTalk:0','Practice an interview','soft')],Focus:[btn('lifeAway','Track interruptions','soft'),tool('Zen','expand','Full screen'),btn('go:Phone break','Phone break','soft')],
+ German:[btn('dbLevels','A1 – C2','soft'),btn('dbTalk','AI conversation','soft'),btn('lifeTalk:0','Practice an interview','soft')],Focus:[btn('lifeAway','Track interruptions','soft'),tool('Zen','expand','Full screen'),btn('go:Phone break','Phone break','soft')],
  'Notes & quiz':[btn('dbStudy','Study assistant','soft'),btn('dbHeat','Mastery map','soft'),btn('dayCardsImport',icon('upload',16)+'Import Anki','soft'),btn('go:Study Center','Study Center','soft'),tool('PDF','upload','Import PDF'),btn('go:German','German practice','soft')],
  Fitness:[btn('huntMonth','Monthly wrap','soft'),btn('lifeMap','Muscle map','soft'),btn('go:Health log','Health log','soft'),btn('go:Training','Programs & measurements','soft'),btn('moreRest',icon('timer',17)+'<span id="restClock">Rest timer</span>','soft')],
  Training:[btn('go:Fitness','Exercise library','soft'),btn('moreRest',icon('timer',17)+'<span id="restClock">Rest timer</span>','soft')],
@@ -271,12 +271,13 @@ function additions(){
  Habits:[btn('go:Garden','My garden','soft')],
  'Phone break':[tool('Distract','plus','Log distraction'),tool('Challenge','target','Phone-free challenge'),tool('Blocker','shield-check','Website blocker')],
  Friends:[btn('dbClub','Challenges & gardens','soft'),btn('notifications',icon('bell',16)+'Message & call alerts','soft'),tool('Ranking','trophy','Study challenge'),tool('Customize','user','My profile')],
- 'Study rooms':room?[btn('dbSpace','Decorate','soft'),tool('Zen','expand','Full screen'),btn('lifeMix','Sound mixer','soft'),tool('Group','users',room.permanent?'Save shortcut':'Keep group'),tool('Lobby','door-open','Back to lobby'),tool('Board','pencil','Whiteboard')]:[tool('Groups','users','Saved groups'),btn('lifeBrowse','Public rooms','soft')]
+ 'Study rooms':room ?[btn('go:Games',icon('trophy',16)+'Games','soft'),btn('dbSpace','Decorate','soft'),tool('Zen','expand','Full screen'),btn('lifeMix','Sound mixer','soft'),tool('Group','users',room.permanent?'Save shortcut':'Keep group'),tool('Lobby','door-open','Back to lobby'),tool('Board','pencil','Whiteboard')]:[btn('go:Games',icon('trophy',16)+'Games','soft'),tool('Groups','users','Saved groups'),btn('lifeBrowse','Public rooms','soft')]
  }
  if(page==='My day')return ''
- if(page==='Study rooms'&&room?.direct)return ''
- if(['My day','Focus','Study rooms','Notes & quiz','Study Center'].includes(page))(buttons[page]??=[]).unshift(spotifyButton())
- return buttons[page]?strip(...buttons[page]):''
+ if(page==='Study rooms'&&(room?.direct||room?.game))return ''
+ if(['Focus','Study rooms','Notes & quiz','Study Center'].includes(page))(buttons[page]??=[]).unshift(spotifyButton())
+ const actions=buttons[page]||[]
+ return actions.length>3?strip(...actions.slice(0,2),'<details class="amExtras"><summary>More</summary>'+strip(...actions.slice(2))+'</details>'):actions.length?strip(...actions):''
 }
 function phoneExtra(){
  const target=prefs().challenge||60,count=sum(lastDays(7),phoneMinutes)
@@ -349,5 +350,5 @@ async function moreAction(a,id){
  }
 }
 document.addEventListener('fullscreenchange',()=>document.body.classList.toggle('immerse',!!document.fullscreenElement))
-document.addEventListener('input',e=>{if(e.target.id==='wordSearch')for(let r of $$('#dictionary .plusRow'))r.style.display=r.textContent.toLowerCase().includes(e.target.value.toLowerCase())?'':'none'})
+document.addEventListener('input',e=>{if(e.target.id==='wordSearch')for(let r of $$('#dictionary .deEntry'))r.style.display=r.textContent.toLowerCase().includes(e.target.value.toLowerCase())?'':'none'})
 

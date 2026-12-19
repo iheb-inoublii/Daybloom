@@ -104,7 +104,7 @@ function optionsForMessage(id,op){
  if(op==='Message')return dialog('Message',reactionPicker(m,group,id)+gifCredit(m.attachment?.name)+strip(!group&&body?btn('dbForward:'+id,'Forward text','soft'):'',!group&&m.info?.history?.length?btn('dbHistory:'+id,'History','soft'):'',!group?btn('talkPin:'+id,m.info?.pinned?'Unpin':'Pin','soft'):'',m.attachment?btn('msgGet:'+m.attachment.id,icon('download',16)+'Download','soft'):'',tool('Reply:'+id,'message-circle','Reply'),mine?tool('EditMsg:'+id,'pencil','Edit'):'',mine||group&&room.admin?tool('DeleteMsg:'+id,'trash-2','Delete'):'' ))
  if(op==='Reply'){
  modal.close();let input=$(group?'#chatForm input':'#dmForm input')
- input.value='“'+(body||(/\.(jpe?g|png|gif|webp)$/i.test(m.attachment?.name)?'Photo':m.attachment?.name)||'').slice(0,120)+'” '+input.value;input.dispatchEvent(new Event('input',{bubbles:true}));input.focus();return
+ hubReply(group,hubQuoted(body)?.[2]||body||(/\.(jpe?g|png|gif|webp)$/i.test(m.attachment?.name)?'Photo':m.attachment?.name)||'Message');input.focus();return
  }
  if(op==='Heart'){modal.close();return send('react')}
  const edit=op==='EditMsg'

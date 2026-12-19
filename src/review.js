@@ -120,7 +120,7 @@ function showCard(feedback,attempt=''){
  }
  r.feedback=feedback;r.attempt=attempt
  const head='Review · '+r.queue.length+' left'
- const text=progress(Math.min(100,r.seen.size/r.total*100))+'<small class="rcSource">'+esc(find(recallOwner(c)).name)+' · '+(r.seen.has(c.rid)?'Retry':c.when?'Review':'New')+'</small><div class="question">'+esc(c.q)+'</div>'
+ const text=progress(Math.min(100,r.seen.size/r.total*100))+'<small class="rcSource">'+esc(find(recallOwner(c)).name)+' · '+(r.seen.has(c.rid)?'Retry':c.when?'Review':'New')+'</small><div class="question" dir="auto">'+esc(c.q)+'</div>'+(find(recallOwner(c)).libFrom?(libQuote(c)?'<details '+(feedback?'open':'')+'><summary>Sentence hint</summary>'+libQuote(c)+'</details>':'')+btn('libReviewVoice',icon('volume-2')+' Hear word','soft'):'')
  if(!feedback){
  const reveal=btn('reveal','Show answer','soft')
  if(c.pic)return dialog(head,text+picOptions(c,r.pool.filter(x=>recallOwner(x)===recallOwner(c)),'studyQuick')+reveal)

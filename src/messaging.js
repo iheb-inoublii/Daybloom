@@ -117,7 +117,7 @@ function audioHint(){
 function paintDock(){
  const dock=$('#callDock')
  if(!dock||typeof dock.replaceChildren!=='function')return
- if(!onCall()||page==='Study rooms'||signedOut){
+ if(!onCall()||page==='Study rooms'&&!room?.game||page==='Games'&&room?.game||signedOut){
   if(!dock.hidden){dock.replaceChildren();dock.hidden=true;dock.className='';dockState=''}
   return
  }
@@ -125,17 +125,17 @@ function paintDock(){
  const remote=people.filter(m=>m.tag!==room.me),camera=m=>m.cam&&!m.camLocked
  const shown=remote.find(camera)||(camera(me)?me:remote[0]||me)
  const name=shown.tag===me.tag?'You':shown.alias
- const state=[activeCall,shown.call,name,camera(shown),people.length,dockSmall,!!localDevices.mic,!!localDevices.cam,me.micLocked,me.camLocked,roomError].join('|')
+ const state=[activeCall,shown.call,name,camera(shown),people.length,dockSmall,gameSilence(),!!localDevices.mic,!!localDevices.cam,me.micLocked,me.camLocked,roomError].join('|')
  if(state===dockState&&!dock.hidden)return
  dockState=state
  const device=(key,i,label)=>{
-  const locked=me[key+'Locked'],live=!!localDevices[key]
-  const tip=locked?label+' locked by admin':label+(live?' on':' off')
+  const locked=me[key+'Locked']||!!gameSilence(),live=!!localDevices[key]?.enabled
+  const tip=gameSilence()?label+' off · '+gameSilence():locked?label+' locked by admin':label+(live?' on':' off')
   return '<button type="button" class="ib '+(live?'liveDevice':'')+'" aria-label="'+tip+'" title="'+tip+'" data-action="roomDevice:'+key+'" '+(locked?'disabled':'')+'>'+icon(locked?'lock':i+(live?'':'-off'),18)+'</button>'
  }
  dock.hidden=false
  dock.className=(dockSmall?'compact':'')+(room.direct?' direct':'')
- dock.innerHTML='<div class="row"><span data-dragcall title="Drag call">⠿</span>'+btn('dockBack','<i></i><span>'+esc(room.title)+'</span>','dockName',room.direct?'Open private call':'Return to study room')+(dockSmall?'':ib('lifeResize','expand','Resize video'))+ib('dockSize',dockSmall?'expand':'minus',dockSmall?'Expand call':'Minimize call')+'</div>'+
+ dock.innerHTML='<div class="row"><span data-dragcall title="Drag call">⠿</span>'+btn('dockBack','<i></i><span>'+esc(room.title)+'</span>','dockName',room.game?'Return to game':room.direct?'Open private call':'Return to study room')+(dockSmall?'':ib('lifeResize','expand','Resize video'))+ib('dockSize',dockSmall?'expand':'minus',dockSmall?'Expand call':'Minimize call')+'</div>'+
  (!dockSmall&&camera(shown)?'<div class="person shade0"><video id="v'+shown.tag+'" autoplay muted playsinline></video><img hidden alt="" id="still'+shown.tag+'"><span class="tileName">'+esc(name)+'</span></div>':'')+
  '<div class="row callControls">'+btn('dockBack',room.direct?'<span id="phoneDuration">Calling…</span>':icon('phone-call',15)+people.length,'dockCount','Back to call')+device('mic','mic','Mic')+device('cam','video','Camera')+speakerButton(true)+ib('roomHang','phone-off','Leave call','hangUp')+'</div>'+
  '<div id="audioHelp" hidden>'+btn('roomAudio','Enable sound','soft')+'</div>'+(roomError?'<small>'+esc(roomError)+'</small>':'')

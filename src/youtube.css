@@ -1,0 +1,21 @@
+#tunesDock.ytPanel .tunesHead{justify-content:space-between;gap:2px}
+#tunesDock.ytPanel .tunesHead button{padding:5px 8px;min-height:36px;font-size:13px;margin:0}
+#tunesDock.ytPanel iframe{min-width:200px;min-height:200px}
+#tunesDock.ytPanel .tunesHead .ytGrip{touch-action:none;user-select:none;cursor:grab;font-size:22px;line-height:1;color:var(--muted);padding:0 6px;min-width:32px}
+#tunesDock.ytPanel .ytGrip:active{cursor:grabbing}
+#tunesDock.ytPanel .tunesHead button{white-space:nowrap;min-width:0;padding:4px;min-height:32px}
+#tunesDock.ytPanel .tunesHead [data-action="tunesClose"]{width:30px;height:32px}
+#tunesDock.ytPanel .ytFoot{display:flex;align-items:center;justify-content:space-between}
+#tunesDock.ytPanel .ytFoot button{font-size:13px;min-height:32px}
+#tunesDock:is(.ytMini,.ytBare){width:206px;padding:2px;border-radius:12px}
+#tunesDock:is(.ytMini,.ytBare) iframe{height:200px;margin:0;border-radius:9px}
+#tunesDock:is(.ytMini,.ytBare) .tunesHead button:not(.ytGrip){font-size:12px;padding:2px}
+#tunesDock:is(.ytMini,.ytBare) :is(.ytFoot,[data-action="amMusic"]),#tunesDock.ytBare :is(.ytTransport,[data-action="ytMini"]){display:none}
+#tunesDock.ytBare .ytGrip{flex:1}
+#tunesDock.ytHidden{width:auto;padding:5px 9px;border-radius:26px}
+#tunesDock.ytHidden .ytBody,#tunesDock.ytHidden [data-action="ytMini"],#tunesDock.ytHidden [data-action="amMusic"]{display:none}
+.ytTransport:not([hidden]){display:flex;align-items:center;gap:4px}
+.ytTransport input[type=range]{min-width:0;width:0;flex:1;height:36px;padding:0;accent-color:var(--accent);cursor:pointer}
+.ytTransport button.ib{flex:none;padding:0;width:38px;min-height:38px;height:38px}
+@media(max-height:500px){#tunesDock.ytPanel:not(.ytMini,.ytBare){padding:3px 6px}#tunesDock.ytPanel .ytFoot{display:none}}
+@media(max-width:365px){#tunesDock.ytPanel .tunesHead button:not(.ytGrip){font-size:12px;padding:2px}}

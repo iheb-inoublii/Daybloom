@@ -49,10 +49,7 @@ function dbPetShop(){
  return pane(esc(p.name)+' · '+stage,blank(['Curious and playful','A gentle listener','Energetic and loyal','Clever and adventurous','Calm and thoughtful','A patient friend','A dreamy night owl'][i])+
  strip(...dbOutfits.map((name,j)=>btn('dbWear:'+j,name+(p.bond<[0,4,12,24][j]?' · '+[0,4,12,24][j]+' ♥':''),j===(p.look||0)?'soft':'outline')))+blank('Earn hearts by feeding and playing. Your pet grows at 4, 12 and 24 hearts.'))
 }
-function dbWelcome(){
- dialog('Welcome to Daybloom 2.0',blank('Start with one thing you want to finish today. Your companion grows as you make time for what matters.')+
- strip(btn('task','Add a task','primary'),btn('plan','Plan my day','soft'),btn('go:Study Center','Create a subject','soft'),btn('lifeOffline','Offline access','soft'),btn('notifications','Alerts','soft'),btn('dbClub','Friends & challenges','soft'),btn('moreCustomize','Choose a theme','soft')))
-}
+function dbWelcome(){return guideTour(0)}
 async function bloomAction(a,id,b){
  if(a==='dbSpace')return dbDecorShop()
  if(a==='dbDecor'){
@@ -133,17 +130,6 @@ async function dbLocalAI(prompt){
  if(!model||await model.availability()!=='available')throw Error('No ready on-device model. Try the local exercise below.')
  const session=await model.create()
  try{return await session.prompt(prompt)}finally{session.destroy()}
-}
-function dbConversation(){
- dialog('German conversation',blank('Choose a speaking exercise to hear a sample and compare recognized words. You can also type a free conversation if your browser has an on-device AI model ready.')+
- strip(...dbScenes.map(([name],i)=>btn('lifeTalk:'+(dbSceneStart+i),name,'soft')))+
- '<div class="dbChat" id="dbTalkLog"><p>Hallo! Was hast du heute vor?</p></div>'+field('Your reply','reply','','text','required maxlength=400'),()=>{
- const input=modal.querySelector('[name=reply]'),log=$('#dbTalkLog'),send=modal.querySelector('[type=submit]')
- const append=t=>{const el=document.createElement('p');el.textContent=t;log.appendChild(el);log.scrollTop=log.scrollHeight}
- send.disabled=true
- dbLocalAI('You are a German tutor. Briefly correct the last reply and ask one follow-up in simple German. Conversation follows. '+log.innerText.slice(-2400)+'\n'+input.value).then(t=>{append(input.value);input.value='';append(t)}).catch(e=>toast(e.message)).finally(()=>send.disabled=false)
- return false
- },'Reply with on-device AI')
 }
 function dbSummary(text){
  const parts=text.split(/\n+|(?<=[.!?])\s+/).filter(x=>x.trim().length>4)

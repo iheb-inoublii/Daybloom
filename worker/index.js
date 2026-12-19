@@ -46,8 +46,13 @@ export default {
     if(req.headers.has('X-Bloom-ID'))owner=await profileOwner(req,env.DB,u)
     const key=owner?await fingerprint(owner):''
     if(!owner||req.headers.get('X-Daybloom')!==key)return fail('Sign in again',401)
+    const master=await hubAccess(env.DB,key)
+    if(master.blocked)return fail('Account suspended',403)
+    if(u.pathname==='/api/dashboard')return hubControl(req,env,master.admin,key,owner)
+    if(u.pathname==='/api/headlines')return morningFeeds(req)
     if(u.pathname.startsWith('/api/recovery/'))return recoveryAPI(req,env,owner,u.pathname)
     if(u.pathname==='/api/community')return community(req,env,owner,key)
+    if(u.pathname.startsWith('/api/files/books/'))return bookApi(env,key,{id:u.pathname.slice(17)},req)
     if(upload)return u.pathname.includes('/message/')?messageFile(req,env,key,u.pathname,ctx):roomFile(req,env,key,u.pathname)
     if(u.pathname==='/api/friends'||u.pathname.startsWith('/api/friends/'))return friendsApi(req,env.DB,owner,key,u.pathname,env,ctx)
     if(u.pathname==='/api/room'){
@@ -66,11 +71,12 @@ export default {
     const rows=await db.prepare('SELECT body FROM records WHERE owner=?').bind(owner).all()
     const records=rows.results.map(r=>JSON.parse(r.body))
     if(req.method==='POST')await backup(env,key,records).catch(()=>{})
-    return Response.json(records,{headers:{'Cache-Control':'no-store'}})
+    if(req.headers.get('X-Active')==='1')await hubVisit(db,key)
+    return Response.json(records,{headers:{'Cache-Control':'no-store','X-Dashboard':master.admin?'1':'0'}})
   }
   const nonce=crypto.randomUUID().replaceAll('-','')
   const offline=u.pathname==='/offline-shell'
   const key=owner&&!offline?await fingerprint(owner):''
-  return new Response(HTML.replace('<script>', '<script nonce="'+nonce+'">').replace('/*ACCOUNT*/',JSON.stringify(key)).replace('/*MAIL*/',String(mailReady(env))),{headers:{...(offline?{'X-Daybloom-Shell':'1'}:{}),'content-type':'text/html;charset=utf-8','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer',"Content-Security-Policy":"default-src 'self'; frame-src https://open.spotify.com https://sdk.scdn.co; connect-src 'self' https://boards-api.greenhouse.io https://www.arbeitnow.com https://fonts.gstatic.com https://accounts.spotify.com https://api.spotify.com; worker-src 'self' blob:; script-src 'self' https://sdk.scdn.co 'nonce-"+nonce+"'; style-src 'self' 'unsafe-inline'; font-src data:; img-src 'self' data: blob: https://fonts.gstatic.com https://raw.githubusercontent.com https://i.scdn.co; media-src 'self' blob:; base-uri 'none'; form-action 'self'; object-src 'none'"}})
+  return new Response(HTML.replace('<script>', '<script nonce="'+nonce+'">').replace('/*ACCOUNT*/',JSON.stringify(key)).replace('/*MAIL*/',String(mailReady(env))),{headers:{...(offline?{'X-Daybloom-Shell':'1'}:{}),'content-type':'text/html;charset=utf-8','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer',"Content-Security-Policy":"default-src 'self'; frame-src https://www.youtube-nocookie.com https://open.spotify.com https://sdk.scdn.co; connect-src 'self' https://openrouter.ai https://en.wiktionary.org https://api.mymemory.translated.net https://de.wikisource.org https://fr.wikisource.org https://ar.wikisource.org https://raw.githubusercontent.com https://boards-api.greenhouse.io https://www.arbeitnow.com https://fonts.gstatic.com https://accounts.spotify.com https://api.spotify.com; worker-src 'self' blob:; script-src 'self' https://www.youtube.com/iframe_api https://www.youtube.com/s/player/ https://sdk.scdn.co 'nonce-"+nonce+"'; style-src 'self' 'unsafe-inline'; font-src data:; img-src 'self' https://ichef.bbci.co.uk https://i.guim.co.uk https://cdn.arstechnica.net https://blogger.googleusercontent.com data: blob: https://fonts.gstatic.com https://raw.githubusercontent.com https://i.scdn.co; media-src 'self' blob: https://streaming.hotmixradio.com https://live.radioart.com https://icecast.radiofrance.fr https://stream.laut.fm https://*.stream.laut.fm https://streams.ilovemusic.de https://*.radiohost.de; base-uri 'none'; form-action 'self'; object-src 'none'"}})
  }
 }

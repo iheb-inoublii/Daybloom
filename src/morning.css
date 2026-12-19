@@ -1,0 +1,18 @@
+.amHead{margin-bottom:20px}.amHead>small{display:block;margin:10px 0}.amHead label{max-width:320px;margin:12px 0}.amHead .tools{gap:6px}.amHead button{padding:9px 13px}.amChecks{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px}.amChecks label{margin:0}
+.hubGrid:has(.hubStory){grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+article.card.hubStory{grid-template-rows:auto 1fr auto;overflow:hidden;padding:18px;gap:12px;align-items:start}
+article.hubStory:has(.amPhoto:not([hidden])){grid-template-rows:auto auto 1fr auto}
+.amPhoto{width:100%;height:clamp(128px,14vw,200px);object-fit:cover;border-radius:12px;background:var(--tint)}
+.hubStory>button{padding:6px 12px;min-height:36px}
+.amToday{display:flex;align-items:center;justify-content:space-between;background:var(--tint);border-radius:16px;margin:12px 0;padding:10px 14px;gap:10px}
+.amToday .link{display:grid;min-width:0;text-align:left;justify-content:start;padding:4px;gap:4px}.amToday strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}.amToday small{color:var(--purple)}
+.amHelper{position:fixed;right:20px;bottom:20px;border-radius:50%;background:var(--accent);box-shadow:0 4px 16px #21165530;color:white;z-index:5;width:45px;height:45px;min-height:45px;padding:0}
+.amHelper:hover{background:var(--purple);color:var(--panel)}
+body:has(#tunesDock:not([hidden],.ytPanel,.rdPlayer),#callDock:not([hidden]),.shade) .amHelper,.immerse .amHelper{display:none}
+body:has(#tunesDock.ytPanel) .amHelper{z-index:7}
+dialog:has(#amChat){margin:auto 18px 22px auto;max-width:min(400px,calc(100vw - 32px));padding:20px}
+#amChat{overflow:auto;max-height:40dvh;padding-right:4px}
+.amAsk{padding:10px 14px;background:var(--tint);margin:14px 0 8px auto;border-radius:14px 14px 3px 14px;width:fit-content;overflow-wrap:anywhere}
+.amExtras summary{cursor:pointer;color:var(--purple);font-weight:650;font-size:.9rem;padding:10px}.amExtras[open]{flex-basis:100%}
+@media(max-width:1010px){.amHelper{bottom:calc(80px + env(safe-area-inset-bottom));right:12px}.wrap{padding-bottom:42px}}
+@media(max-width:700px){.hubGrid:has(.hubStory){grid-template-columns:1fr}.amHead button{padding:8px;font-size:.84rem}.amPhoto{height:165px}.amHead .tools{gap:3px}.amToday{padding:8px}.amToday strong{font-size:.87rem}}

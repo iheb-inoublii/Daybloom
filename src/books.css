@@ -1,0 +1,92 @@
+.libHead a{color:var(--purple)}
+.libFilters{display:grid;grid-template-columns:minmax(110px,2fr) repeat(4,minmax(104px,1fr)) auto;align-items:end;gap:12px;margin:16px 0}
+.libFilters label,.libCard{min-width:0}
+#libGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(190px,100%),1fr));gap:16px;margin-top:20px}
+#libGrid .libCard{padding:12px;display:flex;flex-direction:column;gap:10px;justify-content:space-between}
+.libCard>div{display:grid;justify-items:center;gap:8px}
+.libOpen{display:block;width:100%;height:100%}
+.libCover{display:flex;position:relative;flex-direction:column;align-items:center;justify-content:space-between;padding:18px 12px 18px 18px;background:linear-gradient(110deg,hsl(var(--h) 40% 34%),hsl(var(--h) 55% 18%));border-radius:5px 12px 12px 5px;color:#fff;box-shadow:inset 6px 0 #0002,inset 8px 0 #fff2;gap:18px;min-height:230px;height:100%}
+.libCover strong{font:600 1.36rem/1.18 Georgia,serif;text-wrap:balance}
+.libCover small{color:#fff3cd;letter-spacing:.07em;text-transform:uppercase;font-size:11px;border-bottom:1px solid #fff5;padding-bottom:8px}
+.libCover span{font-size:.82rem}
+.libCard progress{width:100%;height:6px;accent-color:var(--accent)}
+#modal:has(#libReader){width:min(920px,97vw);max-width:97vw;padding:clamp(10px,2vw,24px)}
+#libReader,#libTools{display:grid;gap:10px;min-width:0}
+#libTools>div,#libSaved>div{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#libTools button{min-height:36px;padding:6px 10px}
+#libTools input{width:66px;padding:6px}
+#libTools i{width:17px;height:17px;border-radius:50%}
+#libScroll{height:55dvh;overflow:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:10px}
+.libSheet{position:relative}
+.libSheet p{margin:0 auto;padding:.45em 5%;font:1.19rem/1.72 Georgia,serif;max-width:70ch;color:var(--ink);white-space:pre-line}
+.libSheet .libHeading{font-size:1.45rem;font-weight:bold;text-align:center;padding-top:1.3em}
+.libSheet canvas{width:100%;display:block}
+.libDraw .libSheet:has(canvas){touch-action:none}
+.libDraw .libSheet{cursor:crosshair;user-select:none}
+.libRect{position:absolute;opacity:.5;mix-blend-mode:multiply;pointer-events:none}
+.libGold{background:#ffdf77}.libMint{background:#84eac4}.libPink{background:#ffaecf}
+.libSheet p:is(.libGold,.libMint,.libPink){color:#191623}
+#libNotes summary{cursor:pointer;color:var(--purple);font-weight:bold;padding:6px 0}
+#libSaved>div{padding:10px 0;border-bottom:1px solid var(--line)}
+#libSaved span{flex:1}
+#libRights{width:auto}
+#libReader a{color:var(--purple)}
+.libSheet[lang=ar] p{font:1.45rem/2 Arial,sans-serif}
+.libSheet p{user-select:text;-webkit-user-select:text}
+.libDraw .libSheet p,.libDraw .libPdfWords{user-select:none;-webkit-user-select:none;pointer-events:none}
+.libDraw .libSheet p{pointer-events:auto}
+.libPdfWords{position:absolute;inset:0;overflow:hidden;line-height:1;text-size-adjust:none;transform-origin:0 0;width:100%!important;height:100%!important}
+.libPdfWords :is(span,br){position:absolute;white-space:pre;cursor:text;transform-origin:0 0;color:transparent;font-size:calc(var(--reading-scale) * var(--font-height));transform:rotate(var(--rotate,0deg)) scaleX(var(--scale-x,1));user-select:text;-webkit-user-select:text}
+.libPdfWords .markedContent{display:contents}
+.libPdfWords ::selection{background:#9272ff66;color:transparent}
+.lwBar{display:flex;align-items:end;gap:6px;flex-wrap:wrap;margin:6px 0}
+.lwBar label,.lwBar input,.lwItem>div{flex:1;min-width:0}
+.lwBar select,.lwBar input{width:100%;padding:7px;min-width:0}
+.lwBar button{padding:9px;min-height:40px}
+#modal:has(#tcApp),#modal:has(#tcSetup){width:min(660px,96vw);max-width:96vw;padding:clamp(14px,3vw,26px)}
+#modal:has(#tcApp) footer{display:none}
+#tcSetup,#tcApp,#tcComposer{display:grid;min-width:0;gap:10px}
+#tcSetup a{color:var(--purple);font-weight:bold}
+#tcSetup label{min-width:0}
+#tcLog{overflow:auto;overscroll-behavior:contain;height:clamp(190px,42dvh,520px);border:1px solid var(--line);border-radius:16px;padding:12px;position:relative}
+.tcReply,.tcUser{width:93%;margin:0 0 16px}
+.tcUser{padding:10px 14px;background:var(--tint);margin-left:auto;border-radius:16px 16px 3px 16px}
+#tcLog article>p{font-size:1.04rem;color:var(--ink);margin:0 0 6px}
+.tcCoach{background:var(--tint);padding:14px;border-radius:14px;margin:6px 0}
+.tcCoach p,#tcSetup p{margin:8px 0 12px;color:var(--ink)}
+.tcCoach small,#tcStatus,#voiceState{display:block;font-size:.81rem}
+.tcCoach summary{cursor:pointer;font-weight:bold;margin-bottom:8px}
+.tcTools,.tcTop{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:space-between}
+.tcTools button{flex:auto;min-height:42px;padding:8px;font-size:.86rem}
+#tcComposer textarea{min-height:54px;height:68px}
+#tcClip:empty,#tcStatus:empty,#tcApp #voiceState:empty{display:none}
+#tcApp #voiceState{color:var(--ink)}
+#tcSetup .group{grid-template-columns:1fr 2fr}
+.dePick{display:grid;grid-template-columns:1fr 1.5fr;gap:12px}
+.dePick label{min-width:0}
+.deNext,.deGoal{background:var(--tint);padding:16px;border-radius:16px;margin:12px 0;color:var(--ink)}
+.deNext p{margin:8px 0 14px;color:var(--ink)}
+.deRow{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);gap:10px}
+.deRow button{text-align:left}
+.deModel{margin:12px 0}
+.deModel summary,.deNext+details summary{color:var(--purple);cursor:pointer;font-weight:bold;padding:10px 0}
+.lwQuote{padding:9px 12px;border-left:3px solid var(--accent);margin:8px 0;background:var(--tint);border-radius:5px;font-weight:500;line-height:1.55}
+.lwQuote small{display:block;margin-top:5px;color:var(--muted)}
+.lwItem{align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+#libLookup{padding:6px 10px;background:var(--tint);border-radius:12px}
+#libLookup small{display:block;font-size:.8rem}
+#libLookup:not([hidden])+#libScroll{height:clamp(150px,34dvh,430px)}
+#libTools:has(+ #libLookup:not([hidden])){display:none}
+@media(max-width:1100px){
+.libFilters{grid-template-columns:1fr 1fr;gap:8px}
+.libFilters label:first-child{grid-column:1/-1}
+.libFilters button{grid-column:1/-1}
+#libGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#libGrid .libCard{padding:6px}
+.libCover{min-height:196px;padding:12px 7px 12px 12px}
+.libCover strong{font-size:1.06rem}
+#libTools>div{gap:4px}
+#libTools button{padding:5px 8px}
+#libScroll{height:49dvh}
+#modal:has(#libReader) h2{font-size:1.05rem}
+}

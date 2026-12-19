@@ -1,0 +1,26 @@
+.rdFilters{display:grid;grid-template-columns:1.35fr 1fr;gap:12px}
+.rdFilters label{min-width:0}
+.rdFilters :is(input,select){width:100%;padding-inline:10px}
+#radioList{max-height:min(46dvh,410px);overflow:auto;overscroll-behavior:contain}
+.rdRow,.rdLine,.rdVolume{display:flex;align-items:center;gap:4px}
+.rdRow{padding:5px 0;border-bottom:1px solid var(--line)}
+.rdRow .rdSelect,.rdName{min-width:0;flex:1;justify-content:flex-start;text-align:left;gap:12px;padding:8px}
+.rdSelect>svg{color:var(--purple)}
+.rdSelect small,.rdName small{display:block;font-size:12px;font-weight:500}
+.radioGold svg{fill:#ffbd45;stroke:#ad6800}
+#tunesDock.rdPlayer{width:min(310px,calc(100vw - 20px));padding:6px;border-radius:18px}
+#tunesDock.rdPlayer .ib{width:34px;min-width:34px;min-height:36px;height:36px;padding:0}
+#tunesDock.rdPlayer .ytGrip{touch-action:none;user-select:none;cursor:grab;color:var(--muted);font-size:22px;padding:0 4px;min-width:26px}
+#tunesDock.rdPlayer .rdName{display:block;padding:4px;font-size:14px}
+.rdName :is(small,strong){display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rdVolume input{min-width:0;flex:1;height:32px;accent-color:var(--accent);padding:0}
+.rdVolume small{flex:1;text-align:center}
+#tunesDock.rdPlayer.rdSmall{width:min(248px,calc(100vw - 20px));padding:3px}
+.rdSmall .rdVolume,.rdSmall [data-action=radioNext]{display:none}
+#tunesDock:is(.ytMini,.ytBare){width:200px;padding:0;border:0;border-radius:9px 9px 0 0}
+#tunesDock:is(.ytMini,.ytBare) iframe{width:200px;height:200px;border-radius:0}
+#tunesDock:is(.ytMini,.ytBare) .tunesHead button{height:28px;min-height:28px}
+#tunesDock:is(.ytMini,.ytBare) .tunesHead [data-action=tunesClose]{min-height:28px;height:28px}
+#tunesDock.ytBare .tunesHead .ytGrip{min-height:28px;height:28px}
+#tunesDock.ytMini .ytTransport{padding:0 3px}
+@media(pointer:coarse){#tunesDock:is(.ytMini,.ytBare) .tunesHead button{min-height:32px}}
