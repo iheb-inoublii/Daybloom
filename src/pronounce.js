@@ -13,6 +13,7 @@ function builtInSpeak(word,ticket){
  if(ticket!==speechTicket)return
  clearTimeout(speechTimeout)
  speechWorker?.terminate();speechWorker=null
+ if(typeof memoVoiceEnd==='function')memoVoiceEnd(ticket,true)
  toast('Could not play audio. Check your connection and tap Play again.')
  }
  try{
@@ -33,7 +34,7 @@ function builtInSpeak(word,ticket){
  if(ticket!==speechTicket)return
  const source=localTimer.createBufferSource()
  source.buffer=buffer;source.connect(localTimer.destination)
- source.onended=()=>{if(speechSource===source)speechSource=null;source.disconnect()}
+ source.onended=()=>{if(speechSource===source)speechSource=null;source.disconnect();if(typeof memoVoiceEnd==="function")memoVoiceEnd(ticket)}
  speechSource=source;source.start();if($('#voiceState'))voiceStatus('Daybloom German · Ready')
  }catch{failed()}
  }
@@ -49,6 +50,7 @@ function speakWord(word,chosen){
  if(voice===builtinGerman)return builtInSpeak(word,ticket)
  try{
  const u=new SpeechSynthesisUtterance(word)
+ u.onend=()=>{if(typeof memoVoiceEnd==='function')memoVoiceEnd(ticket)}
  u.voice=voice;u.lang=voice.lang.replace('_','-');u.rate=.83
  u.onerror=e=>{if(!['interrupted','canceled'].includes(e.error))builtInSpeak(word,ticket)}
  if($('#voiceState'))voiceStatus(voice.name+' · Ready')

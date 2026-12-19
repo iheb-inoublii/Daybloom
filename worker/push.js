@@ -60,7 +60,7 @@ async function sendWebPush(env,endpoint,origin,payload=null,ttl='35'){
  return res.ok||[404,410].includes(res.status)
 }
 function alertQuery(db,owner,r){
- const due=r.kind==='reviewAlarm'&&!r.off?r.next:r.kind==='timer'?r.end:r.kind==='reminder'&&!r.done&&!r.example?r.alertAt:0
+ const due=r.kind==='memoPassage'&&r.alert!==false?r.next:r.kind==='reviewAlarm'&&!r.off?r.next:r.kind==='timer'?r.end:r.kind==='reminder'&&!r.done&&!r.example?r.alertAt:0
  if(Number.isSafeInteger(due)&&due>Date.now())return db.prepare('INSERT OR REPLACE INTO web_alerts VALUES(?,?,?)').bind(owner,r.id,due)
  return db.prepare('DELETE FROM web_alerts WHERE owner=? AND item=?').bind(owner,r.id)
 }

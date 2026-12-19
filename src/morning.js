@@ -137,6 +137,7 @@ const guideIndex=[
  ['Progress','stats charts reports hours','Open Personal → Progress to review study time and check in on your day.'],
  ['Insights','analytics trends','Compare your activity over time and choose one thing to improve next week.'],
  ['Money','budget income spend expense subscription finance','Open Budget settings and set your income. Divide 100% among categories. Add expenses or recurring subscriptions.'],
+ ['Memorization Studio','memorize memorise paragraph recite speech shadowing presentation','Under Learn, paste a passage or import a text PDF. Choose the language, practice with hints and recall it without help to schedule your reviews.'],
  ['Settings','help guide hide assistant profile theme account password privacy backup','Open your profile to change appearance, manage account access, export your data or bring back this guide.']
 ]
 let guideLog=[]

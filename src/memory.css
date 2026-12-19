@@ -1,0 +1,25 @@
+.mmHero{background:linear-gradient(112deg,var(--tint),var(--panel));margin-bottom:18px}
+.mmHero>small{font-size:.72rem;letter-spacing:.13em;color:var(--purple)}
+.mmHero h2{margin-top:8px;font-size:clamp(1.3rem,3vw,2rem)}
+.mmFilter,.mmNav,.mmTimer{display:flex;gap:12px;align-items:center;justify-content:space-between;margin:12px 0;flex-wrap:wrap}
+.mmFilter label,.mmNav label,.mmTimer label{min-width:0;flex:1;max-width:320px}
+.mmNav label{flex-basis:160px}.mmNav select,.mmFilter select,.mmTimer select{min-width:0;width:100%}
+.mmExcerpt{white-space:pre-line;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+dialog:has(#mmPractice){width:min(720px,94vw);max-width:94vw}
+#mmPractice,.mmHero,.mmExcerpt,.mmTiles button,dialog:has(#mmPractice) h2{overflow-wrap:anywhere;min-width:0}
+#mmBody .tools,#mmBody>button{margin-block:12px}
+#mmBody textarea{font-size:1.04rem;line-height:1.6}
+.mmText{background:var(--tint);border-radius:16px;padding:clamp(12px,3vw,24px);font-size:1.12rem;line-height:1.95;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere;margin:14px 0;max-height:43dvh;overflow:auto}
+.mmText mark,.mmText ins{background:color-mix(in srgb,#14b899 18%,transparent);color:var(--ink);padding:2px 4px;border-radius:4px;text-decoration:underline solid #1ca58a 2px}
+.mmText del{background:color-mix(in srgb,#fc6178 18%,transparent);color:var(--ink);padding:2px 4px;border-radius:4px;text-decoration:line-through solid #e84c62 2px}
+.mmText input.mmGap{display:inline-block;min-width:0;max-width:100%;margin:3px 1px;padding:4px 6px;font-size:1rem;height:39px;border:1px solid var(--purple);border-radius:8px}
+.mmLetter{color:var(--purple);letter-spacing:.045em}
+.mmTiles{display:grid;gap:8px;margin:12px 0;padding:12px 0;border-bottom:1px solid var(--line)}
+.mmTiles button{white-space:normal;text-align:start;justify-content:start;line-height:1.5}
+.mmTimer strong{font-size:1.55rem;font-variant-numeric:tabular-nums}
+.mmChart{display:flex;align-items:end;overflow:auto;gap:12px;padding:8px 0}
+.mmChart>div{display:grid;gap:4px;justify-items:center;min-width:42px}
+.mmChart i{display:block;width:24px;border-radius:6px;background:var(--accent);min-height:3px}
+#mmReplay audio{width:100%}
+@media(max-width:550px){dialog:has(#mmPractice){padding:16px}.mmText{font-size:1rem}.mmTimer label{flex-basis:100%}.mmTimer{gap:6px}.mmNav button{padding-inline:6px}}
+.mmSchedule{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.mmSchedule span{padding:5px 9px;border:1px solid var(--line);border-radius:8px;font-size:.81rem}.mmSchedule .mmPassed{color:var(--purple);background:var(--tint)}.mmSchedule .mmCurrent{border-color:var(--purple);font-weight:700}

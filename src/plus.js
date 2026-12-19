@@ -173,7 +173,7 @@ function reviewPdf(name,text,truncated){
  change(...entries);toast(entries.length+' notes saved')
  },'Save notes')
 }
-async function pdfNote(){
+async function pdfNote(toStudio=false){
  dialog('Import a PDF','<label>Text PDF up to 12 MB<input id="pdfFile" type="file" accept=".pdf,application/pdf"></label><p>Extract text locally, then edit it before saving. Scanned pages need OCR first.</p><div id="pdfState"></div>',()=>{
  const el=$('#pdfFile'),f=el.files[0],state=$('#pdfState')
  if(!f||f.size>12000000){toast('Choose a PDF up to 12 MB');return false}
@@ -185,6 +185,7 @@ async function pdfNote(){
  ;(async()=>{
  const text=await readStudyPdf(f,el,state)
  if(!modal.open||el!==$('#pdfFile'))return
+ if(toStudio===true)return memoForm(null,{title:f.name.replace(/\.pdf$/i,''),text:text.trim()})
  reviewPdf(f.name.replace(/\.pdf$/i,'').slice(0,90)||'PDF notes',text.slice(0,100000).trim(),text.length>100000)
  })().catch(e=>{
  state.textContent=e.name==='PasswordException'?'This PDF is locked. Choose an unlocked copy.':e.name==='InvalidPDFException'?'This file could not be read as a PDF. Choose another copy.':e.message||'Try another PDF.'

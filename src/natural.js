@@ -51,7 +51,7 @@ function naturalSpeak(word,ticket){
  const source=localTimer.createBufferSource()
  source.buffer=buffer
  source.connect(localTimer.destination)
- source.onended=()=>{if(speechSource===source)speechSource=null;source.disconnect()}
+ source.onended=()=>{if(speechSource===source)speechSource=null;source.disconnect();if(typeof memoVoiceEnd==="function")memoVoiceEnd(ticket)}
  speechSource=source;source.start();voiceStatus('Thorsten · Ready')
  }catch{fallback()}
  }

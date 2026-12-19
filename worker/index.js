@@ -66,7 +66,7 @@ export default {
       let rows
       try{rows=await req.json()}catch{return fail('Invalid request')}
       if(!Array.isArray(rows)||!rows.length||rows.length>100||rows.some(r=>!r||!/^[-a-zA-Z0-9_]{1,100}$/.test(r.id)||JSON.stringify(r).length>60000))return new Response('Invalid records',{status:400})
-      await db.batch([...rows.map(r=>r.del?db.prepare('DELETE FROM records WHERE owner=? AND id=?').bind(owner,r.id):db.prepare('INSERT OR REPLACE INTO records(owner,id,body) VALUES(?,?,?)').bind(owner,r.id,JSON.stringify(r))),...rows.filter(r=>r.del||r.kind==='reviewAlarm'||r.kind==='timer'||r.kind==='reminder').map(r=>alertQuery(db,key,r))])
+      await db.batch([...rows.map(r=>r.del?db.prepare('DELETE FROM records WHERE owner=? AND id=?').bind(owner,r.id):db.prepare('INSERT OR REPLACE INTO records(owner,id,body) VALUES(?,?,?)').bind(owner,r.id,JSON.stringify(r))),...rows.filter(r=>r.del||r.kind==='memoPassage'||r.kind==='reviewAlarm'||r.kind==='timer'||r.kind==='reminder').map(r=>alertQuery(db,key,r))])
     }else if(req.method!=='GET')return new Response('',{status:405})
     const rows=await db.prepare('SELECT body FROM records WHERE owner=?').bind(owner).all()
     const records=rows.results.map(r=>JSON.parse(r.body))
