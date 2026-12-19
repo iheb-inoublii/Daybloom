@@ -52,6 +52,7 @@ function launchTunes(path){
  host.innerHTML='<div class="tunesHead">'+btn('tunesFold',icon('headphones',17)+'Spotify','link','Minimize or expand Spotify')+btn('tunesChange','Change','link')+ib('tunesFold','minus','Minimize player')+ib('tunesClose','x','Stop and close Spotify')+'</div><iframe title="Spotify player" width="100%" height="152" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" src="https://open.spotify.com/embed/'+path+'?utm_source=generator" allowfullscreen></iframe><a target="_blank" rel="noopener noreferrer" href="https://open.spotify.com/'+path+'">Open in Spotify '+icon('arrow-up-right',14)+'</a>'
 }
 function closeTunes(){
+ ytDispose()
  if(sp.player||sp.loading)spStop()
  const host=document.getElementById?.('tunesDock')
  if(host){host.hidden=true;host.innerHTML='';if(host.dataset)delete host.dataset.path}
@@ -61,6 +62,6 @@ function tunesAction(a){
  if(a==='tunesClose')return closeTunes()
  if(a==='tunesFold')return host.classList.toggle('folded')
  if(a==='tunesFocus'){modal.close();return launchTunes(spotifyPath(spotifyFocus))}
- if(a==='tunesOpen'&&!host.hidden){host.classList.remove('folded');return}
+ if(a==='tunesOpen'&&!host.hidden){if(ytDock?.hidden)return ytControl('ytShow');host.classList.remove('folded');return}
  musicChoice()
 }

@@ -1,0 +1,13 @@
+#tunesDock.ytPanel .tunesHead{justify-content:space-between;gap:2px}
+#tunesDock.ytPanel .tunesHead button{padding:5px 8px;min-height:36px;font-size:13px;margin:0}
+#tunesDock.ytPanel iframe{min-width:200px;min-height:200px}
+#tunesDock.ytMini{width:232px;padding:8px}
+#tunesDock.ytMini iframe{height:200px}
+#tunesDock.ytMini .tunesHead button{padding:4px 5px}
+#tunesDock.ytMini a{display:none}
+#tunesDock.ytHidden{width:auto;padding:5px 9px;border-radius:26px}
+#tunesDock.ytHidden .ytBody,#tunesDock.ytHidden [data-action="ytMini"],#tunesDock.ytHidden [data-action="amMusic"]{display:none}
+.ytTransport:not([hidden]){display:flex;align-items:center;gap:4px}
+.ytTransport input[type=range]{min-width:0;width:0;flex:1;height:36px;padding:0;accent-color:var(--accent);cursor:pointer}
+.ytTransport button.ib{flex:none;padding:0;width:38px;min-height:38px;height:38px}
+@media(max-height:500px){#tunesDock.ytPanel{top:6px;bottom:auto;padding:6px 10px}#tunesDock.ytPanel a{display:none}}

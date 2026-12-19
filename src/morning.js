@@ -101,14 +101,13 @@ function musicPath(s){
  }catch{return ''}
 }
 function musicYT(){
- dialog('Play YouTube',field('Video or playlist link','link',data.ytStudy?.link||'','url','required placeholder="https://youtu.be/…"')+check('save','Remember this link',!!data.ytStudy)+'<small>Choose Share → Copy link in YouTube or YouTube Music. Some videos only play on YouTube. Tap play inside the player.</small>',v=>{
+ dialog('Play YouTube',field('Video or playlist link','link',data.ytStudy?.link||'','url','required placeholder="https://youtu.be/…"')+check('save','Remember this link',!!data.ytStudy)+'<small>Paste a playlist to skip between songs. Mini keeps playing with a smaller video. Hide pauses playback. On iPhone, use the device volume buttons.</small>',v=>{
  const path=musicPath(v.link)
  if(!path){toast('Use a YouTube video or playlist link');return false}
  if(v.save)change({kind:'ytStudy',id:'ytStudy',link:v.link})
  else if(data.ytStudy)change(remove('ytStudy'))
  closeTunes()
- const host=$('#tunesDock');host.classList.remove('folded');host.hidden=false
- host.innerHTML='<div class="tunesHead"><b>YouTube</b>'+btn('amMusic','Change','link')+ib('tunesClose','x','Close YouTube')+'</div><iframe title="YouTube player" referrerpolicy="strict-origin-when-cross-origin" width="100%" height="205" src="https://www.youtube-nocookie.com/embed/'+esc(path)+'" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe><a target="_blank" rel="noopener noreferrer" href="'+esc(v.link)+'">Open in YouTube ↗</a>'
+ ytMount(path,v.link)
  },'Open player')
 }
 
@@ -174,7 +173,7 @@ function morningAction(a,id){
  case 'amDismiss':return change({...data.dailyIssue,dismissed:true})
  case 'amMore':morningLimit+=10;return render()
  case 'amMusic':return musicChoice()
- case 'amSP':modal.close();if(spAuth())return spOpen().catch(spError);return tunesSetup()
+ case 'amSP':modal.close();if(ytDock)closeTunes();if(spAuth())return spOpen().catch(spError);return tunesSetup()
  case 'amYT':return musicYT()
  case 'amHelp':return guideChat()
  case 'amBrowse':return guideChat('Browse features')
