@@ -66,7 +66,7 @@ function memoReminder(){
 function memoHome(){
  const allTexts=memoAll(),list=allTexts.filter(x=>memoFilter==='All languages'||memoFilter===x.lang),due=allTexts.filter(memoDue)
  return '<section class="card mmHero"><small>LANGUAGE PRACTICE</small><h2>Learn a paragraph by heart</h2><p>Listen one sentence at a time, fade the hints, then recite it from memory.</p>'+
- strip(btn('memoNew','+ New passage','primary'),btn('memoPdf','Import PDF','outline'),btn('memoExample','Try a German example','soft'))+'</section>'+
+ strip(btn('memoNew','+ New passage','primary'),btn('memoPdf','Import PDF','outline'),btn('memoExample','Try a German example','soft'),btn('go:Revision notes','Revision notes','link'))+'</section>'+
  (due.length?memoToday():'')+
  (allTexts.length?'<div class="mmFilter">'+select('Language','memoFilter',['All languages',...new Set(allTexts.map(x=>x.lang))],memoFilter)+'<small>'+list.length+' passages · '+list.filter(x=>x.step>=6).length+' mastered</small></div>':'')+
  '<div class="hubGrid">'+list.map(x=>pane(esc(x.title),'<small>'+x.lang+' · '+memoWords(x.text).length+' words · '+memoWhen(x)+'</small><p class="mmExcerpt" dir="auto">'+esc(x.text)+'</p>'+hubTrack(Math.max(0,x.step||0),6)+'<p>'+((x.step??-1)<0?'First recall pending':x.step>=6?'Mastered · Maintenance':x.step+' of 6 spaced reviews')+'</p>'+
@@ -129,7 +129,7 @@ function memoOpen(x,stage=0,weakOnly=false){
  }else s.tiles=parts
  s.order=memoShuffle(s.tiles.map((_,i)=>i))
  if(s.order.every((v,i)=>v===i))s.order.reverse()
- dialog(esc(x.title),'<div id="mmPractice"><div class="mmNav">'+select('Practice','memoStage',memoLevels,memoLevels[stage])+btn('memoStats:'+x.id,'Progress','link')+'</div><div id="mmBody"></div></div>')
+ dialog(esc(x.title),'<div id="mmPractice"><div class="mmNav">'+select('Practice','memoStage',memoLevels,memoLevels[stage])+btn('memoStats:'+x.id,'Progress','link')+'</div><div id="mmBody"></div>'+revisionInline()+'</div>')
  memoSession=s
  modal.querySelector('[name=memoStage]').onchange=e=>memoOpen(find(x.id),e.target.selectedIndex)
  memoDraw(s)
