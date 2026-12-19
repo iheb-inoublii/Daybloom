@@ -22,8 +22,73 @@ function partyScore(g,text){
  const top=Math.max(...g.players.map(p=>p.score))
  partyEnd(g,text+' · '+g.players.filter(p=>p.score===top).map(p=>p.name).join(' & ')+' lead with '+top+' pts')
 }
+const sketchWords=[...new Set([...partyWords,...`
+aardvark alligator alpaca ant anteater antelope armadillo badger bat bear beaver bee beetle bison boar
+buffalo bull camel cat caterpillar chameleon cheetah chicken chimpanzee clam cobra cockroach crab
+crocodile crow deer dinosaur dog donkey dragonfly duck eagle eel falcon ferret fish fly fox frog giraffe
+goat goose gorilla grasshopper hamster hedgehog hippo horse hummingbird hyena iguana jellyfish kangaroo
+kitten koala ladybug lamb leopard lion lizard lobster llama mammoth mantis mole moose mosquito moth mouse
+narwhal ostrich otter owl ox panda panther parrot peacock pelican pig pigeon pony porcupine puppy rabbit
+raccoon rat reindeer rhinoceros rooster scorpion seahorse seal shark sheep shrimp skunk sloth snail snake
+squid squirrel starfish stingray swan tiger toucan turkey walrus whale wolf worm zebra apple avocado
+banana blueberry cherry coconut grape kiwi lemon lime mango melon orange peach pear plum raspberry fig
+olive carrot broccoli cabbage corn cucumber eggplant garlic lettuce onion pea pepper potato pumpkin
+radish spinach chili peanut egg bacon bread toast butter cheese muffin pancake waffle croissant cereal
+bagel donut cupcake cake pie cookie candy lollipop honey jam hamburger hotdog fries taco burrito
+spaghetti pasta noodle soup sushi rice steak meatball salad sausage pretzel pineapple milk coffee
+lemonade smoothie milkshake tea soda cocoa marshmallow yogurt baguette curry pudding dumpling cheesecake
+omelette ginger raisin airport bakery bank beach bridge building cafe campsite carnival cathedral church
+cinema circus classroom clinic clocktower desert farm forest fortress fountain garage garden harbor
+hospital hotel house hut igloo island jungle kitchen lake mansion market mosque museum ocean palace park
+playground pond pool prison pyramid restaurant river school shop stadium station supermarket temple tent
+theater tower tunnel village zoo factory barn cliff cave valley canyon glacier iceberg planet comet
+asteroid meteor moon star sun cloud rain snow lightning tornado hurricane storm wind wave puddle
+snowflake fire sand rock tree flower rose tulip leaf branch log grass bush palm seed acorn pinecone nest
+shell coral pearl spiderweb feather waterfall hill bamboo bonfire campfire ambulance balloon boat bus
+canoe car carriage crane ferry helicopter jeep kayak motorcycle parachute sailboat scooter ship sled
+submarine taxi tractor train truck van wagon wheelchair yacht skateboard surfboard snowboard
+rollercoaster unicycle tricycle spaceship satellite tank engine anchor wheel tire trafficlight helmet
+streetlight railroad crosswalk runway propeller steeringwheel accordion banjo cello drum flute harp piano
+saxophone trumpet headphones speaker radio television phone tablet computer monitor printer charger
+battery cable joystick gamepad drone watch clock alarm compass map key lock mailbox newspaper book
+notebook pencil pen eraser ruler stapler crayon marker paintbrush palette easel chalk chalkboard envelope
+stamp folder calendar paperclip bookmark calculator globe microscope magnet hammer saw drill nail
+screwdriver wrench ladder shovel rake bucket broom mop vacuum toolbox wheelbarrow chain rope brick bolt
+flashlight lantern matchstick bomb cannon sword shield bow arrow crown diamond ring necklace bracelet
+coin wallet purse money ticket passport flag medal whistle dice chess domino puzzle kite puppet doll
+teddy yoyo mask gift ribbon confetti bell bed blanket pillow sofa chair table desk shelf mirror carpet
+curtain window door roof stairs chimney fence gate sink shower bathtub toilet towel soap shampoo comb
+toothbrush razor perfume lipstick bandaid thermometer syringe stethoscope heart brain skeleton skull bone
+tooth eye ear nose mouth tongue hand finger foot arm leg face beard moustache hair smile tears thumb
+shirt dress jeans skirt shorts pants jacket sweater coat suit tie scarf hat boots shoe socks glove belt
+button zipper apron pajamas sandals swimsuit slippers sunglasses goggles hanger needle thread sewing fork
+spoon knife plate bowl cup mug pan pot kettle oven toaster blender fridge microwave stove bottle cork jar
+can straw napkin spatula chopsticks teapot grill basket suitcase vase fan lamp mattress remote plug
+lightbulb umbrella trashcan archer artist baker barber chef clown cowboy detective doctor farmer
+firefighter ghost king knight magician ninja nurse pirate police princess queen sailor scientist singer
+teacher vampire witch wizard zombie superhero alien angel fairy giant monster mummy unicorn werewolf yeti
+genie ballerina painter judge mechanic dentist diver pilot builder soldier juggler dancer drummer skier
+swimmer baseball volleyball tennis badminton bowling golf hockey rugby boxing skiing surfing swimming
+running jumping climbing fishing dancing singing sleeping crying laughing reading writing painting
+cooking skating juggling diving cycling camping hiking rowing sailing wrestling yoga gardening shopping
+flying sneezing waving kicking clapping hugging eating drinking smiling showering racing goal net racket
+trampoline slide swing seesaw sandbox maze target binoculars dumbbell stopwatch frisbee boomerang skates
+hammock snowball footprint pawprint fingerprint shadow bubble rainbow spiral triangle square circle cube
+oval cross questionmark infinity rocket windmill lighthouse scarecrow castle drawbridge chest hourglass
+cactus volcano aquarium acorn submarine typewriter walrus spaceship shoelace turnip gazebo
+`.trim().split(/\s+/)])].map(w=>({'questionmark':'question mark','trafficlight':'traffic light','steeringwheel':'steering wheel','lightbulb':'light bulb','trashcan':'trash can','hotdog':'hot dog','clocktower':'clock tower','rollercoaster':'roller coaster','bandaid':'bandage','yoyo':'yo-yo'}[w]||w))
+function nextSketch(g){
+ const seen=new Set(g.sketchHistory??g.used??[])
+ const available=sketchWords.filter(w=>!seen.has(w))
+ const word=pickParty(available)
+ seen.add(word)
+ g.sketchHistory=[...seen]
+ return word
+}
 function partyReset(g,game){
  const fresh={game,phase:'lobby',step:g.step+1,chat:[],round:0,removed:g.removed||[],players:g.players.map(({key,name})=>({key,name,score:0}))}
+ // Keep drawing history private across replays in the same room.
+ fresh.sketchHistory=g.sketchHistory??(g.game===3?g.used:[])??[]
  for(const k of Object.keys(g))delete g[k]
  Object.assign(g,fresh)
 }
@@ -54,7 +119,7 @@ function partyRound(g){
   for(const p of ps){p.hand=[];for(let i=0;i<5;i++)partyDraw(g,p)}
   partyPhase(g,'cards',50);break
  case 3:
-  g.turn=(g.round-1)%ps.length;g.word=unused(partyWords);g.used.push(g.word);g.lines=[]
+  g.turn=(g.round-1)%ps.length;g.word=nextSketch(g);g.lines=[]
   partyPhase(g,'draw',90);break
  case 4:
   g.letter=unused(Array.from(g.arabic?'ابتثجحخدذرزسشصضطظعغفقكلمنهوي':'ABCDEFGHIJKLMNOPRSTUVW'))
@@ -83,7 +148,7 @@ function partyDraw(g,p){
 }
 function partyReveal(g,s){
  g.summary=s;partyNotice(g,s)
- if(g.round>=(g.game===3?g.players.length:5))partyScore(g,'Final scores')
+ if(g.round>=(g.game===3?g.players.length*(g.cycles||1):5))partyScore(g,'Final scores')
  else partyPhase(g,'reveal',10)
 }
 function partyVote(g){
@@ -124,7 +189,7 @@ function partyTable(g){
   p.answers??=Array(7).fill('')
   p.points=p.answers.map((v,i)=>{
    const w=matchParty(v)
-   if(!w.startsWith(matchParty(g.letter))||w.length<2)return 0
+   if(g.arabic?!v.trim():!w.startsWith(matchParty(g.letter))||w.length<2)return 0
    return g.players.some(other=>other!==p&&matchParty(other.answers?.[i]||'')===w)?5:10
   })
  }
@@ -152,7 +217,7 @@ function partyExpire(g){
 function partyView(g,key,code,rev){
  const me=g.players.findIndex(p=>p.key===key),p=g.players[me],end=g.phase==='end',table=g.phase==='review'||end
  const {game,phase,step,round,turn,chat,summary,letter,question,arabic,top,lines,until}=g
- return {code,rev,me,game,phase,step,round,turn,chat,summary,letter,question,arabic,top,lines,until,now:Date.now(),
+ return {code,rev,me,game,phase,step,round,turn,cycles:g.cycles,chat,summary,letter,question,arabic,top,lines,until,now:Date.now(),
   role:p.role,hand:p.hand,answers:p.answers,choice:p.choice,vision:p.vision,vote:p.vote,
   word:end||game===1&&p.role==='Insider'||phase==='draw'&&turn===me?g.word:undefined,
   players:g.players.map(x=>({name:x.name,score:x.score,out:x.out,count:x.hand?.length,role:end?x.role:undefined,
@@ -173,7 +238,15 @@ function partyMove(g,me,b){
    partyNotice(g,t.name+' was removed by the host.');return
   }
   if(a==='select'&&Number.isInteger(n)&&partyMin[n])return partyReset(g,n)
-  if(a==='start'&&ps.length>=partyMin[g.game]){g.arabic=n==='ar';partyRound(g);return}
+  if(a==='start'&&ps.length>=partyMin[g.game]){
+   if(g.game===3){
+    const cycles=b.cycles??1
+    if(!Number.isInteger(cycles)||cycles<1||cycles>10)throw Error('Choose 1 to 10 rounds.')
+    g.cycles=cycles
+    if((g.sketchHistory?.length||0)+cycles*ps.length>sketchWords.length)g.sketchHistory=[]
+   }
+   g.arabic=n==='ar';partyRound(g);return
+  }
  }
  if(phase==='reveal'&&!me&&a==='next')return partyRound(g)
  if(phase==='review'&&!me){
@@ -244,7 +317,9 @@ function partyMove(g,me,b){
  if(phase==='table'&&['fill','stop'].includes(a)&&Array.isArray(n)&&n.length===7){
   p.answers=n.map(x=>cleanParty(x,36))
   if(a==='stop'){
-   if(!p.answers.every(x=>matchParty(x).length>1&&matchParty(x).startsWith(matchParty(g.letter))))throw Error('Complete every category with the round letter.')
+   if(g.arabic){
+    if(!p.answers.every(Boolean))throw Error('Fill all seven categories before stopping.')
+   }else if(!p.answers.every(x=>matchParty(x).length>1&&matchParty(x).startsWith(matchParty(g.letter))))throw Error('Complete every category with the round letter.')
    partyNotice(g,p.name+' finished first.');partyTable(g)
   }
   return

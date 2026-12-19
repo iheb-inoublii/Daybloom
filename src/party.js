@@ -2,7 +2,7 @@ const arcadeGames=[
  ['Werewolf','🌙',4,'Find the hidden wolf before the village falls.','At night, the wolf picks a victim and the seer checks one player. Discuss and vote by day. The wolf wins with two survivors. Ties trigger a new vote.'],
  ['Mr White','🕵️',3,'Give a clue. Spot who never saw the word.','Everyone except Mr White knows the same word. Give one clue each, then vote. If caught, Mr White has one guess to win. Otherwise survive to the last two.'],
  ['Petal Rush','🌸',2,'Match colors and symbols. Race to an empty hand.','Match the flower color or the symbol. Exact pairs leave together. Sun gives another turn. Rain makes the next player draw one. Draw to pass. Clear your hand first.'],
- ['Sketch Sprint','🎨',2,'Draw a secret word while friends race to guess.','One turn per player. Draw without writing letters. The first correct guess earns 10 points and the artist gets 5. Prompts are in English.'],
+ ['Sketch Sprint','🎨',2,'Draw a secret word while friends race to guess.','Everyone draws once per round. Each turn gets a different random English prompt. Draw without writing letters. The first correct guess earns 10 points and the artist gets 5.'],
  ['Bent Walad','🔤',2,'One letter, seven categories. Play in Arabic or Latin script.','Fill a girl’s name, boy’s name, animal, plant, object, country and job starting with the letter. First complete row stops everyone. Unique answers earn 10, shared answers 5. The host can reject invalid answers before scoring. Five rounds.'],
  ['Number Dash','⚡',2,'Race to solve five mental math puzzles.','Multiply first, then add. First correct answer earns 10 points. Five rounds.'],
  ['Crowd Call','💬',2,'Would you rather? Predict the group favorite.','Pick one option in secret. Everyone on the majority side gets one point. Both groups score on a tie. Five rounds.'],
@@ -77,11 +77,11 @@ function arcadeBoard(){
  const people=ps.map((p,i)=>'<div class="arPlayer '+(p.out?'arOut':g.turn===i&&g.phase!=='end'?'arTurn':'')+'"><b>'+esc(p.name)+(i===g.me?' (you)':'')+'</b><small>'+[i===0?'Host':'',p.out?'Out':p.voted?'Voted':'',p.role||'',g.phase==='cards'?p.count+' cards':g.game>2?p.score+' pts':'',p.choice!=null?esc(g.question.split('|')[p.choice]):''].filter(Boolean).join(' · ')+'</small>'+(host&&i&&g.phase==='lobby'?arcadeButton('Kick:'+i,'Remove','link'):'')+'</div>').join('')
  const waiting=g.phase==='lobby',over=g.phase==='end'
  const lobby='<div class="arCenter"><div class="arEmblem">'+emoji+'</div><h2>'+name+'</h2><p>'+rules+'</p><p>'+ps.length+' / 8 players · '+(ps.length<min?'Need '+(min-ps.length)+' more':'Ready to play')+'</p>'+
- (host?(g.game===4?select('Alphabet','arAlpha',['Arabic · العربية','Latin · ABC'],arcadeDraft.alpha):'')+
+ (host?(g.game===4?select('Alphabet','arAlpha',['Arabic · العربية','Latin · ABC'],arcadeDraft.alpha):g.game===3?select('How many rounds?','arCycles',Array.from({length:10},(_,i)=>(i+1)+' · '+((i+1)*ps.length)+' turns total'),(arcadeDraft.cycles||1)+' · '+((arcadeDraft.cycles||1)*ps.length)+' turns total'):'')+
  (ps.length>=min?arcadeButton('Start','Start game','primary'):'')+'<details><summary>Change game</summary>'+strip(...arcadeGames.map(([n,e],i)=>arcadeButton('Select:'+i,e+' '+n)))+'</details>':blank('Waiting for the host to start.'))+'</div>'
  return '<section class="card arTop">'+title(emoji+' '+name,arcadeButton('Leave','Leave','outline'))+'<div class="arFlex"><small id="arSync">Connected</small>'+arcadeButton('Copy','Code · '+g.code+' '+icon('copy',15))+(waiting?arcadeButton('Invite','Invite friends','primary')+arcadeButton('Share','Share','outline'):'')+'</div></section>'+
  '<div class="arLayout"><section class="card arMain">'+(waiting?lobby:
- '<div class="arFlex"><b>Round '+g.round+'</b><b id="arClock"></b>'+arcadeButton('Rules','Rules','link')+'</div>'+
+ '<div class="arFlex"><b>Round '+(g.game===3?Math.ceil(g.round/ps.length)+' / '+(g.cycles||1)+' · Turn '+(g.turn+1)+' / '+ps.length:g.round)+'</b><b id="arClock"></b>'+arcadeButton('Rules','Rules','link')+'</div>'+
  (over?'<div class="arCenter"><div class="arEmblem">🏆</div><h2>'+esc(g.summary)+'</h2>'+(g.word?'<p>Answer · '+esc(g.word)+'</p>':'')+(host?arcadeButton('Reset','Play again or switch games','primary'):blank('Waiting for the host to reopen the lobby.'))+'</div>':arcadeStage(g)))+
  (!waiting&&!over&&host?arcadeButton('Confirm','Return everyone to lobby','link'):'')+'</section><div class="stack"><section class="card"><h3>Players · '+ps.length+'</h3><div class="arPeople">'+people+'</div></section>'+
  '<section class="card"><h3>Game chat</h3><div id="arLog">'+(g.chat.map(m=>'<div class="'+(m.name?'':'arNews')+'">'+(m.name?'<b>'+esc(m.name)+'</b> · ':'')+esc(m.text)+'</div>').join('')||blank('Say hello to your group.'))+'</div>'+
@@ -94,7 +94,7 @@ function arcadeStage(g){
  const me=g.players[g.me],my=g.turn===g.me,host=!g.me
  const who=esc(g.players[g.turn]?.name)
  const word=s=>'<div class="arWord">'+esc(s)+'</div>'
- if(g.phase==='reveal')return word(g.summary)+(host?arcadeButton('Next','Next round','primary'):blank('Next round coming up…'))
+ if(g.phase==='reveal')return word(g.summary)+(host?arcadeButton('Next',g.game===3&&g.turn+1<g.players.length?'Next artist':'Next round','primary'):blank('Next turn coming up…'))
  if(g.phase==='cards'){
  const card=(v,i)=>{
  const [s,t]=v.split(' '),valid=s===g.top.split(' ')[0]||t===g.top.split(' ')[1]
@@ -110,7 +110,8 @@ function arcadeStage(g){
  if(g.phase==='table'||g.phase==='review'){
  const cats=arcadeCategories(g.arabic)
  if(g.phase==='review')return '<h3>Review · '+g.letter+'</h3>'+blank('10 unique · 5 shared · 0 invalid. The host can tap a score to exclude or restore it.')+'<div class="arSheet"><table><thead><tr><th>Player</th>'+cats.map(c=>'<th>'+c+'</th>').join('')+'</tr></thead><tbody>'+g.players.map((p,j)=>'<tr><th>'+esc(p.name)+'</th>'+p.answers.map((v,i)=>'<td>'+esc(v||'—')+'<br>'+(host?arcadeButton('Reject:'+(7*j+i),p.points[i]<0?'Undo':String(p.points[i]),'soft'):Math.max(0,p.points[i]))+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'+(host?arcadeButton('Next','Confirm scores','primary'):blank('Waiting for scores.'))
- return word(g.letter)+'<p>Start every answer with this letter. Answers save as you type. Stop ends the round for everyone.</p><div class="arCells" dir="'+(g.arabic?'rtl':'ltr')+'">'+cats.map((c,i)=>'<label>'+c+'<input autocomplete="off" maxlength="36" id="arCell'+i+'" data-ar="cell'+i+'" value="'+esc(arcadeDraft['cell'+i]??g.answers?.[i])+'"></label>').join('')+'</div>'+arcadeButton('Stop','Stop & compare','primary')
+ const hint=g.arabic?'Write in Arabic or Arabizi (Latin letters and numbers). Fill all seven fields to stop. The host checks the letter during review.':'Start every answer with this letter.'
+ return word(g.letter)+'<p>'+hint+' Answers save as you type. Stop ends the round for everyone.</p><div class="arCells" dir="'+(g.arabic?'rtl':'ltr')+'">'+cats.map((c,i)=>'<label>'+c+'<input dir="auto" autocomplete="off" maxlength="36" id="arCell'+i+'" data-ar="cell'+i+'" value="'+esc(arcadeDraft['cell'+i]??g.answers?.[i])+'"></label>').join('')+'</div>'+arcadeButton('Stop','Stop & compare','primary')
  }
  if(me.out)return word('Spectating')+blank('You are out. Follow the discussion in game chat.')
  let head=word(g.role)+(g.vision?blank(esc(g.vision)):'')+(g.word?'<p>Secret word · <b>'+esc(g.word)+'</b></p>':'')
@@ -171,6 +172,7 @@ function arcadeCells(){return Array.from({length:7},(_,i)=>arcadeDraft['cell'+i]
 document.addEventListener('input',e=>{
  const k=e.target.dataset?.ar
  if(e.target.name==='arAlpha')arcadeDraft.alpha=e.target.value
+ if(e.target.name==='arCycles')arcadeDraft.cycles=parseInt(e.target.value,10)
  if(!k)return
  arcadeDraft[k]=e.target.value
  if(k.startsWith('cell')){
@@ -230,6 +232,7 @@ async function arcadeClick(a,id){
  catch{dialog('Share game',blank(esc(invite))+field('Game code','copyGame',g.code,'text','readonly'))}
  return
  }
+ if(a==='arcStart'&&arcadeRoom.game===3)return arcadeRequest('start',null,{cycles:parseInt(document.querySelector('[name="arCycles"]').value,10)})
  if(a==='arcStart')return arcadeRequest('start',document.querySelector('[name="arAlpha"]')?.value.startsWith('Arabic')?'ar':'latin')
  if(a==='arcColor'){arcadeInk=+id;return arcadePaint()}
  if(a==='arcStop'){clearTimeout(arcadeDelay);return arcadeRequest('stop',arcadeCells())}
