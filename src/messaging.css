@@ -114,3 +114,28 @@ body:has(#callDock.compact:not([hidden])) main{padding-bottom:90px}
 .picQueue>div:only-child img#photoDraft{height:170px}
 .picQueue button{position:absolute;top:4px;right:4px;background:#171328dd;color:white;border:1px solid #ffffff80;border-radius:50%;width:34px;height:34px;padding:0;font-size:22px}
 .friendIntro h2,.friendName b{overflow-wrap:anywhere}
+
+.chatAlbum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:min(360px,54vw);max-width:100%;margin:7px 0;gap:3px;border-radius:15px;overflow:hidden}
+.chatAlbum:is([data-count="5"],[data-count="6"],[data-count="7"],[data-count="8"],[data-count="9"],[data-count="10"]){grid-template-columns:repeat(3,minmax(0,1fr))}
+.chatAlbum .albumTile{position:relative;min-width:0;aspect-ratio:1;overflow:hidden;background:var(--tint)}
+.chatAlbum:is([data-count="3"],[data-count="7"],[data-count="10"]) .albumTile:first-child{grid-row:span 2;aspect-ratio:auto}
+.chatAlbum:is([data-count="7"],[data-count="10"]) .albumTile:first-child{grid-column:span 2}
+.chatAlbum[data-count="5"] .albumTile:first-child{grid-column:span 2;aspect-ratio:auto}
+.chatAlbum .chatPhoto{width:100%;height:100%;margin:0;border-radius:0;position:absolute;inset:0}
+.chatAlbum .chatPhoto img{display:block;object-fit:cover}
+.chatAlbum .chatPhoto:focus-visible{outline-offset:-4px}
+.chatAlbum .msgExtra{position:absolute;bottom:3px;inset-inline:3px;margin:0;display:flex;justify-content:flex-end;align-items:center;gap:2px;pointer-events:none}
+.chatAlbum .msgExtra button{pointer-events:auto}
+.chatAlbum .msgExtra .ib{width:28px;height:28px;min-height:28px;padding:2px}
+.chatAlbum .msgExtra small:empty{display:none}
+#modal:has(#albumView){width:min(92vw,960px);max-width:96vw;padding:16px}
+#albumView .albumStage{position:relative;border-radius:14px;overflow:hidden;background:#100e18}
+.albumFrame{grid-template:minmax(0,1fr)/minmax(0,1fr);touch-action:pan-y pinch-zoom;user-select:none;display:grid;place-items:center;height:min(65vh,680px);height:min(65dvh,680px);color:white}
+.albumFrame>div,.albumFrame img{display:block;width:100%;height:100%;min-height:0;object-fit:contain;pointer-events:none}
+.albumFrame>span{position:absolute;font-size:.95rem}
+#albumView .albumStage button{position:absolute;top:50%;transform:translateY(-50%);border-radius:50%;width:44px;height:44px;padding:0;z-index:1;background:#151322cb;border:1px solid #ffffff66;color:white}
+.albumPrev{left:8px}.albumNext{right:8px}
+#albumView .albumStage button:disabled{opacity:.23;cursor:default}
+.albumFoot,.albumFoot>div{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.albumFoot{margin-top:12px}
+@media(max-width:600px){#modal:has(#albumView){width:96vw;padding:10px}#albumView .albumStage button{height:36px;width:36px}.albumPrev{left:3px}.albumNext{right:3px}}

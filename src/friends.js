@@ -87,7 +87,7 @@ function callRecord(m){
  (missed?btn('phoneDial:'+chatThread,incoming?'Call back':'Retry','soft'):'')+'</div>'
 }
 function friendMessages(){
- return (circle.thread===chatThread?circle.messages:[]).map(m=>m.info?.call?callRecord(m):'<div data-mid="'+m.seq+'" class="bubble '+(m.mine?'own':'')+'" '+(!m.mine&&m.unread?'data-unseen="'+m.seq+'"':'')+'><div>'+(m.author&&!m.mine?'<b>'+esc(friendLabel(m.author))+'</b><br>':'')+(m.info?.pinned?'📌 ':'')+chatBody(m.message)+arcadeInvitation(m.message)+'</div>'+attachmentLink(m.attachment)+messageExtras(m,false)+'<small>'+new Date(m.sent).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})+'</small>'+(m.mine?currentFriend()?.group?receipt(m.views,true):receipt(!m.unread,false,m.delivered):'')+'</div>').join('')||empty('message-circle',circle.thread===chatThread?'Say hello':'Opening chat…')
+ return albumRows(circle.thread===chatThread?circle.messages:[]).map(m=>m.info?.call?callRecord(m):'<div data-mid="'+m.seq+'" class="bubble '+(m.mine?'own':'')+'" '+(!m.mine&&m.unread?'data-unseen="'+(m.lastSeq||m.seq)+'"':'')+'><div>'+(m.author&&!m.mine?'<b>'+esc(friendLabel(m.author))+'</b><br>':'')+(m.info?.pinned?'📌 ':'')+chatBody(m.message)+arcadeInvitation(m.message)+'</div>'+albumContent(m,false)+'<small>'+new Date(m.sent).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})+'</small>'+(m.mine?currentFriend()?.group?receipt(m.views,true):receipt(!m.unread,false,m.delivered):'')+'</div>').join('')||empty('message-circle',circle.thread===chatThread?'Say hello':'Opening chat…')
 }
 function friendPanel(){
  const f=currentFriend()

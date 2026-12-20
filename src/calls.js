@@ -60,7 +60,7 @@ function guestList(r){
  <p>${r.admin?'Lock to restrict entry to invited accounts. Allowing a device never turns it on.':'Join the call to see or hear others. You control when your camera and microphone turn on.'}</p></section>`
 }
 function chatHtml(r){
- return r.chat.map(m=>`<div data-mid="${esc(m.id)}" class="bubble ${m.tag===r.me?'own':''}" ${m.tag!==r.me&&!m.readers?.includes(r.me)?'data-unseen="'+m.id+'"':''}><div class="flex"><b>${esc(m.name)}${m.host?' · Admin':''}</b><small>${new Date(m.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</small>${r.admin?ib('roomErase:'+m.id,'x','Remove message','',14):''}</div><div>${chatBody(m.text)}</div>${attachmentLink(m.attachment)}${messageExtras(m,true)}${m.tag===r.me?receipt(m.readers?.length,true):''}</div>`).join('')||empty('messages-square','Start the conversation','You can type without joining the call.')
+ return albumRows(r.chat).map(m=>`<div data-mid="${esc(m.id)}" class="bubble ${m.tag===r.me?'own':''}" ${m.tag!==r.me&&!m.readers?.includes(r.me)?'data-unseen="'+(m.lastId||m.id)+'"':''}><div class="flex"><b>${esc(m.name)}${m.host?' · Admin':''}</b><small>${new Date(m.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</small>${r.admin&&!(m.pictures?.length>1)?ib('roomErase:'+m.id,'x','Remove message','',14):''}</div><div>${chatBody(m.text)}</div>${albumContent(m,true)}${m.tag===r.me?receipt(m.readers?.length,true):''}</div>`).join('')||empty('messages-square','Start the conversation','You can type without joining the call.')
 }
 // A separate playback bus keeps boost and output changes off the mic and room music.
 let speakerBus=null
@@ -432,6 +432,6 @@ async function groupAction(a,id){
   },'Invite')
   return true
  }
- if(a==='roomRestore'||a==='roomErase'){await command(a==='roomRestore'?'restore':'erase',{tag:id});return true}
+ if(a==='roomRestore'||a==='roomErase'){if(modal.open&&document.querySelector('#albumView'))modal.close();await command(a==='roomRestore'?'restore':'erase',{tag:id});return true}
  return false
 }

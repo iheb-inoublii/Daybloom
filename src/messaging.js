@@ -300,9 +300,7 @@ document.addEventListener('paste',e=>{
 })
 async function messageAction(a,id,initial){
  if(a==='msgPhoto'){
-  const img=$('[data-action="msgPhoto:'+id+'"] img')
-  if(img?.src?.startsWith('blob:'))dialog('Photo', '<img class="largePhoto" src="'+esc(img.src)+'" alt="'+esc(img.alt)+'">'+btn('msgGet:'+id,'Download','soft'))
-  return
+  return openPhotoGallery(id)
  }
  if(a==='msgGet'){
   const group=page==='Study rooms',scope=group?room?.code:chatThread
@@ -353,6 +351,7 @@ async function messageAction(a,id,initial){
   if(!files[0]?.size||files[0].size>10000000){toast('Choose a non-empty file up to 10 MB.');return false}
   if(gif&&!/[.]gif$/i.test(files[0].name)){toast('Choose a GIF file.');return false}
   if(!attachmentTypes.split(',').some(t=>files[0].name.toLowerCase().endsWith(t))){toast('Unsupported file type.');return false}
+  if(files.length>1&&!picker.album)picker.album=uid()
   const total=files.length,caption=modal.querySelector('[name=caption]')
   filePosting=submit.disabled=true;submit.textContent='Sending…'
   if(!direct){picker.disabled=true;caption.readOnly=true}
@@ -360,7 +359,7 @@ async function messageAction(a,id,initial){
    while(files.length){
    const chosen=files[0]
    status.textContent=direct?'Sending GIF…':total>1?'Sending '+(total-files.length+1)+' of '+total:chosen.name+' · '+fileSize(chosen.size)
-   const packet=new Blob([JSON.stringify({name:chosen.name,text:files.length===total?v.caption:''})+'\n',chosen])
+   const packet=new Blob([JSON.stringify({name:chosen.name,album:picker.album,text:files.length===total?v.caption:''})+'\n',chosen])
    const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await packet.arrayBuffer())),x=>x.toString(16).padStart(2,'0')).join('')
    if(!modal.open||!picker.isConnected||!here())return
    const response=await personalFetch(messagePath(thread,uid()),{method:'POST',headers:{'Content-Type':'application/octet-stream','X-Daybloom':account,'X-File-Hash':hash},body:packet,signal:AbortSignal.timeout(90000)})
@@ -408,7 +407,7 @@ async function messageAction(a,id,initial){
   release();gallery.replaceChildren()
   const files=[...picker.files]
   if(files.length>1&&pictureProblem(files)){toast(pictureProblem(files));picker.value='';picker.updateButton();return}
-  if(!filePosting)picker.updateButton()
+  if(!filePosting){picker.album=null;picker.updateButton()}
   files.forEach((f,i)=>{
    if(!chatPicture(f)||f.size>10000000)return
    const frame=document.createElement('div'),image=new Image(),remove=document.createElement('button')
@@ -421,5 +420,93 @@ async function messageAction(a,id,initial){
  }
  if(Array.isArray(initial))picker.setPending(initial)
  modal.addEventListener('close',release,{once:true})
+ }
+}
+
+function albumRows(messages){
+ const rows=[],albums=new Map()
+ for(const m of messages){
+  const key=m.attachment?.album
+  if(!key){rows.push(m);continue}
+  let row=albums.get(key)
+  if(!row){
+   row={...m,pictures:[m]}
+   albums.set(key,row)
+  }else{
+   rows.splice(rows.indexOf(row),1)
+   row.pictures.push(m)
+   row.lastSeq=m.seq;row.lastId=m.id
+   row.unread=m.unread;row.delivered=m.delivered;row.views=m.views;row.readers=m.readers
+  }
+  rows.push(row)
+ }
+ return rows
+}
+function albumContent(m,group){
+ const pics=m.pictures
+ if(!pics||pics.length<2)return attachmentLink(m.attachment)+messageExtras(m,group)
+ return '<div class="chatAlbum" data-count="'+pics.length+'" role="group" aria-label="'+pics.length+' pictures">'+pics.map(p=>{
+  const mid=group?p.id:p.seq
+  return '<div class="albumTile" data-mid="'+esc(mid)+'">'+attachmentLink(p.attachment)+messageExtras(p,group)+'</div>'
+ }).join('')+'</div>'
+}
+function openPhotoGallery(id){
+ const group=page==='Study rooms',scope=group?room?.code:chatThread
+ const messages=group?room?.chat:circle.thread===chatThread?circle.messages:null
+ const row=messages?.find(m=>m.attachment?.id===id)
+ if(!row||!scope)return toast('Reopen the conversation to view this picture.')
+ const album=row.attachment.album
+ const pics=album?messages.filter(m=>m.attachment?.album===album):[row]
+ let at=pics.indexOf(row),start=null
+ const many=pics.length>1
+ dialog(many?'Photos':'Photo','<div id="albumView"><div class="albumStage">'+
+ (many?'<button type="button" aria-label="Previous picture" class="albumPrev">'+icon('chevron-left',24)+'</button>':'')+
+ '<div class="albumFrame"></div>'+
+ (many?'<button type="button" aria-label="Next picture" class="albumNext">'+icon('chevron-right',24)+'</button>':'')+
+ '</div><div class="albumFoot"><strong aria-live="polite"></strong><div></div></div></div>')
+ const view=$('#albumView'),frame=view.querySelector('.albumFrame')
+ const prev=view.querySelector('.albumPrev'),next=view.querySelector('.albumNext')
+ function show(index){
+  if(index<0||index>=pics.length)return
+  at=index
+  const p=pics[at],a=p.attachment,mid=group?p.id:p.seq
+  view.querySelector('strong').textContent=(at+1)+' / '+pics.length
+  view.querySelector('.albumFoot div').innerHTML=btn('msgGet:'+a.id,icon('download',16)+'Download','soft')+ib('moreMessage:'+mid,'ellipsis','Picture options')+
+   (group&&room?.admin?ib('roomErase:'+mid,'trash-2','Remove picture'):'')
+  if(many){prev.disabled=at===0;next.disabled=at===pics.length-1}
+  const img=new Image(),wrap=document.createElement('div')
+  img.draggable=false;img.alt='Picture '+(at+1)+' of '+pics.length
+  img.dataset.photo=messagePath(scope,a.id)
+  wrap.append(img)
+  const status=document.createElement('span')
+  status.textContent='Loading…'
+  frame.replaceChildren(wrap,status)
+  img.onload=()=>status.remove()
+  img.addEventListener('error',()=>status.textContent='Picture unavailable')
+  loadChatPhoto(img).then(()=>{if(wrap.hidden)status.textContent='Picture unavailable'})
+ }
+ show(at)
+ if(!many)return
+ prev.onclick=()=>show(at-1)
+ next.onclick=()=>show(at+1)
+ function keys(e){
+  if(!modal.open||!view.isConnected||e.altKey||e.ctrlKey||e.metaKey)return
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+   e.preventDefault();show(at+(e.key==='ArrowLeft'?-1:1))
+  }
+ }
+ document.addEventListener('keydown',keys)
+ modal.addEventListener('close',()=>document.removeEventListener('keydown',keys),{once:true})
+ frame.onpointerdown=e=>{
+  if(!e.isPrimary){start=null;return}
+  start={id:e.pointerId,x:e.clientX,y:e.clientY}
+  frame.setPointerCapture?.(e.pointerId)
+ }
+ frame.onpointercancel=()=>start=null
+ frame.onpointerup=e=>{
+  if(!start||start.id!==e.pointerId)return
+  const dx=e.clientX-start.x,dy=e.clientY-start.y
+  start=null
+  if(Math.abs(dx)>40&&Math.abs(dx)>1.4*Math.abs(dy))show(at+(dx<0?1:-1))
  }
 }

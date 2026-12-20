@@ -40,6 +40,10 @@ async function messageFile(req,env,key,path,ctx){
  const name=meta.name.replace(/[\x00-\x1f\x7f<>:"/\\|?*\u202a-\u202e\u2066-\u2069]/g,'_').trim().slice(-140)
  if(!/^.+\.(pdf|docx|xlsx|pptx|txt|md|csv|odt|ods|odp|jpe?g|png|gif|webp|mp3|wav|m4a|mp4|webm|mov|zip)$/i.test(name))return fail('Unsupported file type.')
  const attachment={name,id,size},text=meta.text.trim()
+ // Bind a batch to its sender and conversation, even in multi-user rooms.
+ if(typeof meta.album==='string'&&/^[a-f0-9-]{36}$/.test(meta.album)&&/[.](png|gif|jpe?g|webp)$/i.test(name)){
+  attachment.album=await fingerprint(key+':'+scope+':'+meta.album)
+ }
  await cleanFiles(env)
  const added=await sql('INSERT OR IGNORE INTO room_files VALUES(?,?)',path,expires).run()
  if(!added.meta.changes)return fail('This upload has already been processed.',409)
