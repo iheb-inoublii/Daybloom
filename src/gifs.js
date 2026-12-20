@@ -64,14 +64,16 @@ function giphyBubble(text){
 }
 function giphyPanel(host,query,sendLink,saved){
  let key=saved.value,pending=null,term='',offset=0,more=false,sending=false,preview=''
- host.innerHTML='<div class="gpSearchRow"><small>Tap a result to send</small><img width="140" src="data:image/png;base64,/*GIPHY_MARK*/" alt="Powered by GIPHY"></div>'+
+ host.innerHTML='<div class="gpSearchRow"><small role="status"></small><img width="140" src="data:image/png;base64,/*GIPHY_MARK*/" alt="Powered by GIPHY"></div>'+
  '<details class="gpSetup"><summary>Set up GIPHY search</summary><small>Sign in at the <a target="_blank" rel="noopener noreferrer" href="https://developers.giphy.com/dashboard/">GIPHY Developer Dashboard</a>. Create an API key for Daybloom web chat. Paste only the API key here. Save once to your Daybloom account for use on your signed-in devices. Search requests go directly to GIPHY. Use a trusted device.</small>'+
  '<input type="password" aria-label="GIPHY API key" placeholder="GIPHY API key" maxlength="128" autocomplete="off" spellcheck="false"><div class="giphyActions"><button type="button" class="soft gpSave">Verify and save</button><button type="button" class="soft gpSync">Sync saved key</button><button type="button" class="link gpClear">Remove key</button></div></details>'+
- '<small role="status"></small><div class="gifResults" hidden></div><div class="giphyPreview"></div><div class="giphyActions"><button type="button" class="soft gpSample">Football meme</button><button type="button" class="primary gpSend" hidden>Send GIF</button></div>'
+ '<div class="gifResults" hidden></div><div class="giphyPreview"></div><div class="giphyActions"><button type="button" class="soft gpSample">Football meme</button><button type="button" class="primary gpSend" hidden>Send GIF</button></div>'
  const get=s=>host.querySelector(s),box=get('.giphyPreview'),grid=get('.gifResults'),status=get('[role=status]'),setup=get('details'),entry=get('input'),sample=get('.gpSample'),submit=get('.gpSend'),go=query.closest('.gifSearchLine').querySelector('button'),save=get('.gpSave'),sync=get('.gpSync')
  const active=()=>host.isConnected&&modal.open&&!host.hidden&&host.contains(grid)
  function controls(){
   setup.open=!key&&!saved.failed
+  sample.hidden=!!key
+  setup.style.order=key?'5':'0'
   sync.hidden=!saved.local
   entry.value=''
   setup.hidden=saved.failed&&!key
@@ -87,6 +89,7 @@ function giphyPanel(host,query,sendLink,saved){
   cancel()
   const raw=query.value.trim(),id=giphyId(raw)
   preview='';submit.hidden=true;box.replaceChildren();go.hidden=!!id
+  sample.parentElement.hidden=!!key&&!id
   go.textContent=!key?'Set up search':raw?'Search':'Trending'
   if(saved.failed&&!key)go.textContent='Retry'
   status.textContent=key?(saved.local?'Using your device key. Open Manage GIPHY key to sync it.':'Search by keyword or paste a GIPHY link.'):saved.failed?'Could not load your saved key. Retry when connected.':'You can also paste a GIPHY link without a key.'
@@ -128,7 +131,7 @@ function giphyPanel(host,query,sendLink,saved){
   }
   const task=pending=new AbortController(),timeout=setTimeout(()=>task.abort(),15000)
   save.disabled=true
-  status.textContent=verify?'Checking key…':'Loading GIFs…'
+  status.textContent=verify?'Checking key…':term?'Searching…':'Loading trending GIFs…'
   try{
    const url=new URL('https://api.giphy.com/v1/gifs/'+(term?'search':'trending'))
    url.search=new URLSearchParams({api_key:candidate,limit:'24',offset:String(offset),rating:'pg-13',...(term?{q:term}:{})})
@@ -158,11 +161,11 @@ function giphyPanel(host,query,sendLink,saved){
    offset+=result.data.length
    more=result.data.length>0&&offset<Math.min(500,result.pagination?.total_count||0)
    grid.hidden=!grid.childElementCount
-   status.textContent=(verify?'Key saved. ':'')+(grid.hidden?'No GIFs found. Try a different search.':(term?'':'Trending · ')+'Tap a GIF to send.')
+   status.textContent=(verify?'Key saved. ':'')+(grid.hidden?'No GIFs found. Try a different search.':(term?'Results':'Trending')+' · Tap to send')
   }catch(e){
    if(!active()||task!==pending)return
    more=false
-   if(['401','403'].includes(e.message))setup.open=true
+   if(['401','403'].includes(e.message)){setup.style.order='0';setup.open=true}
    status.textContent=e.message==='429'?'GIPHY limit reached. Try later or paste a link.':['401','403'].includes(e.message)?'GIPHY rejected the key. Check your API dashboard.':'GIPHY is unavailable. Try again or paste a link.'
   }finally{clearTimeout(timeout);if(pending===task){pending=null;save.disabled=false}}
  }
@@ -184,7 +187,11 @@ function giphyPanel(host,query,sendLink,saved){
  sample.onclick=()=>{query.value='https://giphy.com/gifs/football-meme-tasruf-eguKu30iC3sohkV5Sl';update()}
  submit.onclick=()=>share(preview)
  controls();update()
- return {update,cancel,search:()=>load()}
+ if(key&&!/^https?:/i.test(query.value.trim()))load()
+ return {update(){
+  update()
+  if(key&&!query.value.trim())load()
+ },cancel,search:()=>load()}
 }
 
 function gifAccount(){
@@ -209,7 +216,7 @@ function gifAccount(){
  }
 }
 function browseGifs(recipient,send,sendLink){
- dialog('GIFs','<div class="gifBrowser"><small>Tap a GIF to send it to <b>'+esc(recipient)+'</b></small><div class="gifSearchLine"><input type="search" enterkeyhint="search" aria-label="Search GIFs" placeholder="Search GIFs… try love, cats or happy" maxlength="2048" autofocus><button type="button" class="primary gpGo">Search</button></div><div class="gifTabs"><button type="button" class="soft">Reactions</button><button type="button" class="outline">GIPHY</button><button type="button" class="link">Upload GIF</button></div><div class="gifTopics">'+['Funny','Love','Yes','Wow','Sad','Cat','Dance','Study','Party','Sleep'].map(t=>'<button type="button" class="outline">'+t+'</button>').join('')+'</div><small role="status"></small><div class="gifResults"></div><div class="gifSource"></div></div>')
+ dialog('GIFs <small class="gifTo">for '+esc(recipient)+'</small>','<div class="gifBrowser"><div class="gifHeader"><div class="gifTabs" role="group" aria-label="GIF source"><button type="button" class="soft" aria-pressed="true">Reactions</button><button type="button" class="outline" aria-pressed="false">GIPHY</button><button type="button" class="link">Upload GIF</button></div><div class="gifSearchLine"><input type="search" enterkeyhint="search" aria-label="Search GIFs" placeholder="Search reactions…" maxlength="2048"><button type="button" class="primary gpGo">Search</button></div></div><div class="gifTopics">'+['Funny','Love','Yes','Wow','Sad','Cat','Dance','Study','Party','Sleep'].map(t=>'<button type="button" class="outline">'+t+'</button>').join('')+'</div><small role="status"></small><div class="gifResults"></div><div class="gifSource"></div></div>')
  const root=$('.gifBrowser'),input=root.querySelector('input'),grid=$('.gifResults'),status=root.querySelector('[role=status]'),tabs=root.querySelectorAll('.gifTabs button')
  let timer,controller,busy=false
  const active=()=>root.isConnected&&modal.open
@@ -288,14 +295,18 @@ function browseGifs(recipient,send,sendLink){
  let updatePanel,userChoice=false,loaded=false
  function switchSource(index){
   if(busy||filePosting||input.disabled)return
+  modal.scrollTop=0
   const remote=index===1
   updatePanel?.cancel();clearTimeout(timer);controller?.abort();clearGrid()
   if(!remote&&giphyId(input.value))input.value=''
   go.hidden=false;go.disabled=false;go.textContent='Search';go.onclick=request
-  input.placeholder=remote?'Search GIPHY or paste a link…':placeholder
+  input.placeholder=remote?'Search GIPHY…':placeholder
   panel.hidden=!remote
   for(const node of [topics,status,grid,source])node.hidden=remote
-  tabs.forEach((t,i)=>{if(i<2)t.className=i===index?'soft':'outline'})
+  tabs.forEach((t,i)=>{if(i<2){
+   t.className=i===index?'soft':'outline'
+   t.setAttribute('aria-pressed',String(i===index))
+  }})
   if(remote){
    if(loaded)updatePanel=giphyPanel(panel,input,sendLink,saved)
    else{panel.textContent='Loading GIF search…';go.disabled=true}
@@ -309,7 +320,13 @@ function browseGifs(recipient,send,sendLink){
   request()
  }
  input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();if(panel.hidden)request();else if(!giphyId(input.value))updatePanel?.search()}}
- for(let i=0;i<2;i++)tabs[i].onclick=()=>{userChoice=true;switchSource(i)}
+ for(let i=0;i<2;i++)tabs[i].onclick=()=>{
+  if(input.disabled||busy||filePosting)return
+  userChoice=true
+  if(i===1&&!panel.hidden&&panel.querySelector('.gifResults:not([hidden])')&&!input.value)return
+  input.value=''
+  switchSource(i)
+ }
  tabs[2].onclick=()=>{if(!busy&&!filePosting&&!input.disabled)send(null)}
  for(const chip of root.querySelectorAll('.gifTopics button'))chip.onclick=()=>{if(!busy){userChoice=true;input.value=chip.textContent;request()}}
  modal.addEventListener('close',()=>{panel.replaceChildren();updatePanel?.cancel();clearTimeout(timer);controller?.abort();clearGrid()},{once:true})
