@@ -398,10 +398,10 @@ function ics(r){
 function cards(note,pictures){
  let lines=note.body.split(/\n+/).flatMap(line=>{
  if(/\{\{c\d+::/i.test(line))return ankiPairs(line.split('\t')[0],'').map(pair=>pair.join('\t'))
- return line.includes('\t')?[line]:line.split(/(?<=[.!?])\s+(?=[A-ZÄÖÜ])/)
+ return line.includes('\t')||studyPair(line)?[line]:line.split(/(?<=[.!?])\s+(?=[A-ZÄÖÜ])/)
  }).map(x=>x.trim()).filter(Boolean)
  return imageDeck(note,lines.map((s,i)=>{
- let m=s.includes('\t')?s.match(/^([^\t]+)\t(.+)$/):s.match(/^(.+?)\s*(?:=|:| — | - |→)\s*(.+)$/)
+ let m=s.includes('\t')?s.match(/^([^\t]+)\t(.+)$/):studyPair(s)||s.match(/^(.+?)\s*(?:=|:| — | - |→)\s*(.+)$/)
  let q,a
  if(m){q=m[1].trim();a=m[2].trim()}
  else{let words=s.match(/[\p{L}\p{N}ß-]+/gu)||[];let w=words.sort((a,b)=>b.length-a.length)[0]

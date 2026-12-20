@@ -26,26 +26,14 @@ async function community(req,env,owner,key){
  if(['pushInfo','pushOn','pushOff','pushTest'].includes(b.op))return pushAction(req,env,key,b)
  if(['bookList','bookDelete','bookGrant'].includes(b.op))return bookApi(env,key,b)
  if(b.op==='giphyKey'){
-  // This grant applies only to the designated web integration, never to admin access.
-  const manages=async id=>await fingerprint('daybloom:gif-sharing:'+id)==='300dbd82cbfcb6269838a66b2a559d16a0e7dcb87512b901915bcece98c4cefd'
-  const manager=await manages(key)
-  if(b.action==='share'){
-   if(!manager||typeof b.enabled!=='boolean')return fail('Only the integration owner can change sharing.',403)
-   await sql('UPDATE chat_giphy_keys SET shared=? WHERE owner=?',Number(b.enabled),key).run()
-  }else if(b.action==='remove'){
+  // Keys are strictly account-scoped, including pre-existing shared rows.
+  if(b.action==='remove'){
    await sql('DELETE FROM chat_giphy_keys WHERE owner=?',key).run()
   }else if(b.action==='save'&&typeof b.value==='string'&&/^[a-zA-Z0-9_-]{8,128}$/.test(b.value)){
-   // A replacement key is private until explicitly shared.
-   await sql('INSERT INTO chat_giphy_keys(owner,api_key,shared) VALUES(?,?,0) ON CONFLICT(owner) DO UPDATE SET api_key=excluded.api_key,shared=CASE WHEN api_key=excluded.api_key THEN shared ELSE 0 END',key,b.value).run()
+   await sql('INSERT OR REPLACE INTO chat_giphy_keys(owner,api_key,shared) VALUES(?,?,0)',key,b.value).run()
   }else if(b.action!=='read')return fail('Invalid key request.')
-  const mine=await one('SELECT api_key,shared FROM chat_giphy_keys WHERE owner=?',key)
-  if(mine)return json({value:mine.api_key,manager,sharing:manager&&mine.shared!==0})
-  if(!manager){
-   // NULL is a pre-migration key. Only the approved account can supply it.
-   const candidates=(await sql('SELECT owner,api_key FROM chat_giphy_keys WHERE shared=1 OR shared IS NULL').all()).results
-   for(const row of candidates)if(await manages(row.owner))return json({value:row.api_key,shared:true})
-  }
-  return json({value:'',manager})
+  const mine=await one('SELECT api_key FROM chat_giphy_keys WHERE owner=?',key)
+  return json({value:mine?.api_key||''})
  }
  if(b.op==='party')return partyApi(db,key,b)
  if(b.op==='deleteAccount')return deleteProfile3(env,owner,key,uid,b)

@@ -57,12 +57,20 @@ function picOptions(c,pool,action){
 let studySubject='',studyChapter='',studyRun
 const studyChapters=id=>all('chapter').filter(c=>c.subject===id)
 const studyHash=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.codePointAt(0),16777619);return (h>>>0).toString(36)}
+// Explicit bilingual pairs occupy a whole line, even with punctuation or verbs.
+function studyPair(line){
+ const split=line.indexOf('=')
+ if(split<1)return null
+ const q=line.slice(0,split).trim(),a=line.slice(split+1).trim()
+ return q&&a?[line,q,a]:null
+}
 function studyCards(c){
  const cards=[],seen=new Set()
- for(let line of c.source.split(/\n+|(?<=[.!?])\s+(?=[A-ZÄÖÜ])/)){
+ for(let line of c.source.split(/\n+/).flatMap(s=>studyPair(s)?[s]:s.split(/(?<=[.!?])\s+(?=[A-ZÄÖÜ])/))){
   line=line.trim().replace(/^[•*-]\s*/,'')
-  if(!line||line.length>480)continue
-  let m=line.match(/^(.{1,110}?)(?:\s*(?:=|:|→)\s*|\s+(?:–|—|-|is|are|ist|sind)\s+)(.{1,350})$/i)
+  const pair=studyPair(line)
+  if(!line||(!pair&&line.length>480))continue
+  let m=pair||line.match(/^(.{1,110}?)(?:\s*(?:=|:|→)\s*|\s+(?:–|—|-|is|are|ist|sind)\s+)(.{1,350})$/i)
   let q,a
   if(m){q=m[1].trim();a=m[2].trim()}
   else{
