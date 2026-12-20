@@ -28,3 +28,20 @@ dialog .scLine+button,dialog [data-action=rcRetry]{margin:8px 8px 8px 0}
 .rcAnswer p{color:var(--ink);margin:6px 0}
 .rcAnswer b{color:var(--purple)}
 dialog .question{overflow-wrap:anywhere}
+
+.rcSides{display:flex;gap:4px;padding:4px;background:var(--tint);border-radius:14px}
+.rcSides button{flex:1;background:transparent;color:var(--ink);border:0;min-height:40px}
+.rcSides button[aria-pressed=true]{background:var(--panel);color:var(--purple);box-shadow:0 2px 6px #100f2514}
+.rcListen{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0}
+.rcListen button,.rcListen select{font-size:.9rem;min-height:42px;width:auto;flex:1 1 auto;padding-block:6px}
+.rcGroup,.rcChoices{padding:14px;border:1px solid var(--line);border-radius:16px;overflow-wrap:anywhere}
+.rcGroup>.row{justify-content:space-between}
+.rcGroup small{display:block;margin:4px 0 12px}
+.rcChoices{max-height:40dvh;overflow:auto;padding:0 12px}
+.rcChoices label:not([hidden]){display:flex;align-items:center;gap:12px;padding:12px 0;cursor:pointer}
+.rcChoices label[hidden]{display:none}
+.rcChoices label+label{border-top:1px solid var(--line)}
+.rcChoices input{width:20px;height:20px;flex:none;accent-color:var(--purple)}
+.rcChoices label span{display:grid;min-width:0;gap:4px;font-weight:400}
+.rcChoices label:has(:checked) b{color:var(--purple)}
+#modal:has(.rcListen) :is(h2,h3,.question,.rcAnswer){overflow-wrap:anywhere}

@@ -111,7 +111,7 @@ function studyCenter(){
  const hero='<section class="card scHero">'+(head?btn('studyBack',c?'‹ '+esc(s.name):'‹ All subjects','link'):'<small>STUDY LIBRARY</small>')+
  title(head?esc(head.name):'Your subjects',c?btn('studyEdit:'+c.id,'Edit chapter','soft'):add)+
  (s?strip(c?btn('studyPics:'+c.id,'Image answers','soft'):'',btn('studySubject:'+s.id,s.exam?'Exam · '+esc(fmt(s.exam)):'Set exam date','soft'),btn('studyDelete:'+head.id,'Delete','link')):'')+
- (cards.length?metrics([['Cards',cards.length],['Due now',r.due],['Mastered',r.pct+'%']])+strip(btn('studyDue','Review due · '+r.due,'primary'),btn('studyExam','Practice exam','soft'),btn('studyMiss','Missed · '+r.miss,'outline'))+recallStats(cards):'<p>'+(s?'Add a chapter from your notes, a PDF or PowerPoint slides.':'Create a subject, add your course material and plan your revision around an exam.')+'</p>')+'</section>'
+ (cards.length?metrics([['Cards',cards.length],['Due now',r.due],['Mastered',r.pct+'%']])+strip(btn('studyDue','Review due · '+r.due,'primary'),btn('studyExam','Practice exam','soft'),btn('studyMiss','Missed · '+r.miss,'outline'),btn('rcGroups','Card groups','soft'))+recallStats(cards):'<p>'+(s?'Add a chapter from your notes, a PDF or PowerPoint slides.':'Create a subject, add your course material and plan your revision around an exam.')+'</p>')+'</section>'
  const tile=x=>{
   let sub=x.kind==='subject',cs=sub?studyChapters(x.id):[x],deck=cs.flatMap(studyCards),v=studyStats(deck)
   return '<button type="button" class="scTile" data-action="studyOpen:'+x.id+'"><small>'+(sub?(x.exam?'Exam · '+esc(fmt(x.exam)):'Self-paced'):v.due+' due')+'</small><strong>'+esc(x.name)+'</strong><span>'+(sub?cs.length+' chapters · ':'')+deck.length+' cards</span>'+progress(v.pct)+'<small>'+v.pct+'% mastered →</small></button>'
@@ -198,22 +198,23 @@ function studyShuffle(a){
  return a
 }
 function studyShow(){
- const r=studyRun,x=r.deck[r.i]
+ const r=studyRun,base=r.deck[r.i],x=base&&rcFace(base,r)
+ rcSilence()
  if(!x){
- quiz={recap:r.errors}
+ quiz={recap:r.errors,reverse:r.reverse}
  dialog('Session complete',metrics([['Correct',r.score],['Missed',r.i-r.score],['Score',Math.round(100*r.score/r.i)+'%']])+recallRecap(r.errors)+btn('close','Done','soft'))
  return
  }
  const heading=(r.exam?'Practice exam':'Flashcards')+' · '+(r.i+1)+' / '+r.deck.length
- let content=progress(r.i/r.deck.length)+'<p>'+esc(data[x.chapter]?.name)+'</p><h3>'+esc(x.q)+'</h3>'
- if(r.graded)content+='<b>'+(r.correct?'Correct':'Review again')+'</b><p>'+picAnswer(x)+'</p>'+btn('studyNext',r.i+1===r.deck.length?'See results':'Next','primary')
+ let content='<span class="rcExam" hidden></span>'+progress(r.i/r.deck.length)+(r.graded||r.reveal?'':rcDirection(r,x))+'<p>'+esc(data[x.chapter]?.name)+'</p><h3>'+esc(x.q)+'</h3>'+rcListen(x,'q')
+ if(r.graded)content+='<b>'+(r.correct?'Correct':'Review again')+'</b><p>'+picAnswer(x)+'</p>'+rcListen(x,'a')+btn('studyNext',r.i+1===r.deck.length?'See results':'Next','primary')
  else if(x.pic&&r.exam&&!r.reveal){
  const options=picOptions(x,r.pool,'studyChoose')
  content+=options||btn('studyReveal','Show image answer','primary')
  }
- else if(!r.exam||x.pic)content+=r.reveal?'<p>'+picAnswer(x)+'</p>'+strip(btn('studyWrong','Missed','outline'),btn('studyRight','Got it','primary')):btn('studyReveal','Show answer','primary')
+ else if(!r.exam||x.pic)content+=r.reveal?'<p>'+picAnswer(x)+'</p>'+rcListen(x,'a')+strip(btn('studyWrong','Missed','outline'),btn('studyRight','Got it','primary')):btn('studyReveal','Show answer','primary')
  else{
- const others=studyShuffle([...new Set(r.pool.filter(y=>!y.pic&&y.q.includes('_____')===x.q.includes('_____')&&y.a!==x.a).map(y=>y.a))]).slice(0,3)
+ const others=studyShuffle([...new Set(r.pool.map(y=>rcFace(y,r)).filter(y=>!y.pic&&y.q.includes('_____')===x.q.includes('_____')&&y.a!==x.a).map(y=>y.a))]).slice(0,3)
  if(!others.length)return dialog(heading,content+field('Your answer','answer'),v=>{studyGrade(v.answer.trim().toLowerCase()===x.a.toLowerCase());return false},'Check')
  r.options=studyShuffle([x.a,...others])
  content+=r.options.map((a,i)=>btn('studyPick:'+i,esc(a),'outline scChoice')).join('')
@@ -225,7 +226,7 @@ function studyGrade(ok){
  if(r.graded||!data[x.chapter])return
  r.correct=ok;r.graded=true;if(ok)r.score++
  recallSave(x,ok?3:1)
- if(!ok)r.errors.push(x)
+ if(!ok)r.errors.push(rcFace(x,r))
  if(r.exam)studyShow()
  else studyAdvance()
 }
@@ -259,7 +260,7 @@ async function studyAction(a,id){
  },'Delete')
  if(a==='studyReveal'){studyRun.reveal=true;return studyShow()}
  if(a==='studyNext')return studyAdvance()
- if(a==='studyPick')return studyGrade(studyRun.options[+id]===studyRun.deck[studyRun.i].a)
+ if(a==='studyPick')return studyGrade(studyRun.options[+id]===rcFace(studyRun.deck[studyRun.i],studyRun).a)
  if(a==='studyRight'||a==='studyWrong')return studyGrade(a==='studyRight')
  const pool=(c?[c]:s?studyChapters(s.id):all('chapter')).flatMap(studyCards),exam=a==='studyExam'
  if(!exam)return recallStart(pool,a==='studyDue'?'due':a==='studyMiss'?'miss':'all')
