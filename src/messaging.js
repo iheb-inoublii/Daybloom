@@ -25,7 +25,7 @@ function callInbox(){
   const missed=!c.mine&&c.call==='missed'
   const when=new Date(c.sent).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})
   return '<div class="line callAlert">'+icon(missed?'phone-off':'phone-call',18)+
-   '<div class="grow">'+btn('openChat:'+c.thread,esc(friendLabel(f.label)),'link')+
+   '<div class="grow">'+btn('openChat:'+c.thread,esc(displayChat(f)),'link')+
    '<small class="block">'+callLabel(c.call,!c.mine,c.duration)+' · '+esc(when)+'</small></div>'+
    (missed?btn('returnCall:'+c.thread,'Call back','soft')+ib('dismissCall:'+c.seq,'x','Dismiss missed call'):'')+'</div>'
  }).join('')+'</section>'
@@ -34,7 +34,7 @@ function showMissed(c){
  const f=activeFriends().find(x=>x.thread===c.thread),notice=$('#chatNotice')
  if(!f||!notice?.dataset)return
  notice.dataset.key='missed-'+c.seq
- notice.innerHTML=btn('returnCall:'+c.thread,icon('phone-off',22)+'<span><small>Missed call · Call back</small><strong>'+esc(friendLabel(f.label))+'</strong></span>','chatJump','Call back '+friendLabel(f.label))+ib('closeChatAlert','x','Close')
+ notice.innerHTML=btn('returnCall:'+c.thread,icon('phone-off',22)+'<span><small>Missed call · Call back</small><strong>'+esc(displayChat(f))+'</strong></span>','chatJump','Call back '+displayChat(f))+ib('closeChatAlert','x','Close')
  notice.hidden=false
  clearTimeout(chatNoticeTimer)
  chatNoticeTimer=setTimeout(()=>notice.hidden=true,10000)
@@ -256,12 +256,7 @@ function chatFileDrag(e){
  if(e.type==='drop'){
   clearChatDrop()
   if(filePosting)return toast('Wait for your attachment to finish sending.')
-  const files=e.dataTransfer.files
-  if(files.length!==1)return toast('Drop one picture at a time.')
-  const f=files[0]
-  if(!/[.](png|gif|jpe?g|webp)$/i.test(f.name))return toast('Drop a JPG, PNG, GIF or WebP picture.')
-  if(!f.size||f.size>10000000)return toast('Choose a non-empty image up to 10 MB.')
-  return messageAction('msgAttach',scope,f)
+  return attachPictures(scope,[...e.dataTransfer.files])
  }
  e.dataTransfer.dropEffect='copy'
  if(dropCard!==card){clearChatDrop();dropCard=card;card.classList.add('chatDropping')}
@@ -274,6 +269,35 @@ document.addEventListener('dragleave',e=>{
 })
 document.addEventListener('dragend',clearChatDrop)
 document.addEventListener('drop',chatFileDrag)
+const chatPicture=f=>/[.](png|gif|jpe?g|webp)$/i.test(f.name)
+function pictureProblem(files){
+ if(!files.length||files.length>10)return 'Choose up to 10 pictures at once.'
+ if(!files.every(chatPicture))return 'Choose JPG, PNG, GIF or WebP pictures.'
+ if(files.some(f=>!f.size||f.size>10000000))return 'Each picture must be non-empty and up to 10 MB.'
+}
+function attachPictures(scope,files){
+ const error=pictureProblem(files)
+ if(error)return toast(error)
+ return messageAction('msgAttach',scope,files)
+}
+document.addEventListener('paste',e=>{
+ if(e.defaultPrevented||!e.clipboardData)return
+ const scope=page==='Friends'&&$('#dmForm')?'dm':page==='Study rooms'&&$('#chatForm')?'room':''
+ if(!scope||modal.open&&!$('#msgFile')||!modal.open&&e.target.closest?.('input,textarea,[contenteditable]')&&!e.target.closest('#dmForm,#chatForm'))return
+ const files=[...e.clipboardData.files].filter(f=>/^image\//.test(f.type)).map(f=>{
+  const ext={'image/png':'png','image/jpeg':'jpg','image/gif':'gif','image/webp':'webp'}[f.type]
+  return chatPicture(f)||!ext?f:new File([f],'Screenshot.'+ext,{type:f.type})
+ })
+ if(!files.length)return
+ e.preventDefault()
+ if(filePosting)return toast('Wait for your upload to finish.')
+ if(modal.open){
+  const picker=$('#msgFile')
+  if(!picker.multiple)return toast('Open the regular attachment picker to paste pictures.')
+  return picker.addPictures(files)
+ }
+ attachPictures(scope,files)
+})
 async function messageAction(a,id,initial){
  if(a==='msgPhoto'){
   const img=$('[data-action="msgPhoto:'+id+'"] img')
@@ -323,50 +347,79 @@ async function messageAction(a,id,initial){
  function uploadChat(chosen,v,picker,status,submit,direct=false){
   if(filePosting)return false
   if(!here()){toast('Reopen the conversation.');return false}
-  if(!chosen||!chosen.size||chosen.size>10000000){toast('Choose a non-empty file up to 10 MB.');return false}
-  if(gif&&!/\.gif$/i.test(chosen.name))return toast('Choose a GIF file.')
-  if(!attachmentTypes.split(',').some(t=>chosen.name.toLowerCase().endsWith(t))){toast('Unsupported file type.');return false}
-  filePosting=submit.disabled=true;submit.textContent='Sending…';status.textContent=direct?'Sending GIF…':chosen.name+' · '+fileSize(chosen.size)
+  const files=Array.isArray(chosen)?chosen.slice():[chosen]
+  const error=files.length>1?pictureProblem(files):''
+  if(error){toast(error);return false}
+  if(!files[0]?.size||files[0].size>10000000){toast('Choose a non-empty file up to 10 MB.');return false}
+  if(gif&&!/[.]gif$/i.test(files[0].name)){toast('Choose a GIF file.');return false}
+  if(!attachmentTypes.split(',').some(t=>files[0].name.toLowerCase().endsWith(t))){toast('Unsupported file type.');return false}
+  const total=files.length,caption=modal.querySelector('[name=caption]')
+  filePosting=submit.disabled=true;submit.textContent='Sending…'
+  if(!direct){picker.disabled=true;caption.readOnly=true}
   ;(async()=>{
-   const packet=new Blob([JSON.stringify({name:chosen.name,text:v.caption})+'\n',chosen])
+   while(files.length){
+   const chosen=files[0]
+   status.textContent=direct?'Sending GIF…':total>1?'Sending '+(total-files.length+1)+' of '+total:chosen.name+' · '+fileSize(chosen.size)
+   const packet=new Blob([JSON.stringify({name:chosen.name,text:files.length===total?v.caption:''})+'\n',chosen])
    const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await packet.arrayBuffer())),x=>x.toString(16).padStart(2,'0')).join('')
    if(!modal.open||!picker.isConnected||!here())return
    const response=await personalFetch(messagePath(thread,uid()),{method:'POST',headers:{'Content-Type':'application/octet-stream','X-Daybloom':account,'X-File-Hash':hash},body:packet,signal:AbortSignal.timeout(90000)})
    if(!response.ok)throw Error((await response.json().catch(()=>({}))).error||'Upload failed. Try a smaller file.')
-   if(picker.isConnected)modal.close()
+   files.shift()
    if(!direct&&group&&room?.code===thread&&chatDraft===before)chatDraft=''
    if(!direct&&!group&&drafts.get(thread)===before)drafts.delete(thread)
    if(!direct&&here()&&$(selector)?.value===before)$(selector).value=''
+   if(!direct&&picker.isConnected&&files.length){caption.value='';picker.setPending(files)}
+   }
+   if(picker.isConnected)modal.close()
    if(group&&room?.code===thread)await pollRoom()
    if(!group)await refreshSocial()
    const box=here()&&$(group?'#messages':'#dmLog')
    if(box)box.scrollTop=box.scrollHeight
-   toast(gif?'GIF sent':'File sent')
-  })().catch(e=>{status.textContent=e.message;status.className='danger'}).finally(()=>{filePosting=submit.disabled=false;submit.textContent=gif?'Send GIF':'Send file'})
+   toast(total>1?total+' pictures sent':gif?'GIF sent':'File sent')
+  })().catch(e=>{status.textContent=(total>files.length?(total-files.length)+' sent. ':'')+e.message;status.className='danger'}).finally(()=>{filePosting=submit.disabled=false;if(!direct){picker.disabled=false;caption.readOnly=false;picker.updateButton()}})
   return false
  }
  function uploadDialog(){
 
  dialog(gif?'Send a GIF':'Send a file','<p>To <b>'+esc(recipient)+'</b>'+(group?' · Current and future room members can download it.':'')+'</p>'+
- (gif?'':btn('dbRecord',icon('video',16)+'Record video · 30s','soft'))+'<label>'+(gif?'Or upload your own GIF':'Choose a file')+'<input type="file" id="msgFile" accept="'+(gif?'image/gif,.gif':attachmentTypes)+'"></label><small>Up to 10 MB · Select a short video or other file</small><img id="photoDraft" hidden alt="Attachment preview">'+
+ (gif?'':btn('dbRecord',icon('video',16)+'Record video · 30s','soft'))+'<label>'+(gif?'Or upload your own GIF':'Choose a file')+'<input type="file" id="msgFile" accept="'+(gif?'image/gif,.gif':attachmentTypes)+'"></label><small>Up to 10 MB each · '+(gif?'One GIF':'Choose one file or up to 10 pictures. Paste screenshots here too. The caption goes on the first picture.')+'</small><div class="picQueue"></div>'+
  field('Message (optional)','caption',before,'text','maxlength='+(group?600:1000))+'<p id="fileStatus" role="status"></p>',v=>{
   const picker=$('#msgFile')
-  return uploadChat(picker.files[0],v,picker,$('#fileStatus'),modal.querySelector('[type=submit]'))
+  return uploadChat([...picker.files],v,picker,$('#fileStatus'),modal.querySelector('[type=submit]'))
  },gif?'Send GIF':'Send file')
- const picker=$('#msgFile'),preview=$('#photoDraft')
- let url=''
- function draftImage(f){
-  if(url)URL.revokeObjectURL(url)
-  preview.hidden=!f||f.size>10000000||!/[.](png|gif|jpe?g|webp)$/i.test(f.name)
-  if(!preview.hidden)preview.src=url=URL.createObjectURL(f)
+ const picker=$('#msgFile'),gallery=$('.picQueue'),submit=modal.querySelector('[type=submit]')
+ picker.multiple=!gif
+ let urls=[]
+ const release=()=>{urls.forEach(url=>URL.revokeObjectURL(url));urls=[]}
+ picker.updateButton=()=>{submit.textContent=gif?'Send GIF':picker.files.length>1?'Send '+picker.files.length+' pictures':'Send file'}
+ picker.setPending=files=>{
+  const dt=new DataTransfer()
+  for(const file of files)dt.items.add(file)
+  picker.files=dt.files
+  picker.onchange()
  }
- picker.onchange=()=>draftImage(picker.files[0])
- if(initial instanceof File){
-  const selection=new DataTransfer()
-  selection.items.add(initial)
-  picker.files=selection.files
-  draftImage(initial)
+ picker.addPictures=files=>{
+  const next=[...picker.files,...files],problem=pictureProblem(next)
+  if(problem)return toast(problem)
+  picker.setPending(next)
  }
- modal.addEventListener('close',()=>{if(url)URL.revokeObjectURL(url)},{once:true})
+ picker.onchange=()=>{
+  release();gallery.replaceChildren()
+  const files=[...picker.files]
+  if(files.length>1&&pictureProblem(files)){toast(pictureProblem(files));picker.value='';picker.updateButton();return}
+  if(!filePosting)picker.updateButton()
+  files.forEach((f,i)=>{
+   if(!chatPicture(f)||f.size>10000000)return
+   const frame=document.createElement('div'),image=new Image(),remove=document.createElement('button')
+   image.alt='Picture '+(i+1);image.src=URL.createObjectURL(f);urls.push(image.src)
+   if(files.length===1)image.id='photoDraft'
+   remove.type='button';remove.textContent='×';remove.setAttribute('aria-label','Remove picture '+(i+1))
+   remove.onclick=()=>{if(!filePosting)picker.setPending(files.filter((_,k)=>k!==i))}
+   frame.append(image,remove);gallery.append(frame)
+  })
+ }
+ if(Array.isArray(initial))picker.setPending(initial)
+ modal.addEventListener('close',release,{once:true})
  }
 }

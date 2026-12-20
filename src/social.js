@@ -1,5 +1,5 @@
 const inboxContacts=()=>circle.contacts.filter(f=>f.group||f.state==='active')
-const displayChat=f=>f?.group?f.label:friendLabel(f?.label)
+const displayChat=f=>f?.group?f.label:f?.displayName||friendLabel(f?.label)
 let photos=new Map(),photoFetchAt=0
 function loadFriendPhotos(){
  if(page!=='Friends'||file||!ready||Date.now()-photoFetchAt<60000)return

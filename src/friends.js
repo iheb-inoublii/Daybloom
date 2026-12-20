@@ -25,7 +25,7 @@ function typingInput(value){
 function dmActivity(f){
  const pending=sendingDM.get(f.thread)
  if(pending)return pending.failed?'Send unconfirmed '+btn('friendRetry:'+f.thread,'Retry','soft'):'Sending…'
- return f.typing?'<span class="typingDots" aria-hidden="true"><i></i><i></i><i></i></span>'+esc(f.group?'Someone':friendLabel(f.label))+' is typing…':''
+ return f.typing?'<span class="typingDots" aria-hidden="true"><i></i><i></i><i></i></span>'+esc(f.group?'Someone':displayChat(f))+' is typing…':''
 }
 function paintDMActivity(){
  const f=currentFriend(),el=$('#dmActivity')
@@ -61,12 +61,12 @@ function friendBadge(){
 function friendIdentity(f){
  if(f.group)return '<span class="friendFace">'+icon('users',19)+'</span><span class="friendName"><b>'+esc(f.label)+'</b><small>'+(f.typing?'Typing…':f.total+' members')+'</small></span>'
  let active=f.state==='active',face=active&&photos.get(f.label)
- return '<span class="friendFace">'+(face?'<img alt="" src="'+esc(face)+'">':esc(f.label.replace('#','').slice(0,1).toUpperCase()))+(active&&f.online?'<i></i>':'')+'</span><span class="friendName"><b>'+esc(friendLabel(f.label))+'</b><small>'+(active?(f.typing?'Typing…':f.online?esc(f.presence||'Online'):'Offline'):({incoming:'Wants to connect',sent:'Request sent',blocked:'Blocked'})[f.state])+'</small></span>'
+ return '<span class="friendFace">'+(face?'<img alt="" src="'+esc(face)+'">':esc((f.displayName||f.label).replace('#','').slice(0,1).toUpperCase()))+(active&&f.online?'<i></i>':'')+'</span><span class="friendName"><b>'+esc(displayChat(f))+'</b><small>'+(active?(f.typing?'Typing…':f.online?esc(f.presence||'Online'):'Offline'):({incoming:'Wants to connect',sent:'Request sent',blocked:'Blocked'})[f.state])+'</small></span>'
 }
 function friendList(){
  const active=activeFriends().filter(x=>!dbArchived(x)),others=circle.contacts.filter(c=>!c.group&&c.state!=='active')
  return groupList()+title('Friends','<small>'+active.filter(f=>f.online).length+' online · '+active.length+' total</small>')+
- active.map(f=>btn('friendOpen:'+f.thread,friendIdentity(f)+(f.unread?'<span class="socialCount">'+f.unread+'</span>':icon('message-circle',18)),'friendRow '+(f.thread===chatThread?'reading':''),'Message '+friendLabel(f.label))).join('')+
+ active.map(f=>btn('friendOpen:'+f.thread,friendIdentity(f)+(f.unread?'<span class="socialCount">'+f.unread+'</span>':icon('message-circle',18)),'friendRow '+(f.thread===chatThread?'reading':''),'Message '+displayChat(f))).join('')+
  (active.length?'':'<p>Share your username or code with someone you study with. Once you both connect, you can chat here.</p>')+
  (others.length?'<h2 class="gap">Requests & privacy</h2>'+others.map(f=>'<div class="requestLine"><div class="flex">'+friendIdentity(f)+'</div><div class="flex">'+
  (f.state==='incoming'?btn('friendAccept:'+f.thread,'Accept','soft')+btn('friendBlock:'+f.thread,'Block','link'):'')+btn('friendRemove:'+f.thread,f.state==='blocked'?'Unblock':f.state==='sent'?'Cancel':'Decline','outline')+'</div></div>').join(''):'')
@@ -92,10 +92,14 @@ function friendMessages(){
 function friendPanel(){
  const f=currentFriend()
  if(!f)return empty('messages-square','Direct messages','Select a friend to open your conversation.')
- return '<div class="row"><div class="flex" id="activePerson">'+friendIdentity(f)+'</div><div class="flex">'+(f.group?btn('talkMembers','Members','soft'):ib('phoneDial:'+f.thread,'phone-call','Voice call · Microphone on when answered','soft')+ib('friendOptions:'+f.thread,'ellipsis','Friend options'))+'</div></div>'+chatBar()+'<div id="dmLog" class="'+chatClass()+'" role="log">'+friendMessages()+'</div><div id="dmActivity" role="status">'+dmActivity(f)+'</div>'+hubPreview('d'+f.thread)+'<form id="dmForm" class="flex">'+messageTools('dm')+'<input name="dm" maxlength="1000" required aria-label="Private message" placeholder="Write a message…" autocomplete="off" value="'+esc(drafts.get(f.thread))+'"><button class="primary" aria-label="Send private message">'+icon('send-horizontal',18)+'</button></form><small>Swipe right to reply · Latest 100 messages. Search for older messages.</small>'
+ return '<div class="row"><div class="flex" id="activePerson">'+friendIdentity(f)+'</div><div class="flex">'+(f.group?btn('talkMembers','Members','soft'):ib('phoneDial:'+f.thread,'phone-call','Voice call · Microphone on when answered','soft')+ib('friendOptions:'+f.thread,'ellipsis','Friend options'))+'</div></div>'+chatBar()+'<div id="dmLog" class="'+chatClass()+'" role="log">'+friendMessages()+'</div><div id="dmActivity" role="status">'+dmActivity(f)+'</div>'+hubPreview('d'+f.thread)+'<form id="dmForm" class="flex">'+messageTools('dm')+'<input name="dm" maxlength="1000" required aria-label="Private message" placeholder="Write a message…" autocomplete="off" value="'+esc(drafts.get(f.thread))+'"><button class="primary" aria-label="Send private message">'+icon('send-horizontal',18)+'</button></form><small>Paste or drop pictures · Swipe right to reply · Latest 100 messages. Search for older messages.</small>'
 }
 function friendsPage(){
- return '<section class="card friendIntro"><div><small>Share your '+(circle.label.startsWith('#')?'friend code':'username')+'</small><div class="flex"><h2>'+esc(circle.label?friendLabel(circle.label):'Connecting…')+'</h2>'+ib('friendCopy','copy','Copy my friend ID')+'</div></div>'+btn('friendAdd',icon('user-plus',18)+'Add friend','primary')+'</section><p>Only accepted friends can call, message you and see when you’re online. Open Message &amp; call alerts to enable notifications on this device when Daybloom is closed. Answering starts your microphone with the camera off.</p><div id="socialStatus" role="status">'+esc(circleError)+'</div><div class="friendGrid"><section id="friendsList" class="card">'+friendList()+'</section><section id="conversation" class="card">'+friendPanel()+'</section></div>'
+ const p=prefs(),coded=circle.label.startsWith('#')
+ const mine=coded?'<div><small>Your display name</small><div class="flex"><h2 dir="auto">'+esc(p.friendName||p.name||'Choose your name')+'</h2>'+ib('friendName','pencil','Edit display name')+'</div>'+
+ strip(btn('friendCopy','Copy friend code','soft'),btn('friendName',p.publish||p.shareFriendName?'Shared with friends':'Share name','link'))+'</div>':
+ '<div><small>Share your username</small><div class="flex"><h2>'+esc(circle.label?friendLabel(circle.label):'Connecting…')+'</h2>'+ib('friendCopy','copy','Copy my friend ID')+'</div></div>'
+ return '<section class="card friendIntro">'+mine+btn('friendAdd',icon('user-plus',18)+'Add friend','primary')+'</section><p>Only accepted friends can call, message you and see when you’re online. Open Message &amp; call alerts to enable notifications on this device when Daybloom is closed. Answering starts your microphone with the camera off.</p><div id="socialStatus" role="status">'+esc(circleError)+'</div><div class="friendGrid"><section id="friendsList" class="card">'+friendList()+'</section><section id="conversation" class="card">'+friendPanel()+'</section></div>'
 }
 function paintSocial(old){
  const navCount=$('#friendBadge')
@@ -154,8 +158,17 @@ setInterval(async()=>{
 },500)
 async function friendAction(a,id){
  const f=circle.contacts.find(x=>x.thread===id)
+ if(a==='friendName'){
+  const p=prefs()
+  return dialog('Friends display name',field('Name','name',p.friendName||p.name||'','text','required maxlength="24" dir="auto"')+
+   (p.publish?'<p>Your profile is shared with accepted friends. You can turn off profile sharing in preferences.</p>':check('share','Show my name to accepted friends',p.shareFriendName))+
+   '<p>Your friend code stays the same. Use it for new requests.</p><b>'+esc(circle.label)+'</b>',v=>{
+    change({...prefs(),friendName:v.name,shareFriendName:!!v.share})
+    publishCard(true)
+   })
+ }
  if(a==='friendCopy'&&circle.label){try{await navigator.clipboard.writeText(friendLabel(circle.label));toast('Copied')}catch{toast(friendLabel(circle.label))}}
- if(a==='friendAdd')dialog('Add a friend',field('Daybloom username or friend code','label','','text','required autofocus maxlength=29 placeholder="@username or #code"')+'<p>Ask your friend for the ID at the top of their Friends page.</p>',v=>{
+ if(a==='friendAdd')dialog('Add a friend',field('Daybloom username or friend code','label','','text','required autofocus maxlength=29 placeholder="@username or #code"')+'<p>Ask your friend to copy their friend code or username from Friends.</p>',v=>{
   const form=modal.querySelector('form')
   refreshSocial('request',v).then(ok=>{if(ok){if(modal.querySelector('form')===form)modal.close();toast('Friend request sent')}})
   return false
@@ -166,11 +179,11 @@ async function friendAction(a,id){
   const log=$('#dmLog');if(log)log.scrollTop=log.scrollHeight
  }
  if(a==='friendRetry'&&chatThread===id)return sendDM(f,sendingDM.get(id)?.body)
- if(a==='friendOptions')dialog('Manage '+esc(friendLabel(f.label)),strip(tool('Profile:'+id,'user','Profile'),tool('ReportUser:'+id,'shield-check','Report'))+btn('friendRemove:'+id,'Remove friend','outline')+' '+btn('friendBlock:'+id,'Block','outline danger'))
+ if(a==='friendOptions')dialog('Manage '+esc(displayChat(f)),strip(tool('Profile:'+id,'user','Profile'),tool('ReportUser:'+id,'shield-check','Report'))+btn('friendRemove:'+id,'Remove friend','outline')+' '+btn('friendBlock:'+id,'Block','outline danger'))
  if(a==='friendAccept')await refreshSocial('accept',{label:f.label})
  if(a==='friendRemove'||a==='friendBlock'){
   const block=a==='friendBlock',act=()=>refreshSocial(block?'block':'remove',{label:f.label})
-  if(f.state==='active'||block)dialog((block?'Block ':'Remove ')+esc(friendLabel(f.label))+'?','<p>This clears your shared message history for both of you and stops sharing online status.'+(block?' You will also leave any group chats you share with them. They won’t be able to send another request unless you unblock them.':'')+'</p>',()=>{act()},block?'Block':'Remove')
+  if(f.state==='active'||block)dialog((block?'Block ':'Remove ')+esc(displayChat(f))+'?','<p>This clears your shared message history for both of you and stops sharing online status.'+(block?' You will also leave any group chats you share with them. They won’t be able to send another request unless you unblock them.':'')+'</p>',()=>{act()},block?'Block':'Remove')
   else await act()
  }
 }

@@ -19,8 +19,8 @@ function weekly(){
 }
 async function publishCard(force=false){
  const p=prefs()
- if(file||!force&&!p.rank&&!p.publish&&!p.presence&&!p.league&&!p.shareActivity&&!p.shareGarden)return
- const body={...dbShare(p),...p.publish?{photo:p.photo,name:p.name,bio:p.bio}:{},...p.rank?weekly():{}}
+ if(file||!force&&!p.rank&&!p.shareFriendName&&!p.publish&&!p.presence&&!p.league&&!p.shareActivity&&!p.shareGarden)return
+ const body={...dbShare(p),...p.shareFriendName?{name:p.friendName||p.name}:{},...p.publish?{photo:p.photo,name:p.friendName||p.name,bio:p.bio}:{},...p.rank?weekly():{}}
  const key=account+JSON.stringify(body)
  if(!force&&key===cardState)return
  cardState=key

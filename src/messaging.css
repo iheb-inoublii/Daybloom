@@ -105,5 +105,12 @@ body:has(#callDock.compact:not([hidden])) main{padding-bottom:90px}
 
 
 .chatDropping{position:relative;outline:2px dashed var(--purple);outline-offset:-5px}
-.chatDropping::after{content:"Drop a picture to preview";position:absolute;inset:8px;display:grid;place-items:center;pointer-events:none;z-index:5;border-radius:16px;background:var(--tint);color:var(--purple);font-weight:700;text-align:center;padding:12px}
+.chatDropping::after{content:"Drop pictures to preview";position:absolute;inset:8px;display:grid;place-items:center;pointer-events:none;z-index:5;border-radius:16px;background:var(--tint);color:var(--purple);font-weight:700;text-align:center;padding:12px}
 #fileStatus{overflow-wrap:anywhere}
+
+.picQueue{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(116px,100%),1fr));gap:8px;max-height:34vh;overflow:auto}
+.picQueue>div{position:relative;background:var(--tint);border-radius:12px;min-width:0}
+.picQueue img,.picQueue #photoDraft{display:block;width:100%;height:124px;object-fit:contain;margin:0;border-radius:12px}
+.picQueue>div:only-child img#photoDraft{height:170px}
+.picQueue button{position:absolute;top:4px;right:4px;background:#171328dd;color:white;border:1px solid #ffffff80;border-radius:50%;width:34px;height:34px;padding:0;font-size:22px}
+.friendIntro h2,.friendName b{overflow-wrap:anywhere}
