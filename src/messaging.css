@@ -155,3 +155,9 @@ body:has(#callDock.compact:not([hidden])) main{padding-bottom:90px}
 .gpSetup .giphyActions{margin-top:8px}
 .gpSearchRow{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .gpSearchRow img{background:white;border-radius:6px;padding:4px;width:144px;max-width:100%;height:auto}
+
+.gifSearchLine{display:flex;align-items:center;gap:8px;min-width:0;position:sticky;top:0;z-index:2;background:var(--panel);padding:4px 0}
+.gifSearchLine input[type=search]{min-width:0;flex:1;padding-inline:12px;border:1.5px solid var(--purple);font-size:16px;min-height:44px}
+.gifSearchLine .gpGo{min-height:44px;padding-inline:13px;font-size:15px;flex-shrink:0}
+.gpSetup input[type=password]{font-size:16px}
+@media(max-width:440px){.gifSearchLine{flex-wrap:wrap}.gifSearchLine input[type=search]{flex-basis:160px}.gifSearchLine .gpGo{flex-grow:1}}

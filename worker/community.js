@@ -25,6 +25,17 @@ async function community(req,env,owner,key){
  const uid=owner.startsWith('bloom:')?owner.slice(6):null,now=Date.now(),current=await fingerprint(req.headers.get('X-Device')||'')
  if(['pushInfo','pushOn','pushOff','pushTest'].includes(b.op))return pushAction(req,env,key,b)
  if(['bookList','bookDelete','bookGrant'].includes(b.op))return bookApi(env,key,b)
+ if(b.op==='giphyKey'){
+  if(b.action==='read'){
+   const row=await one('SELECT api_key FROM chat_giphy_keys WHERE owner=?',key)
+   return json({value:row?.api_key||''})
+  }
+  if(b.action==='remove')await sql('DELETE FROM chat_giphy_keys WHERE owner=?',key).run()
+  else if(b.action==='save'&&typeof b.value==='string'&&/^[a-zA-Z0-9_-]{8,128}$/.test(b.value)){
+   await sql('INSERT OR REPLACE INTO chat_giphy_keys(owner,api_key) VALUES(?,?)',key,b.value).run()
+  }else return fail('Invalid key request.')
+  return json({ok:true})
+ }
  if(b.op==='party')return partyApi(db,key,b)
  if(b.op==='deleteAccount')return deleteProfile3(env,owner,key,uid,b)
  if(b.op==='calendarLink'||b.op==='focusLink'){
