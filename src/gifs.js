@@ -65,7 +65,7 @@ function giphyBubble(text){
 function giphyPanel(host,query,sendLink,saved){
  let key=saved.value,pending=null,term='',offset=0,more=false,sending=false,preview=''
  host.innerHTML='<div class="gpSearchRow"><small role="status"></small><img width="140" src="data:image/png;base64,/*GIPHY_MARK*/" alt="Powered by GIPHY"></div>'+
- '<details class="gpSetup"><summary>Set up GIPHY search</summary><small>Sign in at the <a target="_blank" rel="noopener noreferrer" href="https://developers.giphy.com/dashboard/">GIPHY Developer Dashboard</a>. Create an API key for Daybloom web chat. Paste only the API key here. Save once to your Daybloom account for use on your signed-in devices. Search requests go directly to GIPHY. Use a trusted device.</small>'+
+ '<details class="gpSetup"><summary>Set up GIPHY search</summary><div class="gpOwner" hidden><small>The shared web key is visible to signed-in browsers. Everyone shares its hourly limit. Replacing the key stops sharing until you enable it again.</small><button class="soft gpToggle" type="button"></button></div><small class="gpShared" hidden>Daybloom provides GIPHY search. A personal key is optional.</small><small>Sign in at the <a target="_blank" rel="noopener noreferrer" href="https://developers.giphy.com/dashboard/">GIPHY Developer Dashboard</a>. Create an API key for Daybloom web chat. Paste only the API key here. Save once to your Daybloom account for use on your signed-in devices. Search requests go directly to GIPHY. Use a trusted device.</small>'+
  '<input type="password" aria-label="GIPHY API key" placeholder="GIPHY API key" maxlength="128" autocomplete="off" spellcheck="false"><div class="giphyActions"><button type="button" class="soft gpSave">Verify and save</button><button type="button" class="soft gpSync">Sync saved key</button><button type="button" class="link gpClear">Remove key</button></div></details>'+
  '<div class="gifResults" hidden></div><div class="giphyPreview"></div><div class="giphyActions"><button type="button" class="soft gpSample">Football meme</button><button type="button" class="primary gpSend" hidden>Send GIF</button></div>'
  const get=s=>host.querySelector(s),box=get('.giphyPreview'),grid=get('.gifResults'),status=get('[role=status]'),setup=get('details'),entry=get('input'),sample=get('.gpSample'),submit=get('.gpSend'),go=query.closest('.gifSearchLine').querySelector('button'),save=get('.gpSave'),sync=get('.gpSync')
@@ -77,8 +77,11 @@ function giphyPanel(host,query,sendLink,saved){
   sync.hidden=!saved.local
   entry.value=''
   setup.hidden=saved.failed&&!key
-  get('summary').textContent=key?'Manage GIPHY key':'Set up GIPHY search'
-  get('.gpClear').hidden=!key
+  get('summary').textContent=saved.shared?'Using Daybloom GIPHY · Options':key?'Manage GIPHY key':'Set up GIPHY search'
+  get('.gpOwner').hidden=!saved.manager||!key||saved.local
+  get('.gpShared').hidden=!saved.shared
+  get('.gpToggle').textContent=saved.sharing?'Stop sharing with everyone':'Share with everyone'
+  get('.gpClear').hidden=!key||saved.shared
   go.textContent=!key?'Set up search':query.value.trim()?'Search':'Trending'
  }
  function cancel(){
@@ -165,7 +168,10 @@ function giphyPanel(host,query,sendLink,saved){
   }catch(e){
    if(!active()||task!==pending)return
    more=false
-   if(['401','403'].includes(e.message)){setup.style.order='0';setup.open=true}
+   if(['401','403'].includes(e.message)){
+    if(saved.shared&&!verify){status.textContent='Shared GIF search is unavailable. Try Reactions or paste a GIPHY link.';return}
+    setup.style.order='0';setup.open=true
+   }
    status.textContent=e.message==='429'?'GIPHY limit reached. Try later or paste a link.':['401','403'].includes(e.message)?'GIPHY rejected the key. Check your API dashboard.':'GIPHY is unavailable. Try again or paste a link.'
   }finally{clearTimeout(timeout);if(pending===task){pending=null;save.disabled=false}}
  }
@@ -178,11 +184,23 @@ function giphyPanel(host,query,sendLink,saved){
   try{await saved.store(key);controls();update();status.textContent='Key synced to your account.'}
   catch{status.textContent='Could not sync. Your device key is still saved.'}
  }
+ get('.gpToggle').onclick=async()=>{
+  if(pending||sending||!saved.manager)return
+  const toggle=get('.gpToggle')
+  toggle.disabled=true
+  try{
+   const result=await communityAPI('giphyKey',{action:'share',enabled:!saved.sharing})
+   saved.sharing=!!result.sharing
+   controls()
+   status.textContent=saved.sharing?'Sharing enabled for signed-in users.':'Sharing stopped. Rotate the key at GIPHY to revoke previous access.'
+  }catch{status.textContent='Could not change sharing. Try again.'}
+  finally{toggle.disabled=false}
+ }
  get('.gpClear').onclick=async()=>{
   if(sending)return
   cancel()
   try{await saved.store('')}catch{status.textContent='Could not remove key. Check your connection.';return}
-  key='';controls();update()
+  key=saved.value;controls();update();if(key&&!query.value.trim())load()
  }
  sample.onclick=()=>{query.value='https://giphy.com/gifs/football-meme-tasruf-eguKu30iC3sohkV5Sl';update()}
  submit.onclick=()=>share(preview)
@@ -196,21 +214,28 @@ function giphyPanel(host,query,sendLink,saved){
 
 function gifAccount(){
  const owner=account,storageKey='daybloom.giphy.web.'+owner
- return {value:'',local:false,failed:false,
+ return {value:'',local:false,failed:false,manager:false,sharing:false,shared:false,
+  apply(result,local=''){
+   const {value}=result
+   if(typeof value!=='string')throw Error()
+   this.manager=!!result.manager;this.sharing=!!result.sharing
+   this.local=!!local&&(!value||!!result.shared)
+   this.shared=!!result.shared&&!this.local
+   this.value=this.local?local:value
+   this.failed=false
+  },
   async read(){
    let local=''
    try{local=localStorage.getItem(storageKey)||''}catch{}
    try{
-    const {value}=await communityAPI('giphyKey',{action:'read'})
-    if(typeof value!=='string')throw Error()
-    this.value=value||local;this.local=!value&&!!local;this.failed=false
-    if(value&&value===local)try{localStorage.removeItem(storageKey)}catch{}
+    const result=await communityAPI('giphyKey',{action:'read'})
+    this.apply(result,local)
+    if(!this.local&&result.value&&result.value===local)try{localStorage.removeItem(storageKey)}catch{}
    }catch{this.value=local;this.local=!!local;this.failed=true}
   },
   async store(value){
    if(account!==owner||signedOut)throw Error()
-   await communityAPI('giphyKey',{action:value?'save':'remove',value})
-   this.value=value;this.local=this.failed=false
+   this.apply(await communityAPI('giphyKey',{action:value?'save':'remove',value}))
    try{localStorage.removeItem(storageKey)}catch{}
   }
  }
