@@ -148,3 +148,10 @@ body:has(#callDock.compact:not([hidden])) main{padding-bottom:90px}
 .giphySearch,.gifRemote{color:var(--purple);font-weight:600;overflow-wrap:anywhere}
 .gifRemote{display:block;width:min(240px,50vw);max-width:100%;margin:5px 0;text-decoration:none}
 .gifRemote small{display:block;margin-top:5px;font-size:.81rem}
+
+.giphyPanel,.gpSetup{min-width:0;grid-template-columns:minmax(0,1fr)}
+.gpSetup summary{cursor:pointer;color:var(--purple);font-weight:600}
+.gpSetup small{display:block;margin:10px 0}
+.gpSetup .giphyActions{margin-top:8px}
+.gpSearchRow{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.gpSearchRow img{background:white;border-radius:6px;padding:4px;width:144px;max-width:100%;height:auto}
