@@ -340,6 +340,12 @@ async function messageAction(a,id,initial){
   if(!here())return toast('Reopen the conversation.')
   if(chosen)uploadChat(chosen,{caption:''},$('.gifBrowser'),$('.gifBrowser [role=status]'),document.createElement('button'),true)
   else uploadDialog()
+ },async text=>{
+  if(!here()||filePosting)throw Error()
+  if(group)await command('message',{text})
+  else if(!await refreshSocial('send',{label:currentFriend()?.label,thread,text,clientId:uid()}))throw Error()
+  const log=here()&&$(group?'#messages':'#dmLog')
+  if(log)log.scrollTop=log.scrollHeight
  })
  uploadDialog()
  function uploadChat(chosen,v,picker,status,submit,direct=false){

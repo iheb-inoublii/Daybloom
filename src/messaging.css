@@ -139,3 +139,12 @@ body:has(#callDock.compact:not([hidden])) main{padding-bottom:90px}
 .albumFoot,.albumFoot>div{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
 .albumFoot{margin-top:12px}
 @media(max-width:600px){#modal:has(#albumView){width:96vw;padding:10px}#albumView .albumStage button{height:36px;width:36px}.albumPrev{left:3px}.albumNext{right:3px}}
+
+.gifBrowser [hidden]{display:none!important}
+.gifBrowser .gifTabs{flex-wrap:wrap}
+.giphyPanel{display:grid;gap:12px;min-width:0}
+.giphyPreview img,.gifRemote img{display:block;width:100%;height:auto;max-height:min(34vh,280px);object-fit:contain;border-radius:12px}
+.giphyActions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.giphySearch,.gifRemote{color:var(--purple);font-weight:600;overflow-wrap:anywhere}
+.gifRemote{display:block;width:min(240px,50vw);max-width:100%;margin:5px 0;text-decoration:none}
+.gifRemote small{display:block;margin-top:5px;font-size:.81rem}
