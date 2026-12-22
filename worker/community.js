@@ -26,6 +26,7 @@ async function community(req,env,owner,key){
  const uid=owner.startsWith('bloom:')?owner.slice(6):null,now=Date.now(),current=await fingerprint(req.headers.get('X-Device')||'')
  if(['pushInfo','pushOn','pushOff','pushTest'].includes(b.op))return pushAction(req,env,key,b)
  if(['bookList','bookDelete','bookGrant'].includes(b.op))return bookApi(env,key,b)
+ if(b.op==='germanStatus'||b.op==='germanTurn')return germanCoach(env,key,b)
  if(b.op==='giphyKey'){
   // Keys are strictly account-scoped, including pre-existing shared rows.
   if(b.action==='remove'){
@@ -136,6 +137,7 @@ async function community(req,env,owner,key){
  return fail('Action unavailable')
 }
 function servePlus(path){
+ if(path==='/de-local.js')return new Response(unpack64(ASSET[path]),{headers:{'Content-Type':'text/javascript;charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'wasm-unsafe-eval' https://cdn.jsdelivr.net blob:; connect-src https://cdn.jsdelivr.net https://huggingface.co https://*.huggingface.co https://*.hf.co; worker-src blob:"}})
  if(path==='/thorsten-1.js')return new Response(unpack64(ASSET[path]),{headers:{'Content-Type':'text/javascript;charset=utf-8','Cache-Control':'public,max-age=86400','Content-Security-Policy':"default-src 'none'; script-src 'wasm-unsafe-eval'; connect-src blob: https://cdn.jsdelivr.net https://huggingface.co https://*.hf.co https://*.huggingface.co"}})
  if(path==='/german-v1.js'){
  const body=new Response(Uint8Array.from(atob(ASSET[path]),c=>c.charCodeAt(0))).body.pipeThrough(new DecompressionStream('gzip'))

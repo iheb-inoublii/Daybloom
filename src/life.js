@@ -236,9 +236,11 @@ function answerText(s,value){
  stopAttempt(s)
  if(!value?.trim())return speechNotice(s,'No words detected. Move closer to the microphone and retry.')
  if(s.memo){s.memo(value.trim());return}
+ s.dictated=true
  s.input.value=value.trim()
  speechNotice(s,'Here’s what I heard. You can edit the text below.')
  if(!s.tutor)s.input.form.requestSubmit()
+ else if(modal.querySelector('[name=tcHands]')?.checked)tutorSend(s.tutor)
  else speechNotice(s,'Check the transcript, then send it for text feedback.')
 }
 function dialogue(i){
@@ -429,7 +431,7 @@ async function lifeAction(a,id){
  case 'lifeMap':return muscleExplorer()
  case 'lifeMove':gymReset();tab='Workouts';exercise=gymIndex.find(m=>m.id===id)?.name||'';goto('Fitness');return gymSelect(gymIndex.find(m=>m.id===id))
  case 'lifeMuscle':gymReset();gymFilters.muscle=id;tab='Workouts';indexGym();matchGym();return goto('Fitness',true)
- case 'lifeTalk':return dialogue(+id)
+ case 'lifeTalk':return +id===0?tcChoose():dialogue(+id)
  case 'lifeHear':return playLine(practiceLines[+id][0])
  case 'lifeModel':return playLine(practiceLines[+id][1])
  case 'lifeMic':return hearGerman()

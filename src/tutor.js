@@ -7,7 +7,13 @@ const tutorTopics={
  'IT team meeting':'Guten Morgen! Woran arbeitest du heute? Gibt es ein Problem?',
  'Customer service':'Guten Tag. Meine Bestellung ist noch nicht da. Können Sie mir helfen?',
  'Job interview':'Schön, dass Sie da sind. Warum interessiert Sie diese Stelle?',
- 'Free topic':'Hallo! Worüber möchtest du heute sprechen?'
+ 'Free topic':'Hallo! Worüber möchtest du heute sprechen?',
+ 'At the doctor':'Guten Tag! Was fehlt Ihnen?',
+ 'Shopping':'Guten Tag! Was suchen Sie?',
+ 'Apartment viewing':'Was ist Ihnen bei einer Wohnung wichtig?',
+ 'Public transport':'Guten Tag! Wohin möchten Sie fahren?',
+ 'Workplace conflict':'Beschreiben Sie bitte eine schwierige Situation im Team.',
+ 'Cybersecurity interview':'Wie würden Sie eine verdächtige Anmeldung untersuchen?'
 }
 const tutorValid=()=>tutorAuth?.owner===account&&tutorAuth?.key&&!signedOut
 const tutorBase='https://openrouter.ai/api/v1/'
@@ -37,40 +43,33 @@ async function tutorConnect(){
  $('#tcLink').onclick=connect
  draftSubmit=()=>{connect();return false}
 }
-function dbConversation(){
- if(!tutorValid())tutorAuth=null
- const connected=!!tutorAuth
- dialog('German AI conversation','<section id="tcSetup">'+group(select('Level','tcLevel',['A1','A2','B1','B2','C1','C2'],find('deChoice').level||'A2'),select('Scenario','tcTopic',Object.keys(tutorTopics)))+
- '<p>Speak or type in German. Get a reply, a grammar explanation and a more natural way to say it.</p>'+
- '<div class="tcCoach"><b>'+ (connected?'OpenRouter connected':'Free online conversation')+'</b><p>OpenRouter and its selected AI provider receive recent turns and any audio you choose to send. Avoid sensitive details. Free models have usage limits and can make mistakes.</p>'+
- (connected?strip(btn('tcOnline','Start conversation','primary'),btn('tcForget','Disconnect','link')):btn('tcConnect','Connect free OpenRouter account','primary'))+
- '<small>Pronunciation feedback on recordings depends on free audio model availability.</small></div>'+
- '<div id="tcNative"></div><small>For guided practice without an AI account, use Daily speaking on the German page.</small></section>')
- const native=$('#tcNative')
- if(window.LanguageModel)window.LanguageModel.availability().then(v=>{if(v==='available'&&native.isConnected)native.innerHTML=btn('tcLocal','Use browser AI · text only','outline')+'<small>Uses the built-in model. German support varies.</small>'}).catch(()=>{})
-}
-function tutorOpen(online){
+function dbConversation(){return tcSetup()}
+function tutorOpen(mode){
+ const online=mode==='tcOnline',adaptive=$('[name=tcAdapt]').checked,saveCards=$('[name=tcCards]').checked,gpu=mode==='tcQwen'||mode==='tcHybrid'&&!!$('[name=tcGPU]')?.checked
+ const draft=$('#tcSetup').tcDraft
  const level=$('[name=tcLevel]').value,topic=$('[name=tcTopic]').value
- const q=tutorTopics[topic]
- const t={owner:account,level,topic,online,turns:[{role:'assistant',content:q}],lines:[]}
+ const q=draft?.label===topic?draft.q:tutorTopics[topic]
+ const t={owner:account,level,topic,online,mode,gpu,adaptive,saveCards,step:0,recent:[],turns:[{role:'assistant',content:q}],lines:[]}
  dialog('German · '+esc(level),'<div id="tcApp"><div class="tcTop"><b>'+esc(topic)+'</b>'+btn('dbTalk','New chat','link')+'</div><div id="tcLog" tabindex="0" aria-label="Conversation"></div>'+
  '<div id="tcComposer"><div id="tcClip"></div><textarea name="spoken" rows="2" lang="de" maxlength="800" aria-label="Your German reply" placeholder="Auf Deutsch antworten …"></textarea>'+
- '<div class="tcTools">'+btn('tcDictate',icon('mic',16)+'Dictate','soft')+(online?btn('tcRecord','Record audio','outline'):'')+btn('tcSend','Send','primary')+'</div>'+
+ '<div class="tcTools">'+btn('tcDictate',icon('mic',16)+'Dictate','soft')+btn('tcRecord',online?'Record audio':'Record & listen','outline')+btn('tcSend','Send','primary')+'</div>'+
  '<small id="voiceState" role="status" aria-live="polite"></small><small id="tcStatus" role="status"></small></div>'+
- '<details id="practiceOptions"><summary>Voice & privacy</summary>'+check('tcAuto','Read replies aloud',true)+
- '<p>Dictate prepares editable text using your browser’s speech service, which may process audio. To transcribe locally, download the German speech model (about 133 MB). German voice playback may download Thorsten (about 93 MB).</p>'+btn('lifeLocal','Use on-device German','soft')+
+ '<details id="practiceOptions"><summary>Voice & privacy</summary>'+check('tcAuto','Read replies aloud',true)+check('tcHands','Send dictation automatically when I finish speaking',false)+
+ '<p>Record & listen lets you replay a 25-second clip locally for comparison in automatic and device modes. Dictate prepares editable text using your browser’s speech service, which may process audio. To transcribe locally, download the German speech model (about 133 MB). German voice playback may download Thorsten (about 93 MB).</p>'+btn('lifeLocal','Use on-device German','soft')+
  (online?'<p>Record audio captures up to 25 seconds locally. Only Send audio shares the recording with OpenRouter and its provider for approximate feedback. Earlier turns are sent as text. Closing the chat clears its local history.</p>':'')+'</details></div>',()=>{tutorSend(t);return false},'Send')
  tutor=t
  const s=interviewSession={tutor:t,input:modal.querySelector('[name=spoken]'),button:$('[data-action="tcDictate"]'),info:$('#voiceState'),help:$('#practiceOptions'),local:$('[data-action="lifeLocal"]')}
  s.device=devicePractice||!(window.SpeechRecognition||window.webkitSpeechRecognition)
  t.s=s;t.log=$('#tcLog');t.status=$('#tcStatus');t.send=$('[data-action="tcSend"]');t.record=$('[data-action="tcRecord"]')
- t.status.textContent=(online?'Record audio for pronunciation feedback. ':'Browser AI · Text only. ')+(s.device?'For dictation, open Voice & privacy to load on-device German.':'Dictate may send speech to your browser provider.')
+ if(draft?.label===topic)s.input.value=draft.draft
+ modal.scrollTop=0
+ t.status.textContent=(online?'Record audio for pronunciation feedback. ':mode==='tcGuided'?'Guided practice. ':'')+(s.device?'For dictation, open Voice & privacy to load on-device German.':'Dictate may send speech to your browser provider.')
  tutorBubble(t,q)
  playLine(q)
 }
 function tutorStop(t){
  if(!t)return
- t.closed=true;t.abort?.abort();t.model?.destroy();t.cancel?.()
+ t.closed=true;t.stopWorker?.();t.worker?.terminate();t.abort?.abort();t.model?.destroy();t.cancel?.()
  t.clip=null;t.lines=[];t.turns=[]
  if(tutor===t)tutor=null
 }
@@ -81,7 +80,7 @@ function tutorBubble(t,line,user=false,coach=null){
  box.innerHTML='<p lang="de">'+esc(line)+'</p>'+(user?'':say(line,'Listen'))
  if(coach){
   const pair=(title,value)=>value?'<div><small>'+title+'</small><div lang="de">'+esc(value)+'</div>'+say(value,'Hear it')+'</div>':''
-  box.innerHTML+='<details class="tcCoach" open><summary>Speaking coach</summary>'+pair('Corrected German',coach.correction)+'<p>'+esc(coach.grammar)+'</p>'+pair('More natural',coach.natural)+'<p>'+esc(coach.why)+'</p><small>'+(coach.audio?'Pronunciation · AI estimate':'Pronunciation tip · Text only')+'</small><p>'+esc(coach.pronunciation)+'</p>'+btn('tcPractice:'+(t.lines.push(coach.natural||coach.correction)-1),'Try this sentence','soft')+'</details>'
+  box.innerHTML+='<details class="tcCoach" open><summary>Speaking coach</summary>'+pair('Corrected German',coach.correction)+'<p>'+esc(coach.grammar)+'</p>'+pair('More natural',coach.natural===coach.correction?'':coach.natural)+'<p>'+esc(coach.why)+'</p><small>'+(coach.audio?'Pronunciation · AI estimate':'Pronunciation tip · Text only')+'</small><p>'+esc(coach.pronunciation)+'</p>'+btn('tcPractice:'+(t.lines.push(coach.natural||coach.correction||line)-1),'Try this sentence','soft')+'</details>'
  }
  t.log.append(box)
  t.log.scrollTop=Math.max(0,box.offsetTop-8)
@@ -106,8 +105,8 @@ function tutorControls(t){
  t.s.input.disabled=locked||!!t.clip
  t.s.button.disabled=t.s.input.disabled
  t.s.local.disabled=t.s.input.disabled
- t.send.disabled=locked;t.send.textContent=t.clip?'Send audio':'Send'
- if(t.record){t.record.disabled=!!t.busy||!!t.clip;t.record.textContent=t.cancel?'Stop':'Record audio'}
+ t.send.disabled=locked||!!t.clip&&!t.online;t.send.textContent=t.clip&&t.online?'Send audio':'Send'
+ if(t.record){t.record.disabled=!!t.busy||!!t.clip;t.record.textContent=t.cancel?'Stop':t.online?'Record audio':'Record & listen'}
  $('#tcClip').innerHTML=(t.target?'<div class="tcTop"><span lang="de">'+esc(t.target)+'</span>'+btn('tcClear','Exit drill','link')+'</div>':'')+(t.clip?strip(btn('tcPlay','Play recording','soft'),btn('tcDiscard','Discard','link')):'')
 }
 async function tutorRecord(t){
@@ -127,7 +126,7 @@ async function tutorRecord(t){
   t.finish=()=>{
    if(!voiced||n<rate*.35){close();t.status.textContent='No speech detected. Try again.';return}
    t.clip={frames:frames.slice(0,n),rate};close()
-   t.status.textContent='Review your clip. Send audio shares it with OpenRouter and the selected AI provider.'
+   t.status.textContent=t.online?'Review your clip. Send audio shares it with OpenRouter and the selected AI provider.':'Local recording · '+(n/rate).toFixed(1)+' s. Compare with Listen. Discard to continue dictating.'
   }
   input=localTimer.createMediaStreamSource(stream);node=localTimer.createScriptProcessor(4096,1,1)
   node.onaudioprocess=e=>{
@@ -150,6 +149,7 @@ async function tutorSend(t){
  if(t!==tutor||t.busy||t.cancel||t.owner!==account||signedOut)return
  if(t.s.cancel)return t.status.textContent='Finish dictating before sending.'
  const text=t.s.input.value.trim(),audio=!!t.clip
+ if(audio&&!t.online)return
  if(!text&&!audio)return t.status.textContent='Speak or type a reply in German first.'
  if(t.online&&!tutorValid())return t.status.textContent='Reconnect OpenRouter to continue.'
  t.busy=true;tutorControls(t);t.status.textContent=audio?'Listening to your clip…':'Preparing a reply…'
@@ -166,30 +166,43 @@ async function tutorSend(t){
    raw=result.choices?.[0]?.message?.content
    if(!response.ok||!raw)throw Error(audio?'No free audio response. Retry or discard the clip and dictate text.':'Free AI is busy. Please retry in a moment.')
   }else{
-   if(!t.model)t.model=await window.LanguageModel.create({signal:ctrl.signal})
-   if(t.closed){t.model.destroy();return}
-   raw=await t.model.prompt(system+'\nConversation: '+JSON.stringify([...history,{role:'user',content:text}]),{signal:ctrl.signal})
-   t.model.destroy();t.model=null
+   raw=JSON.stringify(await tcHybridReply(t,text,history,ctrl.signal))
+
   }
   if(t.closed||t.owner!==account)return
   let c
   try{c=JSON.parse(raw.slice(raw.indexOf('{'),raw.lastIndexOf('}')+1))}catch{}
-  if(!c||!['reply','grammar','correction','natural','pronunciation',...(audio?['transcript']:[])].every(k=>typeof c[k]==='string'&&c[k].trim()))throw Error('Incomplete coaching response. Your turn is still here. Try again.')
+  if(!c||!['reply','grammar',...(t.online?['correction','natural']:[]),'pronunciation',...(audio?['transcript']:[])].every(k=>typeof c[k]==='string'&&c[k].trim()))throw Error('Incomplete coaching response. Your turn is still here. Try again.')
   const spoken=audio?c.transcript:text
   if(typeof c.why!=='string')c.why=''
+  const changed=c.correction&&tcNorm(c.correction)!==tcNorm(spoken)&&c.issue!=='none'
+  const issue=changed?(tcIssues.includes(c.issue)?c.issue:'other'):''
+  const card=tcSave(audio||t.s.dictated,issue,changed&&t.saveCards?[spoken,c.correction]:null)
+  t.s.dictated=false
+  if(t.adaptive&&c.correction&&!t.route?.includes('basic')&&!t.route?.includes('Guided')){
+   t.recent.push(changed?0:1)
+   if(t.recent.length>=4){
+    const hits=t.recent.reduce((a,b)=>a+b,0)
+    t.level=tcLevels[Math.min(5,Math.max(0,tcLevels.indexOf(t.level)+(hits===4?1:hits<2?-1:0)))]
+    modal.querySelector('h2').textContent='German · '+t.level
+    t.recent=[]
+   }
+  }
   t.turns.push({role:'user',content:spoken},{role:'assistant',content:c.reply})
   t.turns=t.turns.slice(-10)
   tutorBubble(t,spoken,true);tutorBubble(t,c.reply,false,{...c,audio})
   t.clip=null;t.target='';t.s.input.value=''
-  t.status.textContent=audio?'Check the transcript. Noise and accents may affect feedback.':t.online?'Text was assessed. Record audio for sound feedback.':'Text feedback only. Pronunciation tips are general.'
+  t.status.textContent=(t.online?(audio?'Check the transcript. Noise and accents may affect feedback.':'OpenRouter · Text feedback only.'):t.route)+(card?' · Card saved in Notes & quiz':'')
+  speechNotice(t.s,'')
   if($('[name=tcAuto]').checked)playLine(c.reply)
  }catch(e){if(!t.closed)t.status.textContent=ctrl.signal.aborted?'Timed out. Your turn is still here. Retry.':t.online&&e.name==='Error'?e.message:'No reply. Check your connection or choose another mode.'}
  finally{clearTimeout(timer);t.busy=false;if(!t.closed)tutorControls(t)}
 }
 function tutorAction(a,id){
+ if(['tcChoose','tcTrack','tcAsk','tcExample','tcNext','tcBack','tcReview','tcContinue'].includes(a))return tcInterviewAction(a,id)
  if(a==='tcConnect')return tutorConnect()
  if(a==='tcForget'){tutorAuth=null;return dbConversation()}
- if(a==='tcLocal'||a==='tcOnline')return tutorOpen(a==='tcOnline')
+ if(['tcHybrid','tcLocal','tcGuided','tcQwen','tcOnline'].includes(a))return tutorOpen(a)
  const t=tutor
  if(!t||t.owner!==account||t.closed||t.busy)return
  if(a==='tcRecord')return tutorRecord(t)

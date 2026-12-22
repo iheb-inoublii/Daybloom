@@ -90,3 +90,15 @@
 #libScroll{height:49dvh}
 #modal:has(#libReader) h2{font-size:1.05rem}
 }
+
+.tcTrack{display:block;width:100%;margin:10px 0}
+.tcStats,.tcBars{margin:12px 0}
+.tcBars{display:flex;justify-content:space-around;align-items:end;gap:4px}
+.tcBars div{text-align:center;color:var(--ink);font-size:.875rem}
+.tcBars i{display:block;background:var(--purple);width:18px;border-radius:6px;margin:4px auto}
+#tcSetup details summary,.interview summary{cursor:pointer;font-weight:650;padding:7px 0}
+#tcApp .tcCoach,#tcLog,#tcSetup,.interview,#heard{overflow-wrap:anywhere;min-width:0}
+#tcStatus,#voiceState,#heard{color:var(--ink);line-height:1.55}
+.interview textarea{width:100%;min-height:84px;font-size:1rem}
+#tcApp .tcTools{flex-wrap:wrap}
+@media(max-width:520px){#tcLog{height:clamp(170px,35dvh,350px)}#tcSetup .group{flex-direction:column}#tcSetup select{width:100%}#tcApp .tcTools button{flex:1 1 auto;padding:10px 8px}#tcComposer textarea{font-size:16px}}
