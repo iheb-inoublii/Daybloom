@@ -14,10 +14,13 @@ async function germanCoach(env,key,b){
  try{
   const res=await fetch('https://api.cloudflare.com/client/v4/accounts/'+id+'/ai/v1/chat/completions',{
    method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},redirect:'error',signal:AbortSignal.timeout(24000),
-   body:JSON.stringify({model:'@cf/google/gemma-4-26b-a4b-it',messages,max_completion_tokens:550,temperature:.35,stream:false})
+   body:JSON.stringify({model:'@cf/google/gemma-4-26b-a4b-it',messages,max_completion_tokens:850,temperature:.35,stream:false,chat_template_kwargs:{enable_thinking:false},response_format:{type:'json_object'}})
   })
-  if(!res.ok)return json({fallback:res.status===429?'limit':[401,403].includes(res.status)?'config':'busy'})
-  const result=await res.json(),str=result.choices?.[0]?.message?.content
+  if(!res.ok){
+   console.warn('German tutor HTTP',res.status)
+   return json({fallback:res.status===429?'limit':[401,403].includes(res.status)?'config':'busy'})
+  }
+  const result=await res.json(),str=result.choices?.[0]?.message?.content??result.result?.choices?.[0]?.message?.content??result.result?.response
   const obj=JSON.parse(str.slice(str.indexOf('{'),str.lastIndexOf('}')+1))
   const coach={}
   for(const field of ['reply','correction','grammar','natural','why','pronunciation','issue']){
@@ -25,5 +28,5 @@ async function germanCoach(env,key,b){
    if(!coach[field]&&!['issue','why'].includes(field))throw Error()
   }
   return json({coach})
- }catch{return json({fallback:'busy'})}
+ }catch(err){console.warn('German tutor response',err.name);return json({fallback:'busy'})}
 }
