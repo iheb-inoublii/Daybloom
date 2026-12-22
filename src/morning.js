@@ -112,13 +112,13 @@ function musicYT(){
 }
 
 const guideIndex=[
- ['My day','tasks todo today organize schedule','Add one task with an estimated duration. Use Plan my day to arrange your work. Customize lets you choose which widgets to show.'],
+ ['My day','tasks todo today organize schedule','Add one task with an estimated duration. Use Plan my day to arrange your work. Use Profile and Customize Home to choose widgets.'],
  ['Planner','calendar routine recurring week','Pick a date, add a task and choose a time. Use More for routines and calendar options.'],
  ['Life Missions','goals deadlines milestone','Create a mission, split it into milestones and give each step a deadline.'],
  ['Reminders','alert alarm notifications sounds','Create a reminder with a date and time. Open browser alerts to check permissions and sounds.'],
  ['News','cybersecurity cyber security morning briefing articles countries topics','Open Interests, pick topics and up to four countries, then set the time. Download the reminder for your calendar. Saved keeps articles for later.'],
  ['Focus','timer break pomodoro study block','Pick a task, start a 25-minute session and take a short break afterwards. Use the long break after four rounds.'],
- ['Music','radio youtube spotify song playlist listen audio','Open Music in Today or Focus. Pick Live radio and star a station to save it. For YouTube, paste a link and tap Show controls to expand the player.'],
+ ['Music','radio youtube spotify song playlist listen audio','Open Music in Focus. Pick Live radio and star a station to save it. For YouTube, paste a link and tap Show controls to expand the player.'],
  ['Phone break','scrolling addiction distraction blocker iphone','Start a phone-free challenge and log distractions. Use the blocker instructions to connect your devices.'],
  ['Study Center','subjects exam studying courses','Create a subject. Add related materials and plan your next study session.'],
  ['Notes & quiz','anki notes flashcards cards pdf review memorize','Create a note and enter one question = answer per line. Review due cards and rate how hard each answer was.'],
@@ -137,12 +137,15 @@ const guideIndex=[
  ['Progress','stats charts reports hours','Open Personal → Progress to review study time and check in on your day.'],
  ['Insights','analytics trends','Compare your activity over time and choose one thing to improve next week.'],
  ['Money','budget income spend expense subscription finance','Open Budget settings and set your income. Divide 100% among categories. Add expenses or recurring subscriptions.'],
+ ['Revision notes','confused questions revise unclear doubts understood','Under Learn, open Revision notes to save questions. Add an explanation when you find the answer, then mark the note understood.'],
+ ['Memorization Studio','memorize memorise paragraph recite speech shadowing presentation','Under Learn, paste a passage or import a text PDF. Choose the language, practice with hints and recall it without help to schedule your reviews.'],
  ['Settings','help guide hide assistant profile theme account password privacy backup','Open your profile to change appearance, manage account access, export your data or bring back this guide.']
 ]
 let guideLog=[]
+guideIndex.push(['My apps','mini apps launch favorites home widgets','Open My apps to explore all eight apps. Tap a star to pin an app to Home. In Profile choose Customize Home for widgets.'])
 function guideJump(name){return btn(name==='Music'?'amMusic':name==='Settings'?'settings':'go:'+name,'Open '+esc(name)+' ↗','soft')}
 function guideButton(){
- return prefs().hideHelper?'':btn('amHelp',icon('message-circle',20),'amHelper','Ask the Daybloom guide')
+ return page==='My apps'||prefs().hideHelper?'':btn('amHelp',icon('message-circle',20),'amHelper','Ask the Daybloom guide')
 }
 function guideTour(n){
  const [name,keys,tip]=guideIndex[[0,5,9,4,22][n]]

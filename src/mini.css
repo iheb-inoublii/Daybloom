@@ -1,0 +1,79 @@
+.miniGlyph{display:inline-grid;place-items:center;width:44px;height:44px;flex:none;border-radius:15px;background:color-mix(in srgb,var(--mini) 12%,var(--panel));color:var(--mini)}
+.dark .miniGlyph{color:color-mix(in srgb,var(--mini) 46%,white);background:color-mix(in srgb,var(--mini) 24%,var(--panel))}
+aside nav .miniGlyph,.miniShortcut .miniGlyph{width:29px;height:29px;border-radius:10px}
+aside nav .miniGlyph svg,.miniShortcut .miniGlyph svg{width:18px;height:18px}
+aside nav button{min-height:42px;height:auto;padding:8px 11px;font-size:.94rem}
+aside nav button.miniEdit{font-size:.875rem;color:var(--purple)}
+aside nav button.miniLive:not(:has(.live:not(:empty))){display:none}
+.miniLive .live{margin:0}
+.miniGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,248px),1fr));gap:16px}
+.miniTile{display:flex;flex-direction:column;position:relative;background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:18px;min-width:0;transition:border-color .2s}
+.miniTile:hover{border-color:var(--mini)}
+button.miniOpen{display:grid;justify-items:start;justify-content:start;text-align:left;padding:0 0 16px;width:100%;gap:5px;color:var(--ink);white-space:normal}
+.miniOpen b{font-size:1.2rem;letter-spacing:-.025em;margin-top:6px}
+.miniOpen small,.miniOptions small{color:var(--muted);font-weight:500;font-size:.9rem}
+.miniTile .miniStar{position:absolute;top:16px;right:14px;color:var(--muted)}
+.miniStar.pinned svg{color:var(--purple);fill:currentColor}
+.miniTile>div{display:flex;flex-wrap:wrap;gap:2px 14px;border-top:1px solid var(--line);padding-top:9px}
+.miniTile .link{padding:4px 0;font-size:.875rem;min-height:34px;white-space:normal;text-align:left}
+.miniIntro{margin:20px 0}.miniIntro .heading{margin-bottom:6px}.miniIntro p{margin:4px 0}
+.miniPins,.miniHeader,.miniTabs{display:flex;gap:8px;align-items:center;min-width:0}
+.miniPins,.miniHeader{margin:0 0 22px;flex-wrap:wrap}
+.miniPins button{font-size:.91rem;min-height:44px}
+button.miniShortcut{padding:7px 12px 7px 8px;background:var(--panel);border:1px solid var(--line);color:var(--ink);gap:7px}
+.miniHeader{padding-bottom:12px;border-bottom:1px solid var(--line)}
+.miniSwitch{padding:0 14px 0 0;font-weight:750;color:var(--ink)}
+.miniTabs{flex-wrap:wrap;gap:4px}
+.miniTabs button{font-size:.91rem;min-height:40px;padding:7px 11px;color:var(--muted)}
+.miniTabs button.soft{color:var(--purple)}
+.miniOptions,.miniChecks{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.miniOptions label,.miniChecks label.inline{display:flex;align-items:center;border:1px solid var(--line);border-radius:15px;gap:9px;padding:12px;margin:0;cursor:pointer;overflow-wrap:anywhere}
+.miniOptions label:has(:checked),.miniChecks label:has(:checked){border-color:var(--purple);background:var(--tint)}
+.miniOptions .miniGlyph{width:34px;height:34px;border-radius:11px}.miniOptions label span:nth-child(2){display:grid;gap:3px;flex:1}
+.miniOptions input[type=checkbox],.miniChecks input[type=checkbox]{width:18px;height:18px;flex:none;accent-color:var(--purple)}
+.miniToday:has(>.stack:last-child:empty){grid-template-columns:1fr}
+.miniToday>.stack:last-child:empty{display:none}
+@media(max-width:1010px){
+.mobileDock{background:var(--panel);padding-inline:4px}
+.mobileDock button{padding:4px 0;min-height:52px}
+.mobileDock button span{font-size:clamp(.64rem,2.85vw,.8rem);letter-spacing:-.02em}
+.mobileDock button:nth-child(4){flex:1.28}
+.mobileDock .quick4 svg{background:var(--accent);color:white;border-radius:11px;padding:3px;width:27px;height:27px}
+}
+@media(max-width:620px){
+.miniHeader{gap:10px;margin-bottom:14px}.miniTabs{width:100%}
+.miniTabs button{padding:6px 9px;font-size:.875rem}
+.miniSwitch .miniGlyph{width:34px;height:34px;border-radius:10px}
+.miniGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.miniTile{padding:13px;border-radius:18px}.miniOpen b{font-size:1.05rem}
+.miniTile .miniStar{right:4px;top:10px}.miniTile .miniGlyph{width:38px;height:38px}
+.miniOptions{grid-template-columns:1fr}.miniOptions label{padding:9px}
+.miniChecks label.inline{padding:9px;font-size:.9rem}
+.miniPins{gap:6px}.miniPins button{font-size:.875rem}
+.miniIntro .heading{flex-wrap:wrap}.miniIntro button{font-size:.875rem}
+header h1{overflow-wrap:anywhere;min-width:0}
+}
+@media(max-width:355px){.miniGrid,.miniChecks{grid-template-columns:1fr}}
+
+.miniGrid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.miniGrid[hidden]{display:none}
+.miniTile{padding:0;overflow:hidden;background:linear-gradient(150deg,color-mix(in srgb,var(--mini) 6%,var(--panel)),var(--panel) 65%)}
+button.miniOpen{flex:1;align-content:start;padding:20px;min-height:156px}
+.miniOpen b{margin-top:10px}
+.miniHeader .miniCopy{margin-left:auto;color:var(--muted)}
+.miniHeader .miniTabs{flex:1 1 60%}
+.miniHeader .miniTabs button.soft{background:color-mix(in srgb,var(--mini) 12%,var(--panel));color:var(--ink)}
+.miniIntro #miniFind{max-width:460px;margin-top:10px}
+#miniMatches .tools{margin-top:12px}
+#miniMatches .miniGlyph{width:32px;height:32px;border-radius:10px}
+@media(max-width:830px){.miniGrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:620px){
+ .miniGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ button.miniOpen{padding:13px;min-height:146px}
+ .miniHeader .miniTabs{order:3;flex:1 0 100%}
+ .miniIntro h2{font-size:1.05rem}
+}
+@media(max-width:355px){.miniGrid{grid-template-columns:1fr}}
+
+.miniIntro .heading .tools{margin:0;gap:4px}
+@media(max-width:430px){.miniIntro .heading h2{display:none}.miniIntro .heading .tools{width:100%;justify-content:space-between}}

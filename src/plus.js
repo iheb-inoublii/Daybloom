@@ -54,14 +54,14 @@ function appearance(){
  },'Save preferences')
 }
 function sideWidgets(){
- const p=prefs(),widgets={'Next mission':lifeSummary(),'Focus timer':p.hideTimer?'':focusCard(),Reminders:p.hideAlerts?'':reminderCard(),'Study review':p.hideReview?'':studyPrompt()}
- return widgetOrder().map(k=>widgets[k]||'').join('')+'<div id="huntDigest">'+huntDigest()+'</div>'
+ const widgets={'Next mission':lifeSummary,'Focus timer':focusCard,Reminders:reminderCard,'Study review':studyPrompt}
+ return widgetOrder().filter(k=>miniShown(k)&&!prefs()[miniHidden[k]]).map(k=>widgets[k]()).join('')+(miniShown('Job matches')?'<div id="huntDigest">'+huntDigest()+'</div>':'')
 }
 function dailyLine(){
  let next=bloomNext(),p=prefs()
  return '<div class="dailyLine">'+(p.hideQuote?'':'<div>'+icon('sparkles',19)+'<span>'+quote()+'</span>'+ib('moreQuote','refresh-cw','Another quote','',16)+'</div>')+'<div class="dbQuick">'+ib('go:Life Missions','target','Life Missions')+'</div>'+'</div>'
 }
-function mobileDock(){return '<div class="mobileDock">'+navigation3(true)+'</div>'}
+function mobileDock(){return '<div class="mobileDock">'+miniNav(true)+'</div>'}
 const periods=['Daily','Weekdays','Weekends','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday']
 function routines(d){
  const n=new Date(d+'T12:00').getDay()
@@ -173,7 +173,7 @@ function reviewPdf(name,text,truncated){
  change(...entries);toast(entries.length+' notes saved')
  },'Save notes')
 }
-async function pdfNote(){
+async function pdfNote(toStudio=false){
  dialog('Import a PDF','<label>Text PDF up to 12 MB<input id="pdfFile" type="file" accept=".pdf,application/pdf"></label><p>Extract text locally, then edit it before saving. Scanned pages need OCR first.</p><div id="pdfState"></div>',()=>{
  const el=$('#pdfFile'),f=el.files[0],state=$('#pdfState')
  if(!f||f.size>12000000){toast('Choose a PDF up to 12 MB');return false}
@@ -185,6 +185,7 @@ async function pdfNote(){
  ;(async()=>{
  const text=await readStudyPdf(f,el,state)
  if(!modal.open||el!==$('#pdfFile'))return
+ if(toStudio===true)return memoForm(null,{title:f.name.replace(/\.pdf$/i,''),text:text.trim()})
  reviewPdf(f.name.replace(/\.pdf$/i,'').slice(0,90)||'PDF notes',text.slice(0,100000).trim(),text.length>100000)
  })().catch(e=>{
  state.textContent=e.name==='PasswordException'?'This PDF is locked. Choose an unlocked copy.':e.name==='InvalidPDFException'?'This file could not be read as a PDF. Choose another copy.':e.message||'Try another PDF.'

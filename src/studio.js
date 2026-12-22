@@ -31,7 +31,7 @@ function studio(){
  <div class="stage">${r.cover?customCover():scene(r.theme)}${dbRoomDecor()}<div class="stageContent"><span class="chip">${live?'In progress':r.end?'Round complete':r.mins===25?'Focus':'Break'}</span><div id="sharedTime"></div>
  ${r.admin?`<div class="flex wrapline">${r.end?btn('roomReset',icon('rotate-ccw',16)+'Reset','outline'):''}${!live?[25,5,15].map(m=>btn('roomStart:'+m,m===25?'Focus · 25m':'Break · '+m+'m',m===25?'primary':'outline')).join(''):''}</div>`:'<small>The admin runs the timer</small>'}</div></div>
  ${finished?(data['round'+r.end]?'<p>Round saved in Progress.</p>':btn('roomLog','I studied this round · Log 25 min','soft gap')):''}
- <div class="row wrapline gap"><div class="flex wrapline roomMusicBar">${roomSound(r)}</div>
+ <div class="row wrapline gap"><div class="flex wrapline roomMusicBar">${roomSound(r)}${btn('moreBlocker',icon('shield-check',16)+'<span id="blockerState">Set up website blocker</span>','soft')}</div>
  ${r.admin?btn('roomShare',icon('screen-share')+(stream?'Stop sharing':'Share screen'),stream?'outline':'primary'):r.share?btn('roomWatch',watching?'Stop watching':'Watch screen','primary'):''}</div>
  ${r.share||stream?'<p>Only share with people you trust. Direct video connections can reveal your network address to the other participant.</p>':''}
  ${stream||watching?'<div class="screen"><video id="screen" autoplay muted playsinline controls></video><p id="connectionNote">'+esc(connectionNote)+'</p></div>':''}
@@ -57,6 +57,7 @@ async function requestRoom(op,details={},code=room?.code){
 function showRoom(r,force=false){
  if(signedOut||r.direct&&(!activeCall||!r.members.some(m=>m.tag===r.me&&m.call===activeCall)))return
  let old=room;room=r;roomClock=r.now-Date.now();lastSync=Date.now();roomError=''
+ paintTimer(r,old)
  prepareExit(r.code).catch(()=>{})
  if(!r.direct&&!r.game)sessionStorage.setItem(roomKey,r.code)
  refreshMedia()
@@ -83,6 +84,7 @@ function showRoom(r,force=false){
  roomUpdates(old,r)
 }
 function clearRoom(){
+ paintTimer(null,room)
  const wasGame=room?.game,wasPhone=room?.direct
  if(!wasPhone)setRoomFollow('')
  if(wasPhone)document.getElementById?.("phoneModalControls")?.remove?.()

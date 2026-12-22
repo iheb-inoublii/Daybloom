@@ -1,5 +1,5 @@
 const inboxContacts=()=>circle.contacts.filter(f=>f.group||f.state==='active')
-const displayChat=f=>f?.group?f.label:friendLabel(f?.label)
+const displayChat=f=>f?.group?f.label:f?.displayName||friendLabel(f?.label)
 let photos=new Map(),photoFetchAt=0
 function loadFriendPhotos(){
  if(page!=='Friends'||file||!ready||Date.now()-photoFetchAt<60000)return
@@ -118,7 +118,9 @@ function bloomSticker(i){
 }
 function chatBody(text){
  const quote=hubQuoted(text)
- if(quote)return hubQuoteBox(quote[1])+esc(quote[2])
+ if(quote)return hubQuoteBox(quote[1])+(giphyBubble(quote[2])||esc(quote[2]))
+ const remote=giphyBubble(text)
+ if(remote)return remote
  if(/^Group call · [A-Z2-9]{10}$/.test(text))return btn('roomAccept:'+text.slice(-10),'Join group call · '+text.slice(-10),'soft')
  const m=/^\[Bloom sticker ([0-8])\] /.exec(text)
  return m?bloomSticker(+m[1]):esc(text)

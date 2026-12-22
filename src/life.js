@@ -223,7 +223,7 @@ function stopAttempt(s){
  clearTimeout(s.limit);s.limit=null
  const stop=s.cancel;s.cancel=null;s.finish=null
  if(stop)stop()
- s.button.textContent=s.tutor?'Dictate':'Practice aloud';s.button.removeAttribute('aria-pressed')
+ s.button.textContent=s.memo?'On-device German':s.tutor?'Dictate':'Practice aloud';s.button.removeAttribute('aria-pressed')
  s.local.disabled=false
 }
 function offerLocal(s,message){
@@ -235,6 +235,7 @@ function answerText(s,value){
  if(interviewSession!==s||!s.input.isConnected)return
  stopAttempt(s)
  if(!value?.trim())return speechNotice(s,'No words detected. Move closer to the microphone and retry.')
+ if(s.memo){s.memo(value.trim());return}
  s.input.value=value.trim()
  speechNotice(s,'Here’s what I heard. You can edit the text below.')
  if(!s.tutor)s.input.form.requestSubmit()
@@ -342,7 +343,7 @@ function startLocal(s){
    if(data.ready){
     localReady=true;stopAttempt(s);s.help.open=false
     s.local.textContent='Start on-device practice'
-    speechNotice(s,s.tutor?'On-device German is ready. Tap Dictate.':'On-device German is ready. Tap Practice aloud to start.')
+    speechNotice(s,s.memo?'Ready. Tap On-device German to dictate up to 10 seconds at a time.':s.tutor?'On-device German is ready. Tap Dictate.':'On-device German is ready. Tap Practice aloud to start.')
     return
    }
    s.processing=false;answerText(s,data.text)

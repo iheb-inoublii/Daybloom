@@ -120,6 +120,7 @@ async function friendsApi(req,db,owner,key,path,env,ctx){
  }
  }
  const results=(await sql(`SELECT e.thread,e.state,e.sender=? AS outgoing,p.label,p.seen,
+ CASE WHEN e.state='active' AND p.label LIKE '#%' THEN (SELECT json_extract(body,'$.name') FROM member_cards WHERE owner=p.id) END AS friendName,
  (SELECT json_extract(body,'$.presence') FROM member_cards WHERE owner=p.id) AS presence,
  (SELECT delivery_key FROM circle_chat m WHERE m.thread=e.thread AND m.sender=p.id AND m.delivery_key IS NOT NULL ORDER BY seq DESC LIMIT 1) AS ticket,
  (SELECT expires FROM circle_typing t WHERE t.thread=e.thread AND t.sender=p.id) AS typingUntil,
@@ -128,7 +129,7 @@ async function friendsApi(req,db,owner,key,path,env,ctx){
  (SELECT max(seq) FROM circle_chat m WHERE m.thread=e.thread) AS recent
  FROM circle_edges e JOIN circle_people p ON p.id=CASE WHEN e.a=? THEN e.b ELSE e.a END
  WHERE (e.a=? OR e.b=?) AND (e.state<>'blocked' OR e.sender=?) ORDER BY recent DESC, p.label`,key,key,key,key,key,key,key).all()).results
- const contacts=results.map(x=>({thread:x.thread,label:x.label,state:x.state==='pending'?(x.outgoing?'sent':'incoming'):x.state,online:x.state==='active'&&x.presence!=='Invisible'&&now-x.seen<55000,...x.state==='active'&&now-x.seen<55000&&['Busy','Studying'].includes(x.presence)?{presence:x.presence}:{},unread:x.unread,latestUnread:x.latestUnread}))
+ const contacts=results.map(x=>({thread:x.thread,label:x.label,displayName:x.friendName||'',state:x.state==='pending'?(x.outgoing?'sent':'incoming'):x.state,online:x.state==='active'&&x.presence!=='Invisible'&&now-x.seen<55000,...x.state==='active'&&now-x.seen<55000&&['Busy','Studying'].includes(x.presence)?{presence:x.presence}:{},unread:x.unread,latestUnread:x.latestUnread}))
  for(const [i,f] of contacts.entries())if(f.state==='active'){
   f.typing=results[i].typingUntil>now
   if(results[i].ticket)f.ticket=results[i].ticket

@@ -19,8 +19,8 @@ function weekly(){
 }
 async function publishCard(force=false){
  const p=prefs()
- if(file||!force&&!p.rank&&!p.publish&&!p.presence&&!p.league&&!p.shareActivity&&!p.shareGarden)return
- const body={...dbShare(p),...p.publish?{photo:p.photo,name:p.name,bio:p.bio}:{},...p.rank?weekly():{}}
+ if(file||!force&&!p.rank&&!p.shareFriendName&&!p.publish&&!p.presence&&!p.league&&!p.shareActivity&&!p.shareGarden)return
+ const body={...dbShare(p),...p.shareFriendName?{name:p.friendName||p.name}:{},...p.publish?{photo:p.photo,name:p.friendName||p.name,bio:p.bio}:{},...p.rank?weekly():{}}
  const key=account+JSON.stringify(body)
  if(!force&&key===cardState)return
  cardState=key
@@ -182,10 +182,11 @@ async function communityAction(a,id){
  <li>Open <b>brave://extensions</b> or <b>chrome://extensions</b> in the address bar. Turn on <b>Developer mode</b>.</li>
  <li>Choose <b>Load unpacked</b> and select the folder containing <b>manifest.json</b>.</li>
  <li>Pin <b>Daybloom · Focus break</b> from the extensions menu. Open it, enter one domain per line (like youtube.com), leave <b>Follow my Daybloom focus timer</b> checked and select <b>Save settings</b>.</li>
- <li>Refresh Daybloom. Look for <b>Auto-block ready</b> on Focus, then choose <b>Start focus</b>.</li>
+ <li>Refresh Daybloom. Look for <b>Auto-block ready</b> on Focus or in a study room.</li>
  </ol>
  <p><b>Already have v1?</b> Replace the files in its folder with v2, click Reload on the extension card and refresh Daybloom.</p>
  <h3>During a session</h3>
+ <p>Start a personal focus session or join a study room. When the host starts a 25-minute round, everyone with automatic blocking enabled blocks their own list. Joining mid-round works too. A reset, a break or leaving the room ends the room block. If a personal focus session is still running, its block continues.</p>
  <p>Pause, reset or take a break to unblock. Resume or start another focus session to block again. Use <b>End early</b> in the extension to lift the block for this session.</p>
  <p>Only new page loads in this browser are blocked. Close or refresh any distracting tabs already open. If you close Daybloom, blocking ends at the scheduled finish.</p>
  <small>On Android, use Digital Wellbeing. The browser extension works on desktop only.</small>`)
