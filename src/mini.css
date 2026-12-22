@@ -77,3 +77,15 @@ button.miniOpen{flex:1;align-content:start;padding:20px;min-height:156px}
 
 .miniIntro .heading .tools{margin:0;gap:4px}
 @media(max-width:430px){.miniIntro .heading h2{display:none}.miniIntro .heading .tools{width:100%;justify-content:space-between}}
+
+.betaSample,.betaWelcome{padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--tint);color:var(--ink);overflow-wrap:anywhere}
+.betaSample summary{font-weight:650;cursor:pointer}
+.betaSample section{border-top:1px solid var(--line);padding-top:14px;margin-top:14px}
+.betaSample p{white-space:pre-wrap;overflow-wrap:anywhere}
+.betaWelcome{margin:12px 0}
+.betaWelcome p{font-size:.93rem;margin:6px 0}
+.betaWelcome button{font-size:.9rem}
+#betaCount .track{margin-top:10px}
+#modal:has(#betaDescription) .miniChecks button{white-space:normal;padding:8px;min-width:0;overflow-wrap:anywhere;justify-content:flex-start}
+#modal:has(#betaDescription) .miniGlyph{width:30px;height:30px;border-radius:10px}
+@media(max-width:460px){#modal:has(#betaDescription) .miniChecks{grid-template-columns:1fr}}

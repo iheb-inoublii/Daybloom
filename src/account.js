@@ -107,7 +107,7 @@ function accountPage(create=false,message=''){
  $('#app').innerHTML=`<main class="authShell"><div class="authPanel"><section class="authArt">${landscape}
  <div class="brand">${logo}Daybloom</div><div class="pitch"><h1>Make time for<br>what matters.</h1><p>Plan your day, build habits and study together in one place.</p></div></section>
  <section class="authBody"><div class="tabs">${btn('signIn','Sign in',create?'':'on')}${btn('signUp','Sign up',create?'on':'')}</div>
- <h2>${words[0]}</h2><p>${words[1]}</p>
+ <div class="betaWelcome"><b>Daybloom 4.1 · Public beta</b><p>Build a plan, review your cards and focus with friends.</p>${btn('betaTour','Try a guest day','soft')}${btn('betaTerms','Privacy & terms','link')}</div><h2>${words[0]}</h2><p>${words[1]}</p>
  <form id="credentials" method="post" autocomplete="on">
  <label>Username<input name="handle" autocomplete="username" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="Your username" maxlength="28" required></label>
  ${create?'<small role="status" id="handleHint">3–28 letters, numbers or underscores. Capitalization does not change your username.</small>'+emailBox():''}

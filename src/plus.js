@@ -268,7 +268,7 @@ function additions(){
  'Notes & quiz':[btn('dbStudy','Study assistant','soft'),btn('dbHeat','Mastery map','soft'),btn('dayCardsImport',icon('upload',16)+'Import Anki','soft'),btn('go:Study Center','Study Center','soft'),tool('PDF','upload','Import PDF'),btn('go:German','German practice','soft')],
  Fitness:[btn('huntMonth','Monthly wrap','soft'),btn('lifeMap','Muscle map','soft'),btn('go:Health log','Health log','soft'),btn('go:Training','Programs & measurements','soft'),btn('moreRest',icon('timer',17)+'<span id="restClock">Rest timer</span>','soft')],
  Training:[btn('go:Fitness','Exercise library','soft'),btn('moreRest',icon('timer',17)+'<span id="restClock">Rest timer</span>','soft')],
- Insights:[btn('huntMonth','Monthly wrap','soft')],Progress:[btn('huntMonth','Monthly wrap','soft'),btn('dbRecap','Weekly recap','soft'),btn('go:Insights','Monthly report','soft'),btn('go:Garden','My garden','soft')],
+ Insights:[btn('huntMonth','Monthly wrap','soft')],Progress:[btn('betaStory:0','Monthly story','soft'),btn('huntMonth','Monthly wrap','soft'),btn('dbRecap','Weekly recap','soft'),btn('go:Insights','Monthly report','soft'),btn('go:Garden','My garden','soft')],
  Habits:[btn('go:Garden','My garden','soft')],
  'Phone break':[tool('Distract','plus','Log distraction'),tool('Challenge','target','Phone-free challenge'),tool('Blocker','shield-check','Website blocker')],
  Friends:[btn('dbClub','Challenges & gardens','soft'),btn('notifications',icon('bell',16)+'Message & call alerts','soft'),tool('Ranking','trophy','Study challenge'),tool('Customize','user','My profile')],

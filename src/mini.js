@@ -51,7 +51,8 @@ function miniChoose(first=false){
  dialog(first?'What would you like to improve?':'Favorite apps','<p>Choose shortcuts for Home. You can change these anytime.</p><div class="miniOptions">'+miniApps.map(x=>'<label>'+miniGlyph(x)+'<span><b>'+x.name+'</b><small>'+x.description+'</small></span><input type="checkbox" name="'+x.id+'" '+(pins.includes(x)?'checked':'')+'></label>').join('')+'</div>'+check('suggest','Match Home widgets to these apps',first),v=>{
  const ids=miniApps.filter(x=>v[x.id]).map(x=>x.id)
  change({...miniPrefs(),kind:'workspace',id:'workspace4',pins:ids,...v.suggest?{widgets:miniDefaults(ids)}:{}},{...prefs(),showStart:false})
- },first?'Start my day':'Save favorites')
+ if(first){betaPlan();return false}
+ },first?'Plan my day':'Save favorites')
 }
 function miniAction(a,id){
  if(a==='miniLink'){
@@ -77,7 +78,7 @@ function miniAction(a,id){
  for(const key of widgets)if(miniHidden[key])next[miniHidden[key]]=false
  change({...miniPrefs(),kind:'workspace',id:'workspace4',widgets},next)
  },'Save Home')
- if(a==='miniProfile')return dialog('Profile',profileCard()+strip(btn('settings','Account & settings','primary'),btn('miniHome','Customize Home','soft'),btn('dbTools','Day tools','soft'),btn('dbWelcome','Guide','link'))+strip(btn('go:Garden','Garden','soft'),btn('go:Progress','Progress','soft'),btn('go:Insights','Insights','soft'),btn('vQuests','Daily quests','soft'),hubOwner?btn('go:Admin','Admin','soft'):''))
+ if(a==='miniProfile')return dialog('Profile',profileCard()+strip(btn('settings','Account & settings','primary'),btn('miniHome','Customize Home','soft'),btn('betaPlan','Build a plan','soft'),btn('dbTools','Day tools','soft'),btn('dbWelcome','Guide','link'))+strip(btn('moreAccount','Security & backups','soft'),btn('betaFeedback','Beta feedback','soft'),btn('betaTerms','Privacy & terms','link'))+strip(btn('go:Garden','Garden','soft'),btn('go:Progress','Progress','soft'),btn('go:Insights','Insights','soft'),btn('vQuests','Daily quests','soft'),hubOwner?btn('go:Admin','Admin','soft'):''))
  if(a==='miniQuick')return dialog('Quick add','<div class="miniChecks">'+[['task','plus','Task'],['note','notebook-pen','Note'],['reminder','bell','Reminder'],['habit','sprout','Habit'],['reflect','chart-column','Check in'],['go:Focus','timer','Focus session']].map(([act,k,t])=>btn(act,icon(k,18)+t,'soft')).join('')+'</div>')
 }
 const miniHidden={'Habits':'hideHabits','Focus timer':'hideTimer','Study review':'hideReview','Reminders':'hideAlerts','Motivation':'hideQuote'}
@@ -85,7 +86,7 @@ function miniRoute(){
  if(!location.search)return
  const id=new URLSearchParams(location.search).get('app')
  const app=miniApps.find(x=>x.id===id)
- if(app&&page==='My day')goto(app.pages[0])
+ if(app&&page==='My day')goto(id==='connect'&&new URLSearchParams(location.search).has('rooms')?'Study rooms':app.pages[0])
 }
 
 document.addEventListener('input',e=>{

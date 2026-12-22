@@ -12,7 +12,8 @@ async function backup(env,key,records){
  const added=await sql('INSERT OR IGNORE INTO activity_copies VALUES(?,?)',key,day).run()
  if(!added.meta.changes)return
  try{
- await env.BUCKET.put(path+day,JSON.stringify(records))
+ const snapshot=typeof records==='function'?await records():records
+ await env.BUCKET.put(path+day,JSON.stringify(snapshot))
  }catch(e){await sql('DELETE FROM activity_copies WHERE owner=? AND day=?',key,day).run();throw e}
  const old=(await sql('SELECT day FROM activity_copies WHERE owner=? ORDER BY day DESC LIMIT 10 OFFSET 7',key).all()).results
  for(const x of old){await env.BUCKET.delete([path+x.day]);await sql('DELETE FROM activity_copies WHERE owner=? AND day=?',key,x.day).run()}
@@ -52,7 +53,7 @@ async function community(req,env,owner,key){
  const list=uid?(await sql('SELECT * FROM devices WHERE account=? AND expires>? ORDER BY expires DESC',uid,now).all()).results.map(d=>({label:d.label,expires:d.expires,id:d.token,current:d.token===current})):[]
  const copies=(await sql('SELECT day FROM activity_copies WHERE owner=? ORDER BY day DESC LIMIT 7',key).all()).results
  const user=uid?await one('SELECT email,mfa FROM bloom_profiles WHERE uid=?',uid):null
- return json({list,copies,verified:!!user?.email,mfa:!!user?.mfa,relay:!!((env.TURN_KEY_ID&&env.TURN_KEY_API_TOKEN)||(env.TURN_SECRET&&env.TURN_URL))})
+ return json({list,copies,alerts:!!env.VAPID_JWK,scheduler:!!env.CRON_SECRET,verified:!!user?.email,mfa:!!user?.mfa,relay:!!((env.TURN_KEY_ID&&env.TURN_KEY_API_TOKEN)||(env.TURN_SECRET&&env.TURN_URL))})
  }
  if(b.op==='revoke'&&uid){
  await sql('UPDATE devices SET expires=0 WHERE token=? AND account=?',b.id,uid).run()
@@ -95,6 +96,7 @@ async function community(req,env,owner,key){
  const count=(n,max=1000000)=>Number.isInteger(n)&&n>=0&&n<=max?n:0
   if(['Studying','Busy','Invisible'].includes(b.presence))body.presence=b.presence
   if(b.league&&/^\d{4}-\d\d-\d\d$/.test(b.publicWeek)){body.publicWeek=b.publicWeek;body.publicMinutes=count(b.publicMinutes,10080)}
+  if(['German','Programming','Career','Languages','Exam prep','General study'].includes(b.partner))body.partner=b.partner
   const g=b.garden,v=b.activity
   if(b.banner)body.banner=count(b.banner,2)
   if(g)body.garden={i:count(g.i,6),bond:count(g.bond),total:count(g.total),build:[0,1,2,3].filter(i=>Array.isArray(g.build)&&g.build.includes(i)),look:count(g.look,3),scene:count(g.scene,11),title:String(g.title||'').slice(0,30)}

@@ -363,7 +363,7 @@ async function messageAction(a,id,initial){
   if(!direct){picker.disabled=true;caption.readOnly=true}
   ;(async()=>{
    while(files.length){
-   const chosen=files[0]
+   const chosen=v.shrink?await betaResize(files[0]):files[0]
    status.textContent=direct?'Sending GIF…':total>1?'Sending '+(total-files.length+1)+' of '+total:chosen.name+' · '+fileSize(chosen.size)
    const packet=new Blob([JSON.stringify({name:chosen.name,album:picker.album,text:files.length===total?v.caption:''})+'\n',chosen])
    const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await packet.arrayBuffer())),x=>x.toString(16).padStart(2,'0')).join('')
@@ -389,7 +389,8 @@ async function messageAction(a,id,initial){
 
  dialog(gif?'Send a GIF':'Send a file','<p>To <b>'+esc(recipient)+'</b>'+(group?' · Current and future room members can download it.':'')+'</p>'+
  (gif?'':btn('dbRecord',icon('video',16)+'Record video · 30s','soft'))+'<label>'+(gif?'Or upload your own GIF':'Choose a file')+'<input type="file" id="msgFile" accept="'+(gif?'image/gif,.gif':attachmentTypes)+'"></label><small>Up to 10 MB each · '+(gif?'One GIF':'Choose one file or up to 10 pictures. Paste screenshots here too. The caption goes on the first picture.')+'</small><div class="picQueue"></div>'+
- field('Message (optional)','caption',before,'text','maxlength='+(group?600:1000))+'<p id="fileStatus" role="status"></p>',v=>{
+ (gif?'':check('shrink','Send smaller JPEG photos (up to 1600 px)',false))+
+ '<small>Chat uploads share a daily 200 MB allowance per account.</small>'+field('Message (optional)','caption',before,'text','maxlength='+(group?600:1000))+'<p id="fileStatus" role="status"></p>',v=>{
   const picker=$('#msgFile')
   return uploadChat([...picker.files],v,picker,$('#fileStatus'),modal.querySelector('[type=submit]'))
  },gif?'Send GIF':'Send file')

@@ -13,7 +13,21 @@ async function hubControl(req,env,admin,key,owner){
   await sql('INSERT OR IGNORE INTO hub_owner VALUES(1,?)',key).run()
   if((await hubAccess(db,key)).admin)return json({ok:true})
  }
+ if(b?.op==='feedback'){
+  if(typeof b.comment!=='string'||!b.comment.trim()||b.comment.length>900||!['Suggestion','Bug','Safety report'].includes(b.category))return fail('Invalid report')
+  if(!await allowed(db,'feedback:'+key,6,3600000))return fail('Try again later',429)
+  await sql('INSERT INTO beta_feedback VALUES(?,?,?,?,?)',crypto.randomUUID(),key,now,b.category,b.comment.trim()).run()
+  return json({ok:true})
+ }
  if(!admin||!b)return fail('Owner only',403)
+ if(b.op==='resolveReport'&&typeof b.id==='string'){
+  await sql('DELETE FROM user_reports WHERE id=?',b.id).run()
+  return json({ok:true})
+ }
+ if(b.op==='resolve'&&typeof b.id==='string'){
+  await sql('DELETE FROM beta_feedback WHERE id=?',b.id).run()
+  return json({ok:true})
+ }
  if(b.op==='block'){
   if(!/^[a-f0-9]{64}$/.test(b.target)||b.target===key||![0,1,7,-1].includes(b.days))return fail('Invalid change')
   await sql('INSERT OR REPLACE INTO hub_blocks VALUES(?,?)',b.target,b.days===-1?8640000000000000:b.days?now+86400000*b.days:0).run()
@@ -41,17 +55,21 @@ async function hubControl(req,env,admin,key,owner){
   accounts.push({key:hash,name:String(x.name||'Member').slice(0,36)+' · ChatGPT',created:null})
  }
  const visits=await rows("SELECT * FROM hub_visits WHERE day>=date('now','-60 days')"),blocks=await rows('SELECT * FROM hub_blocks WHERE until_ms>?',now)
- for(const x of accounts){
-  x.until=blocks.find(b=>b.member===x.key)?.until_ms||0
-  x.days=visits.filter(v=>v.member===x.key).map(v=>v.day)
-  x.seen=visits.filter(v=>v.member===x.key).reduce((a,v)=>Math.max(a,v.seen),0)
+ const accountsByKey=new Map(accounts.map(x=>[x.key,x]))
+ for(const x of accounts){x.until=0;x.days=[];x.seen=0}
+ for(const b of blocks){const x=accountsByKey.get(b.member);if(x)x.until=b.until_ms}
+ for(const visit of visits){
+  const x=accountsByKey.get(visit.member)
+  if(x){x.days.push(visit.day);x.seen=Math.max(x.seen,visit.seen)}
  }
  const rooms=await rows("SELECT json_extract(body,'$.title') AS title, (SELECT count(*) FROM json_each(study_rooms.body,'$.members') WHERE json_extract(value,'$.gone') IS NULL AND json_extract(value,'$.seen')>?) AS n FROM study_rooms WHERE expires>? AND json_extract(body,'$.direct') IS NULL AND json_extract(body,'$.game') IS NULL",now-90000,now)
  const games=await rows("SELECT json_extract(body,'$.game') AS game,json_array_length(body,'$.players') AS n FROM game_rooms WHERE expires>?",now)
  const copies=await rows('SELECT COUNT(*) AS n,MAX(day) AS last FROM activity_copies')
  let last=null
  try{const r=await env.BUCKET.list({prefix:'admin-snapshots/',limit:1000});last=r.objects.filter(x=>x.key.endsWith('/complete.json')).at(-1)?.uploaded}catch{}
- return json({accounts,now,rooms:rooms.filter(x=>x.n),games,bytes:result.meta?.size_after||null,copies:copies[0],last})
+ const feedback=await rows('SELECT * FROM beta_feedback ORDER BY created DESC LIMIT 30')
+ const reports=await rows("SELECT id,subject AS member,details AS comment,created,'User report' AS category FROM user_reports ORDER BY created DESC LIMIT 30")
+ return json({accounts,feedback,reports,now,rooms:rooms.filter(x=>x.n),games,bytes:result.meta?.size_after||null,copies:copies[0],last})
 }
 
 let hubCache,hubLoading

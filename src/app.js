@@ -37,22 +37,42 @@ function change(...items){
  if(file)pending={}
  render();sync()
 }
+let syncWatermark=null,syncAccount='',syncDelay=15000,syncNext=0,syncSnapshotAt=0,backupWarned=false
 async function sync(){
  if(file||busy||!account||signedOut)return
  busy=true
  let sent=Object.values(pending).slice(0,100)
  while(sent.length>1&&JSON.stringify(sent).length>600000)sent=sent.slice(0,Math.ceil(sent.length/2))
  try{
- const res=await personalFetch('/api/data',sent.length?{method:'POST',headers:{'Content-Type':'application/json','X-Daybloom':account},body:JSON.stringify(sent),signal:AbortSignal.timeout(12000)}:{headers:{'X-Daybloom':account,'X-Active':document.hidden?'0':'1'},cache:'no-store',signal:AbortSignal.timeout(12000)})
+ const current=account
+ const headers={'X-Daybloom':current}
+ if(ready&&current===syncAccount&&syncWatermark!==null&&Date.now()-syncSnapshotAt<1800000)headers['X-Record-Cursor']=syncWatermark
+ const res=await personalFetch('/api/data',sent.length?{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify(sent),signal:AbortSignal.timeout(12000)}:{headers:{...headers,'X-Active':document.hidden?'0':'1'},cache:'no-store',signal:AbortSignal.timeout(12000)})
+ if(current!==account||signedOut)return
  if(res.status===401||res.status===403){lockAccount();return}
  if(!res.ok)throw Error()
- hubOwner=res.headers.get('X-Dashboard')==='1';if(hubOwner)nav.Admin='users';else delete nav.Admin;let rows=await res.json(),prev=JSON.stringify(data)
- if(signedOut)return
+ const wasOwner=hubOwner
+ hubOwner=res.headers.get('X-Dashboard')==='1';if(hubOwner)nav.Admin='users';else delete nav.Admin;const rows=await res.json(),delta=res.headers.get('X-Records')==='changes'
+ if(current!==account||signedOut||!Array.isArray(rows))return
+ if(res.headers.get('X-Backup')==='failed'&&!backupWarned){backupWarned=true;toast('Changes synced. Daily backup failed and will retry on the next edit.')}
+ const watermark=res.headers.get('X-Record-Cursor')
+ syncDelay=delta&&!rows.length&&!sent.length?Math.min(syncDelay*2,60000):15000
+ syncNext=Date.now()+syncDelay
+ if(delta&&!rows.length&&!sent.length&&online&&wasOwner===hubOwner)return
+ const prev=delta?null:JSON.stringify(data)
+ const changed=delta&&rows.some(x=>x.del?!!data[x.id]:JSON.stringify(data[x.id])!==JSON.stringify(x))
  sent.forEach(x=>{if(pending[x.id]===x)delete pending[x.id]})
- data=Object.fromEntries(rows.map(x=>[x.id,x]))
+ if(delta){
+  data={...data}
+  for(const row of rows){if(row.del)delete data[row.id];else data[row.id]=row}
+ }else{
+  data=Object.fromEntries(rows.map(x=>[x.id,x]))
+  syncSnapshotAt=Date.now()
+ }
+ syncWatermark=watermark;syncAccount=current
  for(let x of Object.values(pending)){if(x.del)delete data[x.id];else data[x.id]=x}
  localStorage[queueKey]=JSON.stringify(pending)
- let refresh=!ready||!online||prev!==JSON.stringify(data)
+ let refresh=!ready||!online||wasOwner!==hubOwner||(delta?changed:prev!==JSON.stringify(data))
  if(!refresh&&cardCache)cardCache=data
  online=ready=true
  if(offlineDevice&&(refresh||sent.length))deviceKey("snapshot",data).catch(()=>{offlineDevice=false;toast("Offline copy could not update.")})
@@ -82,7 +102,7 @@ function render(){
  let pages={'My apps':miniLauncher,'Revision notes':revisionHome,'Memorization Studio':memoHome,Admin:hubAdmin,News:hubNews,Money:hubMoney,Recipes:recipePage,Library:bookLibrary,Games:arcadeHome,'Study Center':studyCenter,'Life Missions':lifePage,'Health log':healthLog,German:german,Training:trainingHub,Career:career,Garden:garden,Insights:analysisPage,Habits:habits,'Phone break':phonePage,'Study rooms':studio,Friends:friendsPage,'My day':dashboard,Planner:planner,Focus:focusPage,'Notes & quiz':notes,Fitness:fitness,Progress:stats,Reminders:reminderPage}
  $('#app').innerHTML=`
  ${menu?'<div class="shade" data-action="menu"></div>':''}
- <aside class="frame${prefs().frame||0} ${menu?'visible':''}"><div class="brand">${logo}Daybloom<small class="versionTag">4.0</small></div>
+ <aside class="frame${prefs().frame||0} ${menu?'visible':''}"><div class="brand">${logo}Daybloom<small class="versionTag">4.1</small></div>
  <nav aria-label="Daybloom">${miniNav()}</nav>
  <div class="bottom">
  ${btn('rewards',`<div class="row"><i class="medal">${icon('trophy',22)}</i><div><b>Level ${level}</b><small>${total%100} / 100 XP</small></div>${icon('chevron-right',17)}</div>${progress(total%100)}`,'reward')}
@@ -518,6 +538,7 @@ document.addEventListener('change',e=>{
 document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-action]');if(!b)return
  const [a,id]=b.dataset.action.split(':'),x=find(id),t=timer()
+ if(a.startsWith('beta'))return betaAction(a,id).catch(()=>toast('Could not complete this action. Please try again.'))
  if(a==='miniStart')return miniChoose(true)
  if(a.startsWith('mini'))return miniAction(a,id)
  if(a.startsWith('am'))return morningAction(a,id)
@@ -623,8 +644,8 @@ if(file){
  ready=true;data=JSON.parse(localStorage.daybloom||'{}')
  if(!data.prefs)change(...samples());else render()
 }else{
- startApp().catch(()=>accountPage(false,'Please allow browser storage to continue.'));setInterval(()=>{if(!document.hidden)sync()},15000)
+ startApp().catch(()=>accountPage(false,'Please allow browser storage to continue.'));setInterval(()=>{if(!document.hidden&&Date.now()>=syncNext)sync()},15000)
+
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()})
 }
 setInterval(tick,500)
-

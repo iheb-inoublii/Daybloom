@@ -70,16 +70,16 @@ async function bloomAction(a,id,b){
 const dbTitles=['Seedling','Trailblazer','Scholar','Garden keeper']
 function dbShare(p){
  const w=weekly(),i=groveCurrent(),pet=groveFriend(i)
- return {banner:p.publish?Math.max(0,['Lavender','Evergreen','Sunset'].indexOf(p.banner)):0,presence:p.presence||'Online',league:!!p.league,publicWeek:p.league?w.week:'',publicMinutes:p.league?w.minutes:0,
+ return {partner:p.partner||'',banner:p.publish?Math.max(0,['Lavender','Evergreen','Sunset'].indexOf(p.banner)):0,presence:p.presence||'Online',league:!!p.league,publicWeek:p.league?w.week:'',publicMinutes:p.league?w.minutes:0,
  garden:p.shareGarden?{i,bond:pet.bond,look:pet.look||0,scene:p.scenery||0,total:score().total,build:[0,1,2,3].filter(n=>data['groveBuild'+n]),title:p.clubTitle||dbTitles[0]}:null,
  activity:p.shareActivity?{...bloomStats(lastDays((new Date().getDay()+6)%7+1)),week:w.week}:null}
 }
 function dbSharing(){
  const p=prefs()
  dialog('Sharing & visibility',select('Show friends my status','presence',['Online','Studying','Busy','Invisible'],p.presence)+blank('Invisible hides online presence. Typing, seen receipts and shared activity can still show that you are active.')+
- select('Profile banner','banner',['Lavender','Evergreen','Sunset'],p.banner)+select('Garden title','clubTitle',dbTitles.filter((_,i)=>score().level>=1+i*3),p.clubTitle)+
+ select('Study topic to share with friends','partner',['Private','German','Programming','Career','Languages','Exam prep','General study'],p.partner||'Private')+select('Profile banner','banner',['Lavender','Evergreen','Sunset'],p.banner)+select('Garden title','clubTitle',dbTitles.filter((_,i)=>score().level>=1+i*3),p.clubTitle)+
  check('shareGarden','Show friends my pet, garden, title and XP',p.shareGarden)+check('shareActivity','Show friends my weekly activity totals',p.shareActivity)+check('league','List my username and weekly study minutes on the public leaderboard',p.league)+blank('The leaderboard resets on Monday. Only signed-in Daybloom members can view it.'),v=>{
- change({...prefs(),presence:v.presence,banner:v.banner,clubTitle:v.clubTitle,shareActivity:!!v.shareActivity,shareGarden:!!v.shareGarden,league:!!v.league})
+ change({...prefs(),partner:v.partner==='Private'?'':v.partner,presence:v.presence,banner:v.banner,clubTitle:v.clubTitle,shareActivity:!!v.shareActivity,shareGarden:!!v.shareGarden,league:!!v.league})
  publishCard(true)
  },'Save privacy settings')
 }
@@ -93,7 +93,7 @@ async function dbClub(k=0){
  dialog('This week together',strip(btn('dbPrivacy','Sharing & status','soft'),btn('dbLeague','Global league','soft'))+blank('Choose a challenge. Friends who share weekly activity appear here. Your own totals are visible to you.')+
  strip(...['Study','Habits','Fitness','Reviews'].map((l,j)=>btn('dbClub:'+j,l,j===k?'primary':'outline')))+
  '<h3>'+label+' · Goal '+target+'</h3>'+entries.map(x=>listRow(x.label,x.activity[metric]+' / '+target)+(progress(Math.min(100,x.activity[metric]*100/target)))).join('')+
- '<h3>Garden visits</h3>'+(dbVisitors.map((x,j)=>listRow(friendLabel(x.label),x.garden.title,btn('dbVisit:'+j,'Visit','soft'))).join('')||blank('Friends can open their gardens in Sharing & status.'))+
+ betaPartners(list)+'<h3>Garden visits</h3>'+(dbVisitors.map((x,j)=>listRow(friendLabel(x.label),x.garden.title,btn('dbVisit:'+j,'Visit','soft'))).join('')||blank('Friends can open their gardens in Sharing & status.'))+
  '<h3>Friends this week</h3>'+(entries.filter(x=>x.activity!==me).map(({label,activity:v})=>listRow(friendLabel(label),v.tasks+' tasks · '+v.minutes+' min · '+v.workouts+' workout days · '+v.cards+' reviews')).join('')||blank('Activity is private until shared.')))
 }
 async function bloomMore(a,id,b){
