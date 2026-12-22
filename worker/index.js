@@ -62,21 +62,30 @@ export default {
     }
     if(u.pathname!=='/api/data')return fail('Not found',404)
     const db=env.DB
+    const since=req.headers.get('X-Record-Cursor')
+    const cursor=since!==null&&/^\d{1,15}$/.test(since)?Number(since):null
     if(req.method==='POST'){
       let rows
       try{rows=await req.json()}catch{return fail('Invalid request')}
-      if(!Array.isArray(rows)||!rows.length||rows.length>100||rows.some(r=>!r||!/^[-a-zA-Z0-9_]{1,100}$/.test(r.id)||JSON.stringify(r).length>60000))return new Response('Invalid records',{status:400})
-      await db.batch([...rows.map(r=>r.del?db.prepare('DELETE FROM records WHERE owner=? AND id=?').bind(owner,r.id):db.prepare('INSERT OR REPLACE INTO records(owner,id,body) VALUES(?,?,?)').bind(owner,r.id,JSON.stringify(r))),...rows.filter(r=>r.del||r.kind==='memoPassage'||r.kind==='reviewAlarm'||r.kind==='timer'||r.kind==='reminder').map(r=>alertQuery(db,key,r))])
+      if(!Array.isArray(rows)||!rows.length||rows.length>100||rows.some(r=>!r||typeof r.id!=='string'||['__proto__','constructor','prototype'].includes(r.id)||!/^[-a-zA-Z0-9_]{1,100}$/.test(r.id)||JSON.stringify(r).length>60000))return new Response('Invalid records',{status:400})
+      // Keep only the newest change for each ID, including a tombstone after deletion.
+      const mark=db.prepare("INSERT OR REPLACE INTO beta_changes(owner,id) SELECT ?,value FROM json_each(?)").bind(owner,JSON.stringify([...new Set(rows.map(x=>x.id))]))
+      await db.batch([mark,...rows.map(r=>r.del?db.prepare('DELETE FROM records WHERE owner=? AND id=?').bind(owner,r.id):db.prepare('INSERT OR REPLACE INTO records(owner,id,body) VALUES(?,?,?)').bind(owner,r.id,JSON.stringify(r))),...rows.filter(r=>r.del||r.kind==='memoPassage'||r.kind==='reviewAlarm'||r.kind==='timer'||r.kind==='reminder').map(r=>alertQuery(db,key,r))])
     }else if(req.method!=='GET')return new Response('',{status:405})
-    const rows=await db.prepare('SELECT body FROM records WHERE owner=?').bind(owner).all()
-    const records=rows.results.map(r=>JSON.parse(r.body))
-    if(req.method==='POST')await backup(env,key,records).catch(()=>{})
+    // Read the watermark first. Concurrent updates above it are included next time.
+    const last=(await db.prepare('SELECT MAX(seq) AS seq FROM beta_changes WHERE owner=?').bind(owner).all()).results[0]?.seq||0
+    const delta=cursor!==null&&cursor<=last
+    const full=async()=> (await db.prepare('SELECT body FROM records WHERE owner=?').bind(owner).all()).results.map(r=>JSON.parse(r.body))
+    const records=!delta?await full():cursor===last?[]:
+     (await db.prepare('SELECT c.id,r.body FROM beta_changes c LEFT JOIN records r ON r.owner=c.owner AND r.id=c.id WHERE c.owner=? AND c.seq>? AND c.seq<=? ORDER BY c.seq').bind(owner,cursor,last).all()).results.map(r=>r.body?JSON.parse(r.body):{id:r.id,del:true})
+    let backupFailed=false
+    if(req.method==='POST')await backup(env,key,delta?full:records).catch(()=>{backupFailed=true})
     if(req.headers.get('X-Active')==='1')await hubVisit(db,key)
-    return Response.json(records,{headers:{'Cache-Control':'no-store','X-Dashboard':master.admin?'1':'0'}})
+    return Response.json(records,{headers:{'Cache-Control':'private, no-store','X-Dashboard':master.admin?'1':'0','X-Record-Cursor':String(last),'X-Records':delta?'changes':'full','X-Backup':backupFailed?'failed':'ok'}})
   }
   const nonce=crypto.randomUUID().replaceAll('-','')
   const offline=u.pathname==='/offline-shell'
   const key=owner&&!offline?await fingerprint(owner):''
-  return new Response(HTML.replace('<script>', '<script nonce="'+nonce+'">').replace('/*ACCOUNT*/',JSON.stringify(key)).replace('/*MAIL*/',String(mailReady(env))),{headers:{...(offline?{'X-Daybloom-Shell':'1'}:{}),'content-type':'text/html;charset=utf-8','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer',"Content-Security-Policy":"default-src 'self'; frame-src https://www.youtube-nocookie.com https://open.spotify.com https://sdk.scdn.co; connect-src 'self' https://gifsnap.com https://api.giphy.com https://openrouter.ai https://en.wiktionary.org https://api.mymemory.translated.net https://de.wikisource.org https://fr.wikisource.org https://ar.wikisource.org https://raw.githubusercontent.com https://boards-api.greenhouse.io https://www.arbeitnow.com https://fonts.gstatic.com https://accounts.spotify.com https://api.spotify.com; worker-src 'self' blob:; script-src 'self' https://www.youtube.com/iframe_api https://www.youtube.com/s/player/ https://sdk.scdn.co 'nonce-"+nonce+"'; style-src 'self' 'unsafe-inline'; font-src data:; img-src 'self' https://media.gifsnap.com https://media.giphy.com https://media0.giphy.com https://media1.giphy.com https://media2.giphy.com https://media3.giphy.com https://media4.giphy.com https://media5.giphy.com https://ichef.bbci.co.uk https://i.guim.co.uk https://cdn.arstechnica.net https://blogger.googleusercontent.com data: blob: https://fonts.gstatic.com https://raw.githubusercontent.com https://i.scdn.co; media-src 'self' blob: https://streaming.hotmixradio.com https://live.radioart.com https://icecast.radiofrance.fr https://stream.laut.fm https://*.stream.laut.fm https://streams.ilovemusic.de https://*.radiohost.de; base-uri 'none'; form-action 'self'; object-src 'none'"}})
+  return new Response(HTML.replace('<script>', '<script nonce="'+nonce+'">').replace('/*ACCOUNT*/',JSON.stringify(key)).replace('/*MAIL*/',String(mailReady(env))),{headers:{...(offline?{'X-Daybloom-Shell':'1'}:{}),'content-type':'text/html;charset=utf-8','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer',"Content-Security-Policy":"default-src 'self'; frame-src https://www.youtube-nocookie.com https://open.spotify.com https://sdk.scdn.co; connect-src 'self' https://gifsnap.com https://api.giphy.com https://openrouter.ai https://en.wiktionary.org https://api.mymemory.translated.net https://de.wikisource.org https://fr.wikisource.org https://ar.wikisource.org https://raw.githubusercontent.com https://boards-api.greenhouse.io https://www.arbeitnow.com https://fonts.gstatic.com https://accounts.spotify.com https://api.spotify.com; worker-src 'self' blob:; script-src 'self' https://www.youtube.com/iframe_api https://www.youtube.com/s/player/ https://sdk.scdn.co 'nonce-"+nonce+"'; style-src 'self' 'unsafe-inline'; font-src data:; img-src 'self' https://media.gifsnap.com https://media.giphy.com https://media0.giphy.com https://media1.giphy.com https://media2.giphy.com https://media3.giphy.com https://media4.giphy.com https://media5.giphy.com https://ichef.bbci.co.uk https://i.guim.co.uk https://cdn.arstechnica.net https://blogger.googleusercontent.com data: blob: https://fonts.gstatic.com https://raw.githubusercontent.com https://i.scdn.co; media-src 'self' blob: https://streaming.hotmixradio.com https://live.radioart.com https://icecast.radiofrance.fr https://stream.laut.fm https://*.stream.laut.fm https://streams.ilovemusic.de https://*.radiohost.de; base-uri 'none'; frame-ancestors 'self'; form-action 'self'; object-src 'none'"}})
  }
 }

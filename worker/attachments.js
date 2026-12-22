@@ -44,11 +44,16 @@ async function messageFile(req,env,key,path,ctx){
  if(typeof meta.album==='string'&&/^[a-f0-9-]{36}$/.test(meta.album)&&/[.](png|gif|jpe?g|webp)$/i.test(name)){
   attachment.album=await fingerprint(key+':'+scope+':'+meta.album)
  }
+ // Reserve bytes atomically across tabs. Failed storage writes release the reservation.
+ const budget=await fingerprint('chatbytes:'+key+':'+Math.floor(Date.now()/86400000))
  await cleanFiles(env)
  const added=await sql('INSERT OR IGNORE INTO room_files VALUES(?,?)',path,expires).run()
  if(!added.meta.changes)return fail('This upload has already been processed.',409)
- let success=false
+ let success=false,reserved=false
  try{
+  const result=await sql('INSERT INTO bloom_limits(bucket,count,until_ms) VALUES(?,?,?) ON CONFLICT(bucket) DO UPDATE SET count=count+excluded.count WHERE count+excluded.count<=200000000',budget,size,Date.now()+86400000).run()
+  if(!result.meta.changes)return fail('Daily chat upload limit reached. Try after midnight UTC.',429)
+  reserved=true
   await bucket.put(path,buf.slice(sep+1))
   if(group){
    const response=await rooms(req,db,key,{op:'message',code:scope,text,attachment},{env,ctx})
@@ -70,6 +75,7 @@ async function messageFile(req,env,key,path,ctx){
   return json({ok:true})
  }finally{
   if(!success){
+   if(reserved)await sql('UPDATE bloom_limits SET count=MAX(0,count-?) WHERE bucket=?',size,budget).run().catch(()=>{})
    await sql('UPDATE room_files SET expires=0 WHERE path=?',path).run()
    await cleanFiles(env).catch(()=>{})
   }

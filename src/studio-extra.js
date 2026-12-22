@@ -40,7 +40,10 @@ function mixer(){
 async function studioExtra(a,id){
  if(a==='lifeBrowse'){
  const list=(await requestRoom('publicRooms')).rooms
- dialog('Public rooms',blank('Anyone signed in can join these rooms. Avoid sharing private information.')+(list.map(r=>listRow(r.title,r.size+' / 8 members',btn('lifeEnter:'+r.code,'Join','soft'))).join('')||blank('No public rooms available right now.')))
+ dialog('Public rooms',blank('Search by subject or language in the room title. Anyone signed in can join. Keep private information out of public rooms.')+'<input type="search" id="betaRoom" placeholder="German, coding, maths…" aria-label="Filter public rooms"><div id="betaRooms"></div>'+btn('betaFeedback','Report a problem','link'))
+ const filter=$('#betaRoom')
+ filter.oninput=()=>{$('#betaRooms').innerHTML=list.filter(r=>String(r.title).toLowerCase().includes(filter.value.toLowerCase().trim())).map(r=>listRow(r.title,r.size+' / 8 members',btn('lifeEnter:'+r.code,'Join','soft'))).join('')||blank('No matching rooms right now.')}
+ filter.oninput()
  return
  }
  if(a==='lifeEnter')return roomForm(false,id)
