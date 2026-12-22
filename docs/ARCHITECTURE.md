@@ -1,5 +1,13 @@
 # Architecture
 
+## Personal record sync in 4.1
+
+The initial request to `/api/data` returns the account's records and an `X-Record-Cursor`. Later requests send this cursor. The Worker authenticates the account separately and limits both queries to its owner ID. An absent or out-of-range cursor requests a full snapshot.
+
+Writes and change markers share one database batch. The latest sequence for each record ID replaces the previous marker. A missing record with a newer marker indicates deletion. The browser overlays pending local edits after applying the response. It requests a fresh snapshot after 30 minutes. Visible idle tabs back off from 15 seconds to at most 60 seconds between checks. Chat, calls and room updates run separately.
+
+The first successful personal-record backup on an active write day stores a full snapshot in object storage. The application retains up to seven copies. These snapshots exclude chats, credentials and uploaded files. The [beta test](../tests/beta.test.mjs) exercises migration, account isolation, deletion, recovery, feedback permissions and response sizes with synthetic accounts. It does not measure hosted capacity.
+
 ```mermaid
 flowchart LR
   Browser[Browser client] -->|HTTPS| API[Daybloom Worker]

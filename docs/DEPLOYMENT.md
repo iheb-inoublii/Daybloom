@@ -1,5 +1,14 @@
 # Running Daybloom
 
+## Upgrading from 4.0 to 4.1
+
+1. Back up the SQL database and object storage independently. Verify restoration on a separate test installation.
+2. Apply pending SQL migrations in order, ending with [0022_beta.sql](../drizzle/0022_beta.sql). It adds a change index and feedback records. Existing personal records stay in place. Skip migrations already applied by the host.
+3. Deploy the matching Worker and browser build together. For local checks, run the build, then `node --test tests/beta.test.mjs` and the full suite. Use disposable accounts to check edits and deletions across two tabs.
+4. Follow the [owner checklist](BETA_SETUP.md). Verify owner access, check that reports are private and test recovery before expanding the beta.
+
+If rollback is necessary, keep the additive tables and backups. Clients should reload for a full sync after switching versions. Older Workers do not record changes in the 4.1 index.
+
 ## Local development
 
 Use Node.js 24. From the repository root run `node scripts/build.mjs`, then `node scripts/preview.mjs`. The server binds to `127.0.0.1:4286`. Set the PORT environment variable to use another port. The preview creates an in-memory database from the migrations and temporary object storage. Use a disposable account. Never expose this preview server to the internet.

@@ -1,4 +1,4 @@
-# Daybloom 3.0
+# Daybloom 4.1 · Public Beta
 
 **A planner, study companion and workout log in one place.** Created by **Iheb Inoubli**.
 
@@ -6,9 +6,20 @@
 
 I started Daybloom to answer two questions at the end of a busy day. What did I actually get done? What should I work on tomorrow? I wanted my German vocabulary, job preparation, focus sessions and gym progress to fit into the same daily routine.
 
-![Daybloom dashboard with a daily plan and progress](docs/screenshots/dashboard.png)
+## What's new in 4.1
 
-## Daybloom 4.0
+[Try the guest preview](https://daybloom-study-2v7k.ihebihebiheb.chatgpt.site/welcome) or read the [beta user guide](docs/USER_GUIDE.md). The preview uses sample tasks and a German flashcard. It saves nothing.
+
+- Build a first-day plan, schedule a study session and exchange text flashcards.
+- Choose a study topic to share with friends and review a monthly progress story.
+- Check a backup before recovery and send feedback to the site owner.
+- Sync changed personal records after the initial load, with less frequent checks while idle.
+
+Hosting an existing installation? Read the [migration instructions](docs/DEPLOYMENT.md) before deploying. The [owner checklist](docs/BETA_SETUP.md) explains email, call relays, background alerts and launch testing.
+
+![Earlier Daybloom dashboard with sample tasks](docs/screenshots/dashboard.png)
+
+## Eight apps, one account
 
 One account, eight mini apps. Open **My apps** to search for a tool or pin an app to Home. The [updated guide](docs/USER_GUIDE.md) covers shortcuts, widgets and the new navigation. Earlier screenshots show the previous dashboard.
 

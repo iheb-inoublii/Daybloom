@@ -1,5 +1,10 @@
 # Project history
 
+## Public beta
+
+- [4.1 source · 09008bd](https://github.com/iheb-inoublii/Daybloom/commit/09008bd) added the guest preview, planning, study partners, scheduled sessions, deck sharing, monthly stories, recovery checks, feedback and incremental synchronization.
+- [4.0 source · 674fd46](https://github.com/iheb-inoublii/Daybloom/commit/674fd46) introduced the eight-app launcher, personalized Home and direct shortcuts.
+
 The original 48 commits were imported with their original IDs, timestamps, author fields and automated commit messages. They record the project as it was built. The Git author field for those commits reads “unknown”. Project creator and maintainer: Iheb Inoubli.
 
 ## Milestones

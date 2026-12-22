@@ -2,7 +2,30 @@
 
 [Dashboard](https://daybloom-study-2v7k.ihebihebiheb.chatgpt.site/) · [Project overview](../README.md)
 
-## Daybloom 4.0
+## Daybloom 4.1 · Public Beta
+
+Open [Welcome](https://daybloom-study-2v7k.ihebihebiheb.chatgpt.site/welcome) and select **Try a guest day** to explore without registering. The sample tasks and quiz reset when you close the preview.
+
+### Start with one goal
+
+1. Choose your favorite apps during onboarding. Returning users can open **Profile → Build a plan**.
+2. Select a goal, enter a topic, and choose a time window and study budget. Leave room for five-minute breaks.
+3. Check the proposed date and times before selecting **Add to Planner**. A late start can move the plan to tomorrow.
+
+### Study and share
+
+- **Connect → Study rooms → Study partners** shows friends who opted into the same topic. Choose **Sharing & status** to set your topic or return it to **Private**.
+- **Schedule a session** creates a planner task and optional reminder. Copy the invitation and send it yourself. Create the room at meeting time and send its code separately.
+- **Learn → Study Center → Subject → Chapter → Share deck** previews a tab-separated text file. Review it before sharing. The recipient can use **Notes & quiz → Import Anki**, under **More** if necessary. Images and review history stay behind.
+- **Progress → Monthly story** shows study time, reviews, habits, tasks and workout days.
+
+### Protect your work
+
+Open **Profile → Security & backups → Verify & restore**. Verification checks readability and duplicate IDs. Check the recovery preview before restoring. Keep the replacement option off to recover only missing entries. Download important material separately, including attachments.
+
+Chat files are limited to 10 MB each and 200 MB per account per UTC day. Select **Send smaller JPEG photos** for optional resizing. Open **Profile → Beta feedback** to report a bug, suggestion or safety concern. Never include passwords or private keys.
+
+## Navigation
 
 **Home** replaces Today. **My apps** opens the launcher. **Quick add** starts a task, note, reminder, habit, check-in or focus session. **Notifications** opens the reminders and messages inbox. **Profile** includes settings, the guide, and personal progress.
 
