@@ -89,3 +89,38 @@ button.sprToken{position:absolute;width:52px;height:52px;transform:translate(-50
 @media(prefers-reduced-motion:no-preference) and (hover:hover){
  .gpActor .sprEyes{translate:var(--gaze-x,0px) var(--gaze-y,0px);transition:translate .16s}
 }
+.duoOpen{width:100%;margin-top:14px}
+.duoRow,.duoPrivacy,.duoNames,.duoGames{display:grid;align-items:center;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.duoRow{grid-template-columns:64px minmax(0,1fr) auto;border-top:1px solid var(--line);padding:12px 0}
+.duoRow small,.duoShare small{display:block;margin-top:5px}
+.duoRow [data-watch]{grid-column:2/-1}
+.duoRow,.duoNames,.duoPrivacy{overflow-wrap:anywhere}
+.duoPrivacy{font-weight:600;background:var(--tint);padding:12px;border-radius:14px}
+.duoField{height:clamp(195px,30vh,300px);margin:14px 0 8px}
+.duoField .duoPet{position:absolute;width:43%;height:68%;padding:0;bottom:2%;left:5%;display:block;background:none;border:0;filter:drop-shadow(0 5px 5px #29204b33)}
+.duoField .duoPet+.duoPet{left:52%}
+.duoPet .sprPet{width:100%;height:100%}
+.duoPet+.duoPet .sprPet{scale:-1 1}
+.duoField i{position:absolute;left:50%;top:27%;translate:-50% -50%;font:normal 2rem system-ui;pointer-events:none}
+.duoNames,.duoShare,.duoStatus{text-align:center;font-size:.94rem}
+.duoStatus{margin:14px 0;padding:10px;background:var(--tint);border-radius:12px;color:var(--ink)}
+.duoShare:not(:empty){margin-top:14px}
+.duoGames button{padding:10px 4px;white-space:normal;min-height:46px}
+.duoPet{--lean:1}
+.duoPet+.duoPet{--lean:-1}
+@media(prefers-reduced-motion:no-preference){
+ .duo0 i{animation:duoBall 1.65s ease-in-out forwards}
+ .duo0 .duoPet{animation:duoHop .42s ease 2 alternate}
+ .duo0 .duoPet+.duoPet{animation-delay:.75s}
+ .duo1 .duoPet{animation:duoHop .37s ease-in-out 8 alternate}
+ .duo1 .duoPet+.duoPet{animation-delay:.33s}
+ .duo2 .duoPet{animation:duoLean 1.25s ease-in-out 2 alternate}
+ .duo3 .duoPet{animation:duoLean .72s ease-in-out 4 alternate}
+ .duo3 i{animation:duoFood 2.8s ease-in-out forwards}
+ :is(.duo1,.duo2) i{animation:duoLove 1.25s ease-in-out 2}
+}
+@keyframes duoHop{to{transform:translateY(-17%) rotate(calc(9deg * var(--lean)))}}
+@keyframes duoLean{to{transform:translateX(calc(24% * var(--lean))) rotate(calc(8deg * var(--lean)))}}
+@keyframes duoBall{0%,100%{left:30%;top:74%}25%,75%{left:50%;top:20%}50%{left:72%;top:74%;rotate:360deg}}
+@keyframes duoFood{0%{top:26%}30%{left:38%;top:66%}70%{left:62%;top:66%}100%{top:75%;scale:.6}}
+@keyframes duoLove{from{top:44%;scale:.5}to{top:20%;scale:1.3}}

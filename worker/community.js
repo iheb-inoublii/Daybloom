@@ -99,10 +99,29 @@ async function community(req,env,owner,key){
   if(['German','Programming','Career','Languages','Exam prep','General study'].includes(b.partner))body.partner=b.partner
   const g=b.garden,v=b.activity
   if(b.banner)body.banner=count(b.banner,2)
-  if(g)body.garden={i:count(g.i,11),bond:count(g.bond),total:count(g.total),build:[0,1,2,3].filter(i=>Array.isArray(g.build)&&g.build.includes(i)),look:count(g.look,3),scene:count(g.scene,11),title:String(g.title||'').slice(0,30)}
+  if(g)body.garden={craft:count(g.craft,3),i:count(g.i,11),bond:count(g.bond),total:count(g.total),build:[0,1,2,3].filter(i=>Array.isArray(g.build)&&g.build.includes(i)),look:count(g.look,3),scene:count(g.scene,11),title:String(g.title||'').slice(0,30)}
   if(v)body.activity={week:String(v.week).slice(0,10),minutes:count(v.minutes,10080),tasks:count(v.tasks),workouts:count(v.workouts,7),habits:count(v.habits),cards:count(v.cards)}
   await sql('INSERT OR REPLACE INTO member_cards VALUES(?,?)',key,JSON.stringify(body)).run()
  return json({ok:true})
+ }
+ if(b.op==='gardens'||b.op==='playdate'){
+ const friends=` FROM circle_edges e JOIN circle_people p ON p.id=CASE WHEN e.a=? THEN e.b ELSE e.a END
+ JOIN member_cards c ON c.owner=p.id LEFT JOIN member_cards mine ON mine.owner=?
+ LEFT JOIN garden_playdates d ON d.thread=e.thread AND d.sender=p.id AND d.sent>?
+ WHERE (e.a=? OR e.b=?) AND e.state='active' AND json_type(c.body,'$.garden')='object'`
+ const params=[key,key,now-604800000,key,key]
+ if(b.op==='gardens'){
+  const rows=await sql(`SELECT p.label,json_extract(c.body,'$.name') AS name,json_extract(c.body,'$.garden') AS garden,
+  CASE WHEN d.visitor=json_extract(c.body,'$.garden.i') AND d.host=json_extract(mine.body,'$.garden.i') THEN d.game END AS replay`+friends+' ORDER BY d.sent DESC,p.label',...params).all()
+  return json(rows.results.map(r=>({...r,garden:JSON.parse(r.garden)})))
+ }
+ if(!Number.isInteger(b.game)||b.game<0||b.game>3||typeof b.label!=='string')return fail('Invalid playdate')
+ if(!await allowed(db,'garden:'+key,20,60000))return fail('Try again in a minute.',429)
+ const result=await sql(`INSERT OR REPLACE INTO garden_playdates(thread,sender,game,visitor,host,sent)
+ SELECT e.thread,?,?,json_extract(mine.body,'$.garden.i'),json_extract(c.body,'$.garden.i'),?`+friends+
+ " AND p.label=? AND json_extract(mine.body,'$.garden.i')=? AND json_extract(c.body,'$.garden.i')=?",
+ key,b.game,now,...params,b.label,b.visitor,b.host).run()
+ return result.meta.changes?json({ok:true}):fail('Both gardens must be shared with the same pets. Reopen Friends’ gardens to refresh.',403)
  }
  if(b.op==='directory'){
  const list=(await sql("SELECT p.label,c.body FROM circle_edges e JOIN circle_people p ON p.id=CASE WHEN e.a=? THEN e.b ELSE e.a END JOIN member_cards c ON c.owner=p.id WHERE (e.a=? OR e.b=?) AND e.state='active' LIMIT 60",key,key,key).all()).results

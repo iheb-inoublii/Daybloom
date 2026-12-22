@@ -1,8 +1,8 @@
 let petSerial=0
 const petTraits=['Sunbeam chaser','Quiet listener','Trail runner','Curious scout','Bamboo dreamer','Gentle giant','Stargazer','Puddle jumper','Night reader','Cloud keeper','Treetop explorer','Snow surfer']
-function grovePet(i,bond=0,look){
+function grovePet(i,bond=0,look,sharedCraft=0){
  if(!grovePets[i])i=0
- const craft=look==null?groveFriend(i).craft:0
+ const craft=look==null?groveFriend(i).craft:sharedCraft
  if(look==null)look=Number(groveFriend(i).look)||0
  if(bond<[0,4,12,24][look])look=0
  const [type,,fur]=grovePets[i],id='sprig'+(++petSerial),ink='#362239',white='#fffaee',pink='#ff99a4'
@@ -174,3 +174,77 @@ document.addEventListener('pointerout',event=>{
   actor.style.removeProperty('--gaze-y')
  }
 })
+const duoGames=['Play catch','Dance','Nuzzle','Picnic']
+const duoOwner=r=>r.label.startsWith('#')&&r.name?r.name:friendLabel(r.label)
+async function duoLoad(){
+ if(file){toast('Sign in online to visit friends.');return}
+ try{return await communityAPI('gardens')}catch{toast('Could not load gardens. Please try again.')}
+}
+async function duoList(){
+ const rows=await duoLoad()
+ if(!rows)return
+ const sharing=prefs().shareGarden
+ dialog('Friends’ gardens',`<div class="duoPrivacy"><span>${sharing?'Your garden is open to friends':'Your garden is private'}</span>${btn('dbPrivacy','Sharing settings','soft')}</div>
+ <p>Bring your active pet to a friend’s garden. Visits are free and leave both pets’ progress untouched.</p>
+ <div class="duoList">${rows.map((r,j)=>`<div class="duoRow">${grovePet(r.garden.i,r.garden.bond,r.garden.look||0,r.garden.craft)}<div><b>${esc(duoOwner(r))}</b><small>${esc(grovePets[r.garden.i][0])} · ${esc(groveThemes[r.garden.scene][0])}</small></div><button type="button" class="primary" data-visit="${j}">Visit</button>
+ ${Number.isInteger(r.replay)&&sharing?`<button type="button" class="soft" data-watch="${j}">♥ Replay · ${duoGames[r.replay]}</button>`:''}</div>`).join('')||blank('No open gardens yet. Ask a friend to open Garden, choose Friends’ gardens and enable visits in Sharing settings.')}</div>`)
+ modal.scrollTop=0
+ modal.querySelector('.duoList').onclick=e=>{
+  const b=e.target.closest('button')
+  if(b)duoVisit(rows[b.dataset.visit??b.dataset.watch].label,b.hasAttribute('data-watch'))
+ }
+}
+async function duoVisit(label,watch=false){
+ const rows=await duoLoad()
+ if(!rows)return
+ const r=rows.find(x=>x.label===label)
+ if(!r||watch&&(!Number.isInteger(r.replay)||!prefs().shareGarden))return toast('This visit is no longer available.')
+ const g=r.garden,i=groveCurrent(),p=groveFriend(i),scene=watch?dbShare(prefs()).garden:g
+ const mine=grovePet(i,p.bond),other=grovePet(g.i,g.bond,g.look||0,g.craft)
+ const who=esc(duoOwner(r)),host=grovePets[g.i][0]
+ dialog(watch?'Playdate replay':who+'’s garden',`<div class="duoBox">
+ <div class="gpScene duoField">${groveArt(scene.scene,scene.total,scene.build).replaceAll('gpDay','duoDay')}
+ <span class="gpPill">${groveThemes[scene.scene][0]}</span>
+ <button type="button" class="duoPet" aria-label="Pet ${esc(p.name)}">${mine}</button>
+ <button type="button" class="duoPet" aria-label="Pet your friend’s ${host}">${other}</button>
+ <i aria-hidden="true"></i></div>
+ <div class="duoNames"><b>${esc(p.name)} · You</b><b>${who} · ${host}</b></div>
+ <div class="duoStatus" role="status">Tap either pet or pick a game together.</div>
+ <div class="duoGames">${duoGames.map((name,j)=>`<button type="button" class="outline" data-game="${j}">${['🎾','🎵','💞','🍓'][j]} ${name}</button>`).join('')}</div>
+ <div class="duoShare"></div></div>
+ ${listRow(g.title,g.total+' XP · '+g.bond+' hearts')}${btn('dbGardens','All gardens','soft')}`)
+ modal.scrollTop=0
+ const box=modal.querySelector('.duoBox'),field=box.querySelector('.duoField'),status=box.querySelector('.duoStatus'),share=box.querySelector('.duoShare'),pets=box.querySelectorAll('.duoPet')
+ let timer,passes=0,game=-1
+ function play(k,replay=false){
+  clearTimeout(timer)
+  field.className='gpScene duoField'
+  pets.forEach(pet=>pet.classList.remove('happy'))
+  void field.offsetWidth
+  if(k===0)passes=game===0?passes+1:1
+  game=k
+  field.classList.add('duo'+k)
+  field.querySelector('i').textContent=['🎾','🎶','💗','🍓'][k]
+  pets.forEach(pet=>pet.classList.toggle('happy',k!==0))
+  status.textContent=(replay?'Replay · ':'')+['Catch! '+passes+(passes===1?' pass':' passes')+' · Tap a pet to throw again.','A little victory dance together!','Two happy pets, one big hug.','Sharing a strawberry picnic!'][k]
+  timer=setTimeout(()=>{pets.forEach(pet=>pet.classList.remove('happy'))},2400)
+  share.innerHTML=replay?'':prefs().shareGarden?'<button type="button" class="primary">Share replay</button><small>Replaces your last replay for this friend. Available for 7 days while both gardens show these pets.</small>':'<small>Only you can see this playdate. Open your garden in Sharing settings to share replays.</small>'
+  const send=share.querySelector('button')
+  if(send)send.onclick=async()=>{
+   send.disabled=true
+   try{await communityAPI('playdate',{game:k,visitor:i,host:g.i,label});send.textContent='Replay shared ✓'}
+   catch(err){send.disabled=false;toast(err.message)}
+  }
+ }
+ box.querySelectorAll('[data-game]').forEach((b,k)=>b.onclick=()=>play(k))
+ pets.forEach((pet,j)=>pet.onclick=()=>{
+  if(game===0)return play(0)
+  clearTimeout(timer)
+  pets.forEach(el=>el.classList.remove('happy'))
+  void pet.offsetWidth
+  pet.classList.add('happy')
+  status.textContent=(j?duoOwner(r)+'’s '+host:p.name)+' waves back!'
+  timer=setTimeout(()=>pet.classList.remove('happy'),1700)
+ })
+ if(watch)play(r.replay,true)
+}

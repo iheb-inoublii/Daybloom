@@ -51,7 +51,7 @@ function garden(){
  const todayXP=sum(Object.values(data).filter(x=>(x.finished||x.date)===day()),xp)
  const sceneArt='<div class="gpScene">'+groveArt(sceneId,total)+'<span class="gpPill">'+groveThemes[sceneId][0]+'</span><button type="button" class="gpPill sprPat" data-action="grovePat">♡ Pet me</button>'+btn('grovePat',grovePet(i,p.bond),'gpActor','Pet '+p.name)+'</div>'
  const levelCard='<section class="card gpMain">'+title('Level '+level+' · '+total+' XP',btn('groveLedger',icon('trophy',15)+groveMax()+(groveMax()===1?' coin':' coins'),'soft'))+progress(total%100)+'<div class="gpLine"><small>+'+todayXP+' XP today · '+streak+' day streak</small><small>'+(100-total%100)+' XP to level '+(level+1)+'</small></div>'+sceneArt+
- sprControls(i,p)+'</section>'
+ sprControls(i,p)+btn('dbGardens','Friends’ gardens','soft duoOpen')+'</section>'
  const path=pane('Next reward','<div class="gpGoal"><b>'+esc(prize)+'</b><small>'+total+' / '+next+' XP</small>'+progress(total*100/next)+'<small>'+(next-total)+' XP to go</small></div>'+
  '<p>Every 100 XP adds a level. Every 500 XP earns 10 bonus coins, with no final level.</p>'+strip(btn('grovePath','All milestones','soft'),btn('groveLedger','XP breakdown','outline')))
  const shop=pane('Garden upgrades',groveShop.map(([name,cost,desc],k)=>listRow(name,desc,data['groveBuild'+k]?'<b class="gpOwned">Built</b>':btn('groveBuild:'+k,cost+' coins','soft'))).join(''))
