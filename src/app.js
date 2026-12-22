@@ -56,7 +56,7 @@ async function sync(){
  if(!refresh&&cardCache)cardCache=data
  online=ready=true
  if(offlineDevice&&(refresh||sent.length))deviceKey("snapshot",data).catch(()=>{offlineDevice=false;toast("Offline copy could not update.")})
- if(!data.prefs){if(!modal.open)signup()}else if(refresh){render();if(!firstLoad){firstLoad=true;resumeRoom();refreshPush3();if(offlineDevice)reconnect3()}}
+ if(!data.prefs){if(!modal.open)signup()}else if(refresh){render();if(!firstLoad){firstLoad=true;miniRoute();resumeRoom();refreshPush3();if(offlineDevice)reconnect3()}}
  }catch{
  online=false
  if(!ready&&await resumeOffline())return
@@ -79,19 +79,19 @@ function render(){
  let {total,level,streak}=score(),home=page==='My day'
  let action=({Habits:['habit','Add habit'],Progress:['reflect','Check in'],'My day':['task','Add task'],Planner:['task','Add task'],Fitness:tab==='Body weight'?['weight','Log weight']:tab==='Workouts'?['gymAdd','Log sets']:null,Reminders:['reminder','Add reminder'],'Notes & quiz':['note','New note']})[page]
  customize()
- let pages={'Revision notes':revisionHome,'Memorization Studio':memoHome,Admin:hubAdmin,News:hubNews,Money:hubMoney,Recipes:recipePage,Library:bookLibrary,Games:arcadeHome,'Study Center':studyCenter,'Life Missions':lifePage,'Health log':healthLog,German:german,Training:trainingHub,Career:career,Garden:garden,Insights:analysisPage,Habits:habits,'Phone break':phonePage,'Study rooms':studio,Friends:friendsPage,'My day':dashboard,Planner:planner,Focus:focusPage,'Notes & quiz':notes,Fitness:fitness,Progress:stats,Reminders:reminderPage}
+ let pages={'My apps':miniLauncher,'Revision notes':revisionHome,'Memorization Studio':memoHome,Admin:hubAdmin,News:hubNews,Money:hubMoney,Recipes:recipePage,Library:bookLibrary,Games:arcadeHome,'Study Center':studyCenter,'Life Missions':lifePage,'Health log':healthLog,German:german,Training:trainingHub,Career:career,Garden:garden,Insights:analysisPage,Habits:habits,'Phone break':phonePage,'Study rooms':studio,Friends:friendsPage,'My day':dashboard,Planner:planner,Focus:focusPage,'Notes & quiz':notes,Fitness:fitness,Progress:stats,Reminders:reminderPage}
  $('#app').innerHTML=`
  ${menu?'<div class="shade" data-action="menu"></div>':''}
- <aside class="frame${prefs().frame||0} ${menu?'visible':''}"><div class="brand">${logo}Daybloom<small class="versionTag">3.0</small></div>
- <nav>${navigation3()}<small>Personal</small>${personalNav()}${btn("vQuests",icon("trophy",19)+"Daily quests")}</nav>
+ <aside class="frame${prefs().frame||0} ${menu?'visible':''}"><div class="brand">${logo}Daybloom<small class="versionTag">4.0</small></div>
+ <nav aria-label="Daybloom">${miniNav()}</nav>
  <div class="bottom">
  ${btn('rewards',`<div class="row"><i class="medal">${icon('trophy',22)}</i><div><b>Level ${level}</b><small>${total%100} / 100 XP</small></div>${icon('chevron-right',17)}</div>${progress(total%100)}`,'reward')}
  ${btn('settings',(prefs().photo?'<img class="miniPhoto" src="'+esc(prefs().photo)+'">':icon('circle-user-round'))+esc(data.prefs.name||'Account'),'settings')}</div></aside>
- <main><div class="wrap">${shareNotice()}<header class="row"><div class="flex">${ib('menu','menu','Menu','mobile')}<h1>${home?'Today':page}</h1></div>
+ <main><div class="wrap">${shareNotice()}<header class="row"><div class="flex">${ib('menu','menu','Menu','mobile')}<h1>${home?'Home':esc(page)}</h1></div>
  <div class="flex controls">${btn('lifeSearch','<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>','ib notification','Search Daybloom')}${btn('rewards',`<span class="fire">${icon('flame',21)}</span>${streak} <span class="wide">day${streak===1?'':'s'}</span>`,'streak','Daily streak')}${inviteBell()}${action?btn(action[0],icon('plus',19)+'<span>'+action[1]+'</span>','primary',action[1]):''}</div></header>
  ${!online?'<div class="banner">Offline · Changes queued on this device. '+btn('retry','Retry')+'</div>':''}
  ${alerts.length?'<div class="banner">'+icon('bell')+esc(alerts[0]) +ib('dismiss','x','Dismiss')+'</div>':''}
- <div id="musicBar"></div>${sectionTabs()}${page==='My day'?strip(spotifyButton(),btn('dbTools','Customize','link')):''}${additions()}${pages[page]()}${page==='Phone break'?phoneExtra():''}${mobileDock()}${guideButton()}
+ <div id="musicBar"></div>${miniHeader()}${additions()}${pages[page]()}${page==='Phone break'?phoneExtra():''}${mobileDock()}${guideButton()}
  </div></main>`
  for(const key of openStages){const el=document.getElementById(key);if(el)el.open=true}
  if(room){syncSound();paintMusicStrip()}
@@ -106,11 +106,11 @@ function dashboard(){
  <div class="date">${esc(prefs().seasonBadge||"")}${icon('calendar-days',17)}${fmt(day(),{weekday:'long',month:'long',day:'numeric',year:'numeric'})}</div>
  <h2>Good ${g}${data.prefs.name?', '+esc(data.prefs.name):''}!</h2>
  <div class="goal"><div class="row"><span>${done} of ${list.length} tasks completed</span><strong>${pct}%</strong></div>${progress(pct)}</div></div>${myDayFriend()}</section>
- ${prefs().showStart?'<div class="banner">'+btn('dbWelcome','Welcome · Get started with Daybloom','link')+ib('dbDismiss','x','Dismiss welcome')+'</div>':''}${morningCard()}${memoToday()}${revisionToday()}${today3()}${bloomHome()}${dailyLine()}<div class="grid"><div class="stack"><section class="card taskcard">${title("Today's tasks",btn('go:Planner','Planner','link'))}
+ ${prefs().showStart&&!data.workspace4?'<div class="banner">'+btn('miniStart','Choose your favorite apps','link')+ib('dbDismiss','x','Dismiss welcome')+'</div>':''}${miniHomeTop()}<div class="grid miniToday"><div class="stack"><section class="card taskcard">${title("Today’s tasks",miniShown('Daily plan')?btn('go:Planner','Planner','link'):btn('plan','Plan my day','soft'))}
  <div class="filters">${['All','To do','Done'].map((f,i)=>btn('filter:'+f,f+' <small>'+[list.length,list.length-done,done][i]+'</small>',filter===f?'chosen':'')).join('')}</div>
  ${taskRows(list.filter(t=>filter==='All'||Boolean(t.done)===(filter==='Done')))}
  ${btn('task',icon('plus',18)+'Add task','link add')}</section>
- ${prefs().hideHabits?'':habitPreview()}</div>
+ ${prefs().hideHabits||!miniShown('Habits')?'':habitPreview()}</div>
  <div class="stack">${sideWidgets()}</div></div>`
 }
 function taskRows(list){
@@ -508,7 +508,7 @@ function rewards(){
  dialog('Your rewards','<div class="question">'+icon('trophy',40)+'<h2>Level '+level+' · '+total+' XP</h2>'+progress(total%100)+'<p>'+streak+' day streak · '+(100-total%100)+' XP to level up</p></div>'+strip(btn('go:Garden','Visit garden','primary'),btn('groveLedger','XP breakdown','soft'))+'<p>Earn 10 XP per completed task, 20 per focus session and 5 for each recalled card, exercise entry, daily weigh-in, completed habit or phone break.</p>'+[[10,'sprout','First steps'],[100,'award','Building momentum'],[250,'flame','On fire'],[500,'mountain','Peak performer'],[1000,'gem','Daybloom champion']].map(([n,i,t])=>'<div class="line">'+icon(total>=n?i:'lock')+t+'<small>'+(total>=n?'Unlocked':n+' XP')+'</small></div>').join(''))
 }
 function settings(){
- dialog('Account & settings',profileCard()+strip(btn('dbWelcome','Getting started','soft'),btn('amToggle',prefs().hideHelper?'Show help chat':'Hide help chat','soft'))+(!profile&&!file&&(hubOwner||location.hash==='#owner')?btn(hubOwner?'go:Admin':'hubClaim',hubOwner?'Admin dashboard':'Owner setup','outline'):'')+strip(btn('rewards','Rewards','soft'),btn('dbPrivacy','Privacy','soft'))+quickSettings()+field('First name (optional)','name',data.prefs.name,'text','maxlength=24')+'<p>'+(file?'Local copy · Data stays in this browser.':online?'Private workspace · Syncs across your signed-in devices.':'Offline · Changes queued.')+'</p>'+btn('notifications',icon('bell')+'Browser alerts','soft')+'<p>Set up background alerts separately on each device. Calendar downloads are available in Reminders.</p>'+ (Object.values(data).some(x=>x.example)?btn('clear','Remove starter examples','outline'):'')+'<p>Download a personal copy of all your records.</p>'+btn('export',icon('download',16)+'Export data','outline')+strip(profile?btn('vDelete','Delete account','danger'):''),v=>change({...data.prefs,name:v.name}),'Save settings')
+ dialog('Account & settings',profileCard()+strip(btn('miniHome','Customize Home','soft'),btn('dbWelcome','Getting started','soft'),btn('amToggle',prefs().hideHelper?'Show help chat':'Hide help chat','soft'))+(!profile&&!file&&(hubOwner||location.hash==='#owner')?btn(hubOwner?'go:Admin':'hubClaim',hubOwner?'Admin dashboard':'Owner setup','outline'):'')+strip(btn('rewards','Rewards','soft'),btn('dbPrivacy','Privacy','soft'))+quickSettings()+field('First name (optional)','name',data.prefs.name,'text','maxlength=24')+'<p>'+(file?'Local copy · Data stays in this browser.':online?'Private workspace · Syncs across your signed-in devices.':'Offline · Changes queued.')+'</p>'+btn('notifications',icon('bell')+'Browser alerts','soft')+'<p>Set up background alerts separately on each device. Calendar downloads are available in Reminders.</p>'+ (Object.values(data).some(x=>x.example)?btn('clear','Remove starter examples','outline'):'')+'<p>Download a personal copy of all your records.</p>'+btn('export',icon('download',16)+'Export data','outline')+strip(profile?btn('vDelete','Delete account','danger'):''),v=>change({...data.prefs,name:v.name}),'Save settings')
 }
 document.addEventListener('change',e=>{
  if(e.target.name==='studyFocus')change({...timer(),study:e.target.checked})
@@ -518,6 +518,8 @@ document.addEventListener('change',e=>{
 document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-action]');if(!b)return
  const [a,id]=b.dataset.action.split(':'),x=find(id),t=timer()
+ if(a==='miniStart')return miniChoose(true)
+ if(a.startsWith('mini'))return miniAction(a,id)
  if(a.startsWith('am'))return morningAction(a,id)
  if(a.startsWith('yt'))return ytControl(a)
  if(a.startsWith('revise'))return revisionAction(a,id)

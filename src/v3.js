@@ -1,24 +1,4 @@
-// Section labels are independent of stored page and action names.
-function sections3(){
- return {Today:['My day',...(hubOwner?['Admin']:[]),'Planner','Life Missions','Reminders','Insights'],News:['News'],Learn:['Study Center','Notes & quiz','Revision notes','Memorization Studio','German','Library'],Focus:['Focus','Phone break','Study rooms'],Career:['Career'],Health:['Fitness','Recipes','Training','Health log','Habits'],Social:['Friends','Games','Study rooms']}
-}
 const personalPages=['Garden','Progress','Money']
-function personalNav(){
- return personalPages.map(p=>btn('go:'+p,icon(nav[p],19)+p,page===p?'active':'')).join('')
-}
-function navigation3(dock=false){
- const groups=sections3()
- return Object.entries(groups).map(([name,pages])=>{
- const l=pages[0],active=pages.includes(page)&&!(name==='Social'&&page==='Study rooms')
- const badge=!dock?(name==='Social'?'<span id="friendBadge">'+friendBadge()+'</span>':name==='Focus'?'<small class="live"></small>':''):''
- return btn('go:'+l,icon(nav[l],19)+'<span>'+name+'</span>'+badge,active?(dock?'picked':'active'):'')
- }).join('')
-}
-function sectionTabs(){
- const list=Object.values(sections3()).find(group=>group.includes(page))
- if(!list||list.length<2)return ''
- return '<div class="vTabs">'+list.map(p=>btn('go:'+p,p==='My day'?'Overview':p==='Focus'?'Timer':p,page===p?'soft':'')).join('')+'</div>'
-}
 function dayIdeas(d){
  const ideas=[]
  function suggest(name,cat,min,key,extra={}){

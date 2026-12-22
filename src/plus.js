@@ -54,14 +54,14 @@ function appearance(){
  },'Save preferences')
 }
 function sideWidgets(){
- const p=prefs(),widgets={'Next mission':lifeSummary(),'Focus timer':p.hideTimer?'':focusCard(),Reminders:p.hideAlerts?'':reminderCard(),'Study review':p.hideReview?'':studyPrompt()}
- return widgetOrder().map(k=>widgets[k]||'').join('')+'<div id="huntDigest">'+huntDigest()+'</div>'
+ const widgets={'Next mission':lifeSummary,'Focus timer':focusCard,Reminders:reminderCard,'Study review':studyPrompt}
+ return widgetOrder().filter(k=>miniShown(k)&&!prefs()[miniHidden[k]]).map(k=>widgets[k]()).join('')+(miniShown('Job matches')?'<div id="huntDigest">'+huntDigest()+'</div>':'')
 }
 function dailyLine(){
  let next=bloomNext(),p=prefs()
  return '<div class="dailyLine">'+(p.hideQuote?'':'<div>'+icon('sparkles',19)+'<span>'+quote()+'</span>'+ib('moreQuote','refresh-cw','Another quote','',16)+'</div>')+'<div class="dbQuick">'+ib('go:Life Missions','target','Life Missions')+'</div>'+'</div>'
 }
-function mobileDock(){return '<div class="mobileDock">'+navigation3(true)+'</div>'}
+function mobileDock(){return '<div class="mobileDock">'+miniNav(true)+'</div>'}
 const periods=['Daily','Weekdays','Weekends','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday']
 function routines(d){
  const n=new Date(d+'T12:00').getDay()

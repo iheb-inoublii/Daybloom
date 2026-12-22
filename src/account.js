@@ -205,6 +205,7 @@ function signup(){
  if(profile){
   firstLoad=true
   change({kind:'prefs',id:'prefs',name:profile.handle,showStart:true})
+  if(!modal.open)miniChoose(true)
   return
  }
  entrance('<h1>Make Daybloom yours</h1><p>Signed in with ChatGPT. Use this account to keep your planner, study notes and progress together.</p>'+btn('setup','Create my profile','primary')+'<a class="auth" target="_top" href="'+outLink+'">Use another account</a>')
