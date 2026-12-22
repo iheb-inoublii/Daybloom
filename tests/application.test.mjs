@@ -11,8 +11,8 @@ assert.equal((await request('','/api/data')).status,401)
 assert.equal((await request('','/api/room')).status,401)
 const sleep=()=>new Promise(r=>setTimeout(r,45))
 async function device(user){
- const element={contains(){return false},focus(){},showModal(){},close(){},querySelector(){return this},addEventListener(){}}
- const events={},context=vm.createContext({structuredClone,crypto,atob,btoa,TextEncoder,location:{protocol:'https:',pathname:'/'},console,window:{scrollTo(){},addEventListener(){}},sessionStorage:{getItem(){},setItem(){},removeItem(){}},document:{querySelector(){return element},addEventListener(ev,cb){events[ev]??=cb}},AbortSignal,fetch:(p,init)=>request(user,p,init),setInterval(){},clearTimeout(){},setTimeout(){},localStorage:{},assert})
+ const element={dataset:{},querySelectorAll(){return []},contains(){return false},focus(){},showModal(){},close(){},querySelector(){return this},addEventListener(){}}
+ const events={},context=vm.createContext({queueMicrotask,URLSearchParams,structuredClone,crypto,atob,btoa,TextEncoder,location:{protocol:'https:',pathname:'/'},console,window:{scrollTo(){},addEventListener(){}},sessionStorage:{getItem(){},setItem(){},removeItem(){}},document:{querySelector(s){return s==='#arPad'?null:element},addEventListener(ev,cb){events[ev]??=cb}},AbortSignal,fetch:(p,init)=>request(user,p,init),setInterval(){},clearTimeout(){},setTimeout(){},localStorage:{},assert})
  let html=await(await request(user,'/')).text()
  let script=html.split(/<script [^>]+>/)[1].split('</script>')[0]
  vm.runInContext(script,context)
@@ -79,7 +79,7 @@ console.log('PASS Auth + profile, isolated clients, planning, quiz, fitness, foc
 
 const D=await device('')
 assert(D.element.innerHTML.includes('Sign up'))
-const signup=async(d,user,create=true)=>{await d.run("openKey('"+user+"','sample password test 8274! ', "+create+").then(beginAccount)");await sleep()}
+const signup=async(d,user,create=true)=>{await d.run("openKey('"+user+"','sample password test 8274! ', "+create+", {email:'"+user+"@example.org'}).then(beginAccount)");await sleep()}
 await signup(D,'check_one')
 D.run("assert.equal(data.prefs.name,'check_one');assert.equal(all('task').length,0);change({id:'mine',kind:'note',name:'Study',body:'for me only',cat:'Study'})")
 await sleep()

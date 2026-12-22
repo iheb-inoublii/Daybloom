@@ -2,6 +2,31 @@
 
 [Dashboard](https://daybloom-study-2v7k.ihebihebiheb.chatgpt.site/) · [Project overview](../README.md)
 
+## Daybloom 4.0
+
+**Home** replaces Today. **My apps** opens the launcher. **Quick add** starts a task, note, reminder, habit, check-in or focus session. **Notifications** opens the reminders and messages inbox. **Profile** includes settings, the guide, and personal progress.
+
+Choose favorites during onboarding or use the stars in My apps. Under **Profile → Customize Home**, select the widgets you want. Removing a favorite or hiding a widget leaves its records in place. Existing account data stays in the same store. A separate workspace preference record holds the new choices.
+
+| App | Where to find your tools |
+| --- | --- |
+| Daybloom | Planner, Focus, Habits, Life Missions, Phone break, Reminders |
+| Learn | Study Center, Notes & quiz, Revision notes, Memorization Studio, Library |
+| Languages | German vocabulary, pronunciation, conversation and interviews |
+| Fit | Fitness, Training, Recipes, Health log |
+| Career | Job search and applications |
+| Money | Budget, expenses and subscriptions |
+| Connect | Friends, Study rooms and Games |
+| News | Topics, countries and morning briefing |
+
+Select the copy icon next to an app name to get its direct link. Bookmark the link or open it in Safari and use Share → Add to Home Screen. These shortcuts open the same signed-in website. Use the in-app navigation to keep an active call or player running.
+
+### Try the redesign
+
+- On a phone, choose one favorite, add a task and start a focus session. Switch apps and check that the timer continues.
+- On a laptop, search for a workout or a chapter, add a record and verify it after reload. Check Home choices from a second device signed into the same account.
+- Try a call between two devices, move between apps and check audio, microphone controls and notifications. Ask a first-time user to find a feature unaided and record where they get stuck.
+
 ## Plan your first day
 
 1. Create your account. Choose a password of at least 12 characters. If email recovery is offered, verify an address you control.

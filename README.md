@@ -8,6 +8,10 @@ I started Daybloom to answer two questions at the end of a busy day. What did I 
 
 ![Daybloom dashboard with a daily plan and progress](docs/screenshots/dashboard.png)
 
+## Daybloom 4.0
+
+One account, eight mini apps. Open **My apps** to search for a tool or pin an app to Home. The [updated guide](docs/USER_GUIDE.md) covers shortcuts, widgets and the new navigation. Earlier screenshots show the previous dashboard.
+
 ## A day with Daybloom
 
 | Goal | Where to start | What you can track |
