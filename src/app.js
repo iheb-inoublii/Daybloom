@@ -627,7 +627,7 @@ document.addEventListener('click',async e=>{
   if(a==='note')noteForm(id)
  if(a==='quiz')return recallStart(id==='due'?all('note').flatMap(cards):cards(x),id==='due'?'due':'all')
  if(a==='reveal')return showCard('show')
- if(a==='buddyVisit')return dialog(esc(groveFriend(groveCurrent()).name),'<div style="width:120px;margin:auto">'+grovePet(groveCurrent(),groveFriend(groveCurrent()).bond)+'</div>'+strip(btn('go:Garden','Visit garden','primary'),btn('grovePick','Switch pet','soft')))
+ if(a==='buddyVisit')return dialog(esc(groveFriend(groveCurrent()).name),'<div style="width:120px;margin:auto">'+grovePet(groveCurrent(),groveFriend(groveCurrent()).bond)+'</div>'+strip(btn('go:Garden','Visit garden','primary'),btn('grovePick','Switch pet','soft'))+strip(btn('groveMeal','Feed','soft'),btn('grovePlay','Play','soft'),btn('groveWalk','Explore','soft'),btn('groveRest','Rest','soft')))
  if(a.startsWith('sp')&&/^sp[A-Z]/.test(a))return spAction(a,id).catch(spError)
  if(a.startsWith('tunes'))return tunesAction(a)
  if(a.startsWith('grove'))return groveAction(a,id)

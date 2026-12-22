@@ -46,8 +46,8 @@ function dbPetStyle(i,bond,look=Number(groveFriend(i).look)||0){
 }
 function dbPetShop(){
  const i=groveCurrent(),p=groveFriend(i),stage=p.bond>=24?'Guardian':p.bond>=12?'Explorer':p.bond>=4?'Companion':'Little sprout'
- return pane(esc(p.name)+' · '+stage,blank(['Curious and playful','A gentle listener','Energetic and loyal','Clever and adventurous','Calm and thoughtful','A patient friend','A dreamy night owl'][i])+
- strip(...dbOutfits.map((name,j)=>btn('dbWear:'+j,name+(p.bond<[0,4,12,24][j]?' · '+[0,4,12,24][j]+' ♥':''),j===(p.look||0)?'soft':'outline')))+blank('Earn hearts by feeding and playing. Your pet grows at 4, 12 and 24 hearts.'))
+ return pane(esc(p.name)+' · '+stage,blank(petTraits[i])+
+ strip(...dbOutfits.map((name,j)=>btn('dbWear:'+j,name+(p.bond<[0,4,12,24][j]?' · '+[0,4,12,24][j]+' ♥':''),j===(p.look||0)?'soft':'outline')))+blank('Care for your pet to earn hearts. Your pet grows at 4, 12 and 24 hearts.'))
 }
 function dbWelcome(){return guideTour(0)}
 async function bloomAction(a,id,b){

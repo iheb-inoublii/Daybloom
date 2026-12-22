@@ -13,23 +13,8 @@ const groveThemes=[
  ['Moon garden','#302756','#dc98e3','#ad71bc','#654e99','#30274f','#835ea4','#53346f']
 ]
 const groveCosts=[0,100,200,300,400,500,600,700,800,1000,1500,2000]
-const grovePets=[['Cat','Mochi','#f5a459',0],['Rabbit','Clover','#fff1e0',0],['Puppy','Biscuit','#c98759',200],['Fox','Maple','#f67a3e',450],['Panda','Bamboo','#fff7eb',900],['Bear','Honey','#d6935e',1200],['Moon cat','Luna','#aca5fc',1750]]
+const grovePets=[['Cat','Mochi','#f5a459',0],['Rabbit','Clover','#fff1e0',0],['Puppy','Biscuit','#c98759',200],['Fox','Maple','#f67a3e',450],['Panda','Bamboo','#fff7eb',900],['Bear','Honey','#d6935e',1200],['Moon cat','Luna','#aca5fc',1750],['Axolotl','Pip','#ffb3cb',0],['Owl','Chai','#d6a475',100],['Dragon','Fern','#65d5b1',650],['Red panda','Rusty','#ef8751',1400],['Penguin','Pebble','#575f87',300]]
 const groveShop=[['Flower beds',8,'Extra blossoms in the foreground'],['Lanterns',12,'Warm lights across the trees'],['Pet cottage',20,'A home beside the lake'],['Butterflies',15,'Visitors among the flowers']]
-function grovePet(i,bond=0,look){
- const color=grovePets[i][2],ink='#37293d',cream='#fff4db',rabbit=i===1,bear=i===4||i===5,dog=i===2
- const ear=rabbit?'<ellipse cx="32" cy="33" rx="11" ry="28" fill="'+color+'" transform="rotate(-12 32 33)"/><ellipse cx="32" cy="33" rx="5" ry="20" fill="#ffb5ab" transform="rotate(-12 32 33)"/>':bear?'<circle cx="24" cy="42" r="15" fill="'+(i===4?ink:color)+'"/><circle cx="24" cy="42" r="8" fill="#915157"/>':dog?'<path d="M37 39Q8 31 5 69Q6 87 28 72Z" fill="#804638"/>':'<path d="M17 59Q10 19 20 24L48 42" fill="'+color+'"/><path d="M21 51L20 32L37 44" fill="#ef8e88"/>'
- const eye=(i===4?'<ellipse cx="39" cy="66" rx="13" ry="15" fill="'+ink+'"/>':'')+'<g class="gpEye"><ellipse cx="39" cy="66" rx="4.7" ry="6.3" fill="'+(i===4?'#171228':ink)+'"/><circle cx="40" cy="64" r="1.8" fill="white"/></g><ellipse cx="30" cy="75" rx="7" ry="3.5" fill="#ff8c90" opacity=".8"/>'
- const pair=s=>s+'<g transform="translate(120 0) scale(-1 1)">'+s+'</g>'
- return '<svg viewBox="0 0 120 132" aria-hidden="true"><ellipse cx="60" cy="123" rx="49" ry="7" fill="#171437" opacity=".2"/><g transform="translate(60 126) scale('+(bond>=24?1.03:bond>=12?1:bond>=4?.94:.87)+') translate(-60 -126)"><g class="gpBuddy">'+
- '<path d="M79 111 Q111 114 105 88" fill="none" stroke="'+color+'" stroke-width="15" stroke-linecap="round"/><ellipse cx="60" cy="98" rx="32" ry="27" fill="'+(i===4?ink:color)+'"/><ellipse cx="60" cy="102" rx="19" ry="21" fill="'+cream+'"/>'+pair('<ellipse cx="39" cy="118" rx="13" ry="7" fill="'+cream+'"/>')+
- pair(ear)+'<rect x="15" y="36" width="90" height="58" rx="29" fill="'+color+'"/>'+
- (i===0||i===6?'<path d="M45 37l4 10 5-11h4l4 14 5-14h3l3 10 6-8" fill="'+ink+'" opacity=".22"/>':'')+
- '<ellipse cx="60" cy="79" rx="19" ry="12" fill="'+cream+'"/>'+pair(eye)+
- '<path d="M56 73Q60 70 64 73L60 77Z" fill="'+ink+'"/><path d="M53 79q4 5 7-2 3 7 7 2" stroke="'+ink+'" stroke-width="2" fill="none" stroke-linecap="round"/>'+
- (bond>=3?'<path d="M35 90Q60 99 85 90L82 98Q60 107 38 98Z" fill="#e94e6d"/><circle cx="60" cy="101" r="5" fill="#ffd24d"/>':'')+
- (bond>=10?'<path d="M45 38L41 20L53 27L60 14L67 27L79 20L75 38Z" fill="#ffda50" stroke="#dc912e" stroke-width="2"/>':'')+
- (bond>=20?'<path d="M23 51L26 58L34 60L27 64L26 71L22 65L14 64L20 58Z" fill="#fff49c"/>':'')+dbPetStyle(i,bond,look)+'</g></g></svg>'
-}
 function groveArt(index,total,items){
  const [label,sky,haze,far,mid,deep,grass,bank]=groveThemes[index],built=i=>items?items.includes(i):!!data['groveBuild'+i]
  const repeat=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('')
@@ -64,11 +49,9 @@ function garden(){
  const tier=(Math.floor(total/500)+1)*500,goals=[[tier,'10 bonus coins'],...groveThemes.map((s,k)=>[groveCosts[k],s[0]]),...grovePets.map(s=>[s[3],s[0]+' companion'])].filter(x=>x[0]>total).sort((a,b)=>a[0]-b[0])
  const next=goals[0][0],prize=goals.filter(x=>x[0]===next).map(x=>x[1]).join(' + ')
  const todayXP=sum(Object.values(data).filter(x=>(x.finished||x.date)===day()),xp)
- const sceneArt='<div class="gpScene">'+groveArt(sceneId,total)+'<span class="gpPill">'+groveThemes[sceneId][0]+'</span>'+btn('grovePat',grovePet(i,p.bond),'gpActor','Pet '+p.name)+'</div>'
+ const sceneArt='<div class="gpScene">'+groveArt(sceneId,total)+'<span class="gpPill">'+groveThemes[sceneId][0]+'</span><button type="button" class="gpPill sprPat" data-action="grovePat">♡ Pet me</button>'+btn('grovePat',grovePet(i,p.bond),'gpActor','Pet '+p.name)+'</div>'
  const levelCard='<section class="card gpMain">'+title('Level '+level+' · '+total+' XP',btn('groveLedger',icon('trophy',15)+groveMax()+(groveMax()===1?' coin':' coins'),'soft'))+progress(total%100)+'<div class="gpLine"><small>+'+todayXP+' XP today · '+streak+' day streak</small><small>'+(100-total%100)+' XP to level '+(level+1)+'</small></div>'+sceneArt+
- '<div class="gpLine"><div><h2>'+esc(p.name)+'</h2><small>'+grovePets[i][0]+' · Friendship '+(1+Math.floor(p.bond/5))+' · '+p.bond+(p.bond===1?' heart':' hearts')+'</small></div>'+btn('grovePick','My pets','soft')+'</div>'+
- strip(btn('groveFeed',p.fed===day()?'Feed · 2 coins':'Feed · Free','primary'),btn('grovePlay',p.played===day()?'Play again':'Play · +1 heart','soft'),btn('groveRename',icon('pencil',14)+'Rename','outline'))+
- '<p>'+(p.bond<3?'Earn '+(3-p.bond)+(p.bond===2?' more heart':' more hearts')+' for a collar.':p.bond<10?'Earn '+(10-p.bond)+(p.bond===9?' more heart':' more hearts')+' for a crown.':p.bond<20?'Earn '+(20-p.bond)+(p.bond===19?' more heart':' more hearts')+' for a star.':'All accessories earned. Friendship keeps growing.')+' First meal and play each day earn one free heart each.</p></section>'
+ sprControls(i,p)+'</section>'
  const path=pane('Next reward','<div class="gpGoal"><b>'+esc(prize)+'</b><small>'+total+' / '+next+' XP</small>'+progress(total*100/next)+'<small>'+(next-total)+' XP to go</small></div>'+
  '<p>Every 100 XP adds a level. Every 500 XP earns 10 bonus coins, with no final level.</p>'+strip(btn('grovePath','All milestones','soft'),btn('groveLedger','XP breakdown','outline')))
  const shop=pane('Garden upgrades',groveShop.map(([name,cost,desc],k)=>listRow(name,desc,data['groveBuild'+k]?'<b class="gpOwned">Built</b>':btn('groveBuild:'+k,cost+' coins','soft'))).join(''))
@@ -79,15 +62,17 @@ achievements()+pane('Personal rewards',all('prize').map(x=>listRow(x.name,x.cost
  pane('Redeemed',all('spent').reverse().slice(0,20).map(x=>listRow(x.name,dateLabel(x.date)+' · '+x.cost+' coins')).join('')||blank('Redeemed rewards will appear here.'))+'</div>'
 }
 function groveReact(message){
- const actor=$('.gpActor')
+ const actor=$('.gpActor')||$('.dayFriend')
  if(actor&&typeof actor.animate==='function'&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
  actor.animate([{transform:'translateY(0)'},{transform:'translateY(-13%) rotate(5deg)'},{transform:'translateY(0)'}],{duration:420})
+ actor.classList.remove('happy');void actor.offsetWidth;actor.classList.add('happy');setTimeout(()=>actor.classList.remove('happy'),1300)
  let heart=document.createElement('span');heart.textContent='♥';actor.appendChild(heart);setTimeout(()=>heart.remove(),1500)
  }
  toast(message)
 }
 function groveAction(a,id){
  const {total}=score(),i=groveCurrent(),p=groveFriend(i),k=+id
+ if(['groveMeal','groveSnack','groveBath','grovePlay','groveRest','groveWalk','groveJournal','groveTrail','groveCraft'].includes(a))return sprAction(a,k,i,p)
  if(a==='groveLedger'){
  const categories={questBonus:'Daily quests',focus:'Focus sessions',task:'Completed tasks',review:'Recalled cards',set:'Exercise entries',weight:'Weigh-ins',habitDay:'Habits',detox:'Phone breaks'}
  return dialog('XP & coins',metrics([['Total XP',total],['Earned',Math.floor(total/5)+groveBonus()],['Spent',sum(all('spent'),x=>x.cost)]])+Object.entries(categories).map(([kind,name])=>{const rows=all(kind).filter(x=>xp(x));return listRow(name,rows.length+' × '+(kind==='focus'?20:kind==='task'?10:5)+' XP','<b>'+sum(rows,xp)+' XP</b>')}).join('')+blank('Each 5 XP earns one coin. Level bonuses added '+groveBonus()+' coins. Spending leaves XP intact. Undoing activities reverses earnings and can relock rewards.')+(groveBalance()<0?blank('Earn '+(-groveBalance())+' coins to cover reversed earnings before spending again.'):''))
@@ -103,18 +88,15 @@ function groveAction(a,id){
  }
  if(a==='groveRename')return dialog('Name your pet',field('Pet name','petName',p.name,'text','required maxlength=24'),v=>change({...groveFriend(i),name:v.petName}))
  if(a==='grovePat')return groveReact(p.name+' is happy to see you!')
- if(a==='grovePlay'){
- if(p.played===day())return groveReact(p.name+' wants another round!')
- change({...p,played:day(),bond:p.bond+1});return groveReact('Playtime · +1 heart')
- }
  if(a==='groveFeed'){
  const paid=p.fed===day()
  function feed(){
  const current=groveFriend(i)
  if(!paid&&current.fed===day())return
  if(paid&&groveMax()<2){toast('You need 2 coins.');return}
- change({...current,bond:current.bond+1,fed:day()},...paid?[{kind:'spent',date:day(),cost:2,id:uid(),name:'Treat for '+current.name}]:[])
- groveReact('Delicious! +1 heart')
+ const fav=Number.isInteger(k)&&k===[2,1,3,0,1,2,0,3,2,3,0,1][i]
+ change({...current,bond:current.bond+1,fed:day(),...fav?{favorite:k}:{}},...paid?[{kind:'spent',date:day(),cost:2,id:uid(),name:'Treat for '+current.name}]:[])
+ groveReact(fav?current.name+' loves '+sprMeals[k]+'! +1 heart':'Delicious! +1 heart')
  }
  return paid?dialog('Give a treat?',blank(esc(p.name)+' already had a free meal today. Spend 2 coins for one more heart?'),feed,'Feed · 2 coins'):feed()
  }

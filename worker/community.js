@@ -99,7 +99,7 @@ async function community(req,env,owner,key){
   if(['German','Programming','Career','Languages','Exam prep','General study'].includes(b.partner))body.partner=b.partner
   const g=b.garden,v=b.activity
   if(b.banner)body.banner=count(b.banner,2)
-  if(g)body.garden={i:count(g.i,6),bond:count(g.bond),total:count(g.total),build:[0,1,2,3].filter(i=>Array.isArray(g.build)&&g.build.includes(i)),look:count(g.look,3),scene:count(g.scene,11),title:String(g.title||'').slice(0,30)}
+  if(g)body.garden={i:count(g.i,11),bond:count(g.bond),total:count(g.total),build:[0,1,2,3].filter(i=>Array.isArray(g.build)&&g.build.includes(i)),look:count(g.look,3),scene:count(g.scene,11),title:String(g.title||'').slice(0,30)}
   if(v)body.activity={week:String(v.week).slice(0,10),minutes:count(v.minutes,10080),tasks:count(v.tasks),workouts:count(v.workouts,7),habits:count(v.habits),cards:count(v.cards)}
   await sql('INSERT OR REPLACE INTO member_cards VALUES(?,?)',key,JSON.stringify(body)).run()
  return json({ok:true})

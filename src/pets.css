@@ -1,0 +1,91 @@
+.sprPet{display:block;width:100%;height:auto;overflow:visible}
+.sprPet .sprSmile{display:none}
+.sprPet :is(.sprTail,.sprHead,.sprBody,.sprEyes,.sprEar,.sprPaw){transform-box:fill-box;transform-origin:50% 100%}
+.sprPet .sprTail{transform-origin:0 90%}
+.sprPet .sprEyes{transform-origin:50% 50%}
+.sprPet .sprPaw{transform-origin:50% 10%}
+.sprPet .sprEar{transform-origin:60% 90%}
+.gpScene .gpActor{width:50%;height:72%;left:25%;bottom:3%;filter:drop-shadow(0 6px 6px #37275230)}
+.gpScene .gpActor:hover{background:none}
+.gpScene .gpActor svg{width:100%;height:100%}
+.gpScene .gpActor span{right:12%;top:20%}
+.gpScene .gpPill{font-size:.875rem;z-index:1;pointer-events:none}
+.gpPets button{background:linear-gradient(145deg,var(--panel),var(--tint));gap:4px;padding:12px}
+.gpPets button svg{height:114px}
+.sprIdentity,.sprBond,.sprResult,.sprTrail{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.sprIdentity{margin:8px 0 16px}
+.sprIdentity h2{margin-bottom:3px;overflow-wrap:anywhere;gap:4px}
+.sprIdentity>div{min-width:0;max-width:100%}
+.sprBond{font-size:.93rem;margin:10px 0 7px}
+.sprBond b{color:var(--purple)}
+.sprTip{display:block;margin:7px 0 17px}
+.sprActions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.sprTask,.sprTrail,.sprCollect>div{border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--ink);padding:13px 10px}
+button.sprTask{display:flex;position:relative;align-items:center;justify-content:flex-start;gap:9px;white-space:normal;text-align:left;min-width:0}
+.sprTask i,.sprTrail i{font-style:normal;font-size:1.55rem;background:var(--tint);padding:6px;border-radius:12px;line-height:1.1}
+.sprTask span,.sprTrail span{min-width:0;display:grid;gap:2px;overflow-wrap:anywhere}
+.sprTask strong{color:var(--purple);position:absolute;top:3px;right:6px;font-size:.84rem}
+.sprTask small,.sprTrail small,.sprHelp{font-size:.875rem;font-weight:500;line-height:1.35}
+.sprTask:hover,.sprTrail:hover{background:var(--tint);border-color:var(--purple)}
+.sprTask:active{transform:scale(.97)}
+.sprHelp{margin-top:16px;color:var(--muted)}
+.sprHelp summary{cursor:pointer;color:var(--purple);font-weight:650}
+.gpMain{container-type:inline-size}
+@container(max-width:515px){.sprActions{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container(max-width:360px){button.sprTask{flex-direction:column;text-align:center;padding:9px;gap:5px}}
+.sprStage{position:relative;isolation:isolate;border-radius:22px;background:radial-gradient(ellipse at 50% 100%,#494686 0 28%,transparent 29%),radial-gradient(circle at 30% 25%,#7972ce,#282251);overflow:hidden;height:clamp(210px,35dvh,310px);display:grid;place-items:center}
+.sprStage::before,.sprStage::after{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(circle,#fff9bd 1px,transparent 2px) 0 0/47px 57px;opacity:.65}
+.sprStage::after{background-size:95px 71px;background-position:6px 16px}
+.sprStage .sprPet{width:53%;height:75%;position:absolute;bottom:6%;filter:drop-shadow(0 6px 4px #261d5225)}
+.sprStage.bath,.sprStage.trail0{background:radial-gradient(ellipse at 50% 120%,#68d2dc 0 40%,transparent 41%),linear-gradient(160deg,#5fb8e5,#cdf5f5 76%,#59b8c5 77%)}
+.sprStage.snack,.sprStage.trail1{background:radial-gradient(ellipse at 50% 110%,#b5df86 0 32%,transparent 33%),linear-gradient(145deg,#69bfac,#ffefbb 70%,#78b891 71%)}
+.sprStage.rest{background:linear-gradient(#352960,#9480ce 72%,#ccbbee)}
+.sprStage.rest::after{inset:auto;width:164px;height:164px;top:50%;left:50%;transform:translate(-50%,-50%);border-radius:50%;background:#ffefd6;box-shadow:0 0 42px #f1c1ff}
+.sprResult{min-height:44px;color:var(--purple);font-weight:650}
+button.sprToken{position:absolute;width:52px;height:52px;transform:translate(-50%,-50%);padding:0;border-radius:100%;background:#ffcd5130;box-shadow:0 0 16px #fce69b55;color:#ffdf60;font-size:2.1rem;cursor:pointer;line-height:1}
+.bath .sprToken{border:2px solid #fff9;background:radial-gradient(circle at 25% 28%,#fff 0 7%,transparent 9%),radial-gradient(circle at 42% 34%,#ffffff30,#ccfffc77 49%,#b78dde99 69%,#fff);box-shadow:0 3px 4px #067b9529}
+.sprTrail{width:100%;text-align:left;justify-content:start;padding:14px;white-space:normal}
+.sprTrail>small{margin-left:auto}
+.sprCollect{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:.91rem}
+.sprCollect .undiscovered{color:var(--muted);background:var(--tint);border-style:dashed}
+#modal .sprActions{grid-template-columns:repeat(2,minmax(0,1fr))}
+#modal .sprActions button{white-space:normal;padding-inline:5px}
+:is(.happy,.finished,.rest,.cheerPet,.snack) .sprEyes{display:none}
+:is(.happy,.finished,.rest,.cheerPet,.snack) .sprSmile{display:block}
+@media(prefers-reduced-motion:no-preference){
+ :is(.gpActor,.dayFriend,.sprStage,.cheerPet,.gpSelected) .sprBody{animation:sprBreathe 3s ease-in-out infinite alternate}
+ :is(.gpActor,.dayFriend,.sprStage,.cheerPet,.gpSelected) .sprEyes{animation:sprBlink 5.2s ease-in-out infinite}
+ :is(.gpActor,.dayFriend,.sprStage,.cheerPet) .sprEar{animation:sprTwitch 6.8s ease-in-out infinite}
+ :is(.gpActor,.dayFriend,.sprStage,.cheerPet) .sprTail{animation:sprWag 1.65s ease-in-out infinite alternate}
+ :is(.gpActor,.dayFriend,.sprStage) .sprHead{animation:sprTilt 9s ease-in-out infinite}
+ :is(.gpActor:hover,.gpPets button:hover,.cheerPet,.finished,.happy) .sprPaw{animation:sprWave .45s ease-in-out 4 alternate}
+ .sprStage.happy .sprBody,.sprStage.snack .sprBody,.cheerPet .sprBody{animation:sprJump .58s ease-in-out}
+ .rest .sprHead{animation:sprDoze 3.5s ease-in-out infinite alternate}
+ .rest::after{animation:sprGlow 3.5s ease-in-out infinite alternate}
+ .sprStage::before{animation:sprFloat 8s linear infinite}
+ .sprToken{animation:sprIn .25s ease-out both}
+ .sprStage[class*="trail"] .sprPet{animation:sprTrip 1.3s ease-out}
+}
+@keyframes sprBreathe{to{transform:scale(1.015,.97)}}
+@keyframes sprBlink{0%,44%,49%,94%,100%{transform:scaleY(1)}46%,97%{transform:scaleY(.04)}}
+@keyframes sprTwitch{0%,68%,77%,100%{transform:rotate(0)}70%,75%{transform:rotate(-9deg)}73%{transform:rotate(3deg)}}
+@keyframes sprWag{to{transform:rotate(14deg)}}
+@keyframes sprTilt{0%,26%,60%,100%{transform:rotate(0)}35%,48%{transform:rotate(5deg)}80%{transform:rotate(-3deg)}}
+@keyframes sprWave{to{transform:rotate(75deg)}}
+@keyframes sprJump{0%,100%{transform:translateY(0)}12%,85%{transform:scale(1.07,.91)}46%{transform:translateY(-13%) rotate(5deg)}}
+@keyframes sprDoze{to{transform:translateY(4px) rotate(7deg)}}
+@keyframes sprGlow{from{transform:translate(-50%,-50%) scale(.75)}to{transform:translate(-50%,-50%) scale(1.34)}}
+@keyframes sprFloat{to{transform:translateY(-57px)}}
+@keyframes sprIn{from{scale:.7;opacity:.2}}
+@keyframes sprTrip{0%{transform:translateX(-90%) rotate(-7deg)}35%{transform:translateX(-50%) translateY(-12%)}60%{transform:translateX(-25%)}78%{transform:translateX(-10%) translateY(-7%)}100%{transform:none}}
+
+.gpScene button.sprPat{pointer-events:auto;left:auto;right:14px;min-height:36px;border:1px solid #ffffff50;background:#241f42da;color:white}
+.gpScene button.sprPat:hover{background:#241f42}
+@media(min-width:740px){
+ dialog:has(.gpPets){width:min(810px,94vw)}
+ dialog .gpPets{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+.gpPets button b{overflow-wrap:anywhere;white-space:normal}
+@media(prefers-reduced-motion:no-preference) and (hover:hover){
+ .gpActor .sprEyes{translate:var(--gaze-x,0px) var(--gaze-y,0px);transition:translate .16s}
+}
