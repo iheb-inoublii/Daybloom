@@ -320,14 +320,15 @@ function hearGerman(device=false){
   rec.onerror=e=>{
    if(!current())return
    const errors={'not-allowed':'Microphone access blocked. Allow the microphone for Daybloom in site settings and retry.','audio-capture':'No microphone available. Check the input device and retry.','no-speech':'No speech detected. Tap Practice aloud and speak after Listening appears.'}
+   if(['network','service-not-allowed','aborted','language-not-supported'].includes(e.error)&&tcSwitchDevice(s))return
    if(errors[e.error]&&tcCallError(s,errors[e.error],e.error==='no-speech'))return
    if(errors[e.error]){stopAttempt(s);speechNotice(s,errors[e.error])}
    else offerLocal(s,'Browser recognition is unavailable. Try on-device German below or type your answer.')
   }
   rec.onend=()=>{if(current()){if(tcCallError(s,'No speech detected. Resume to continue.',true))return;stopAttempt(s);speechNotice(s,'No final answer received. Try again or choose on-device German.')}}
-  s.limit=setTimeout(()=>{if(current())offerLocal(s,'Recognition timed out. Retry or use on-device German.')},22000)
+  s.limit=setTimeout(()=>{if(current()&&!tcCallError(s,'No words heard.',true))offerLocal(s,'Recognition timed out. Retry or use on-device German.')},22000)
   rec.start()
- }catch{offerLocal(s,'Browser recognition could not start. Try on-device German below.')}
+ }catch{if(!tcSwitchDevice(s))offerLocal(s,'Browser recognition could not start. Try on-device German below.')}
 }
 function startLocal(s){
  clearTimeout(earTimeout)
@@ -354,6 +355,7 @@ function startLocal(s){
    if(data.progress!=null)return speechNotice(s,'Loading on-device German · '+data.progress+'%')
    if(data.ready){
     localReady=true;stopAttempt(s);s.help.open=false
+    if(call&&s.tutor.call===call){tcCallListen(s.tutor,120);return}
     s.local.textContent='Start on-device practice'
     speechNotice(s,s.memo?'Ready. Tap On-device German to dictate up to 10 seconds at a time.':s.tutor?'On-device German is ready. Tap Dictate.':'On-device German is ready. Tap Practice aloud to start.')
     return
@@ -361,6 +363,7 @@ function startLocal(s){
    s.processing=false;answerText(s,data.text)
   }
   if(!localReady){
+   if(call)s.tutor.label.textContent='Loading on-device German…'
    releaseVoice()
    speechNotice(s,'Loading on-device German…')
    s.limit=setTimeout(failModel,180000)
@@ -402,7 +405,7 @@ function startLocal(s){
    }
    input.connect(processor);processor.connect(localTimer.destination)
    s.button.textContent='Stop listening';s.button.setAttribute('aria-pressed','true')
-   speechNotice(s,'Listening locally… Speak in German, then pause or tap Stop listening.')
+   speechNotice(s,call?'Listening on this device. Pause to send your answer.':'Listening locally… Speak in German, then pause or tap Stop listening.')
    s.limit=setTimeout(s.finish,10500)
   }).catch(e=>failed(e.name==='NotAllowedError'?'Allow microphone access in site settings and try again.':'Unable to record. Check your microphone and retry.'))
  }catch{failModel()}

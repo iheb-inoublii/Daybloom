@@ -69,7 +69,7 @@ async function hubControl(req,env,admin,key,owner){
  try{const r=await env.BUCKET.list({prefix:'admin-snapshots/',limit:1000});last=r.objects.filter(x=>x.key.endsWith('/complete.json')).at(-1)?.uploaded}catch{}
  const feedback=await rows('SELECT * FROM beta_feedback ORDER BY created DESC LIMIT 30')
  const reports=await rows("SELECT id,subject AS member,details AS comment,created,'User report' AS category FROM user_reports ORDER BY created DESC LIMIT 30")
- return json({accounts,feedback,reports,now,rooms:rooms.filter(x=>x.n),games,bytes:result.meta?.size_after||null,copies:copies[0],last})
+ return json({gemma:await deOverview(db,now),accounts,feedback,reports,now,rooms:rooms.filter(x=>x.n),games,bytes:result.meta?.size_after||null,copies:copies[0],last})
 }
 
 let hubCache,hubLoading

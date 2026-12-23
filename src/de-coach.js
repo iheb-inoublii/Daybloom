@@ -103,6 +103,7 @@ async function tcHybridReply(t,text,history,signal){
  if(t.mode==='tcHybrid'&&!file){
   try{
    const r=await communityAPI('germanTurn',{topic:t.topic,level:t.level,target:(t.target||'').slice(0,450),turns:[...history.slice(-5).map(x=>x.content.slice(0,800)),text]})
+   tcSetQuota(t,r.quota)
    if(r.coach){t.route='Gemma 4';return r.coach}
    reason=({setup:'Cloud setup pending',limit:'Free limit reached',config:'Cloud configuration needs attention'})[r.fallback]||'Cloud busy'
   }catch{reason='Cloud unavailable'}

@@ -113,3 +113,15 @@
 .tcTalking #tcStatus{font-weight:600}
 #notePreview audio{display:block;margin:10px auto}
 @media(max-width:520px){.tcCall.inCall b{flex-basis:100%}.tcCall button{flex-grow:1}.tcCall .tcTop{gap:6px}}
+
+.tcMeter{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px;color:var(--ink);font-size:.875rem;font-variant-numeric:tabular-nums}
+.tcMeter b{color:var(--purple)}
+.tcTip{font-size:.82rem;line-height:1.35}
+.tcWord{cursor:help;touch-action:manipulation}
+.tcWord:hover,.tcMark{background:var(--tint);color:var(--purple);text-decoration:underline;border-radius:4px}
+.tcLookup{padding:9px 12px;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);overflow-wrap:anywhere;max-height:23dvh;overflow:auto}
+.tcLookup select{width:auto;margin-left:auto;padding:6px 12px;min-height:36px}
+.tcLookup [role=status]{font-size:1.05rem}
+#tcApp:has(.tcLookup:not([hidden])) #tcLog{height:clamp(128px,25dvh,310px)}
+.tcTalking .tcTip{display:none}
+@media(max-width:520px){#tcApp{gap:7px}.tcMeter{font-size:.82rem}#tcApp:not(.tcTalking) #tcLog{height:clamp(155px,28dvh,390px)}.tcTalking #tcLog{height:36dvh}}
