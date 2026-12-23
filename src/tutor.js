@@ -64,12 +64,13 @@ function tutorOpen(mode){
  if(draft?.label===topic)s.input.value=draft.draft
  modal.scrollTop=0
  t.status.textContent=(online?'Record audio for pronunciation feedback. ':mode==='tcGuided'?'Guided practice. ':'')+(s.device?'For dictation, open Voice & privacy to load on-device German.':'Dictate may send speech to your browser provider.')
+ tcCallPanel(t)
  tutorBubble(t,q)
  playLine(q)
 }
 function tutorStop(t){
  if(!t)return
- t.closed=true;t.stopWorker?.();t.worker?.terminate();t.abort?.abort();t.model?.destroy();t.cancel?.()
+ t.closed=true;tcEndCall(t);t.stopWorker?.();t.worker?.terminate();t.abort?.abort();t.model?.destroy();t.cancel?.()
  t.clip=null;t.lines=[];t.turns=[]
  if(tutor===t)tutor=null
 }
@@ -85,7 +86,7 @@ function tutorBubble(t,line,user=false,coach=null){
  t.log.append(box)
  t.log.scrollTop=Math.max(0,box.offsetTop-8)
 }
-function tutorWav(frames,rate){
+function tutorWav(frames,rate,binaryOnly=false){
  const n=Math.floor(frames.length*16000/rate),buf=new ArrayBuffer(44+2*n),view=new DataView(buf)
  for(const [i,s] of [[0,'RIFF'],[8,'WAVEfmt '],[36,'data']])for(let j=0;j<s.length;j++)view.setUint8(i+j,s.charCodeAt(j))
  for(const [i,v] of [[4,36+n*2],[16,16],[24,16000],[28,32000],[40,n*2]])view.setUint32(i,v,true)
@@ -96,6 +97,7 @@ function tutorWav(frames,rate){
   for(let j=a;j<b;j++)v+=frames[j]
   view.setInt16(44+2*i,Math.round(32767*Math.max(-1,Math.min(1,v/(b-a)))),true)
  }
+ if(binaryOnly)return buf
  let binary=''
  for(let i=0;i<buf.byteLength;i+=8192)binary+=String.fromCharCode(...new Uint8Array(buf,i,Math.min(8192,buf.byteLength-i)))
  return btoa(binary)
@@ -152,6 +154,8 @@ async function tutorSend(t){
  if(audio&&!t.online)return
  if(!text&&!audio)return t.status.textContent='Speak or type a reply in German first.'
  if(t.online&&!tutorValid())return t.status.textContent='Reconnect OpenRouter to continue.'
+ const callAtSend=t.call
+ if(callAtSend){callAtSend.silence=0;callAtSend.phase='thinking';t.label.textContent='Thinking · Mic off'}
  t.busy=true;tutorControls(t);t.status.textContent=audio?'Listening to your clip…':'Preparing a reply…'
  const system=tutorPrompt(t,audio),history=t.turns.slice(-9)
  const ctrl=t.abort=new AbortController(),timer=setTimeout(()=>ctrl.abort(),70000)
@@ -194,8 +198,9 @@ async function tutorSend(t){
   t.clip=null;t.target='';t.s.input.value=''
   t.status.textContent=(t.online?(audio?'Check the transcript. Noise and accents may affect feedback.':'OpenRouter · Text feedback only.'):t.route)+(card?' · Card saved in Notes & quiz':'')
   speechNotice(t.s,'')
-  if($('[name=tcAuto]').checked)playLine(c.reply)
- }catch(e){if(!t.closed)t.status.textContent=ctrl.signal.aborted?'Timed out. Your turn is still here. Retry.':t.online&&e.name==='Error'?e.message:'No reply. Check your connection or choose another mode.'}
+  if(callAtSend&&t.call===callAtSend)tcCallSpeak(t,c.reply)
+  else if(!callAtSend&&$('[name=tcAuto]').checked)playLine(c.reply)
+ }catch(e){if(t.call)tcEndCall(t,'Call paused',true);if(!t.closed)t.status.textContent=ctrl.signal.aborted?'Timed out. Your turn is still here. Retry.':t.online&&e.name==='Error'?e.message:'No reply. Check your connection or choose another mode.'}
  finally{clearTimeout(timer);t.busy=false;if(!t.closed)tutorControls(t)}
 }
 function tutorAction(a,id){
@@ -204,7 +209,14 @@ function tutorAction(a,id){
  if(a==='tcForget'){tutorAuth=null;return dbConversation()}
  if(['tcHybrid','tcLocal','tcGuided','tcQwen','tcOnline'].includes(a))return tutorOpen(a)
  const t=tutor
- if(!t||t.owner!==account||t.closed||t.busy)return
+ if(!t||t.owner!==account||t.closed)return
+ if(a==='tcCall'||a==='tcHang')return tcSwitchCall(t,a)
+ if(t.busy)return
+ if(t.call&&['tcHear','tcPractice'].includes(a)){
+  if(a==='tcPractice')t.target=t.lines[id]
+  return tcCallSpeak(t,t.lines[id])
+ }
+ if(t.call)return
  if(a==='tcRecord')return tutorRecord(t)
  if(t.cancel)return
  if(a==='tcSend')return tutorSend(t)
@@ -220,3 +232,108 @@ function tutorAction(a,id){
   speechSource=localTimer.createBufferSource();speechSource.buffer=b;speechSource.connect(localTimer.destination);speechSource.start()
  }
 }
+
+function tcCallPanel(t){
+ if(t.online)return
+ const panel=document.createElement('section')
+ panel.className='tcCall'
+ panel.innerHTML=`<div class="tcTop"><b role="status">Hands-free conversation</b>${btn('tcCall','Start voice call','primary')}${btn('tcHang','End call','danger')}</div><small>Speak after “Listening”. Your transcribed turns send automatically. Keep Daybloom open. Dictation may use your browser’s speech service.</small>`
+ t.log.before(panel)
+ t.panel=panel
+ t.toggle=panel.querySelector('[data-action=tcCall]')
+ t.hang=panel.querySelector('[data-action=tcHang]')
+ t.hang.hidden=true
+ t.label=panel.querySelector('b')
+ t.s.input.addEventListener('input',()=>{t.s.dictated=false})
+}
+function tcLive(t){
+ return t&&t===tutor&&t.owner===account&&!signedOut&&!t.closed&&modal.open&&t.panel?.isConnected&&!document.hidden
+}
+function tcEndCall(t,message='Hands-free conversation',pause=false){
+ if(!t?.call)return
+ clearTimeout(t.call.timer);clearTimeout(t.call.guard)
+ t.call.stream?.getTracks().forEach(track=>track.stop())
+ t.call=null
+ stopAttempt(t.s);speechTicket++;stopGerman()
+ t.panel.classList.remove('inCall')
+ t.label.textContent=message
+ t.toggle.textContent=pause?'Resume':'Start voice call'
+ t.hang.hidden=!pause
+ t.s.input.readOnly=false
+ t.panel.parentElement?.classList.remove('tcTalking')
+ if(!t.closed)tutorControls(t)
+}
+function tcCallListen(t,delay=0){
+ const call=t.call
+ if(!call)return
+ clearTimeout(call.timer)
+ clearTimeout(call.guard)
+ call.ticket=null
+ const listen=()=>{
+  if(t.call!==call)return
+  if(!tcLive(t))return tcEndCall(t)
+  if(t.busy||t.s.cancel)return
+  call.phase='listen'
+  t.label.textContent='Starting microphone…'
+  hearGerman()
+ }
+ if(delay)call.timer=setTimeout(listen,delay)
+ else listen()
+}
+function tcCallError(s,msg,retry=false){
+ const t=s?.tutor
+ if(!t?.call)return false
+ if(retry&&++t.call.silence<=2&&tcLive(t)){
+  stopAttempt(s)
+  t.label.textContent='Waiting for speech…'
+  tcCallListen(t,750)
+ }else{
+  tcEndCall(t,'Call paused',true)
+  speechNotice(s,msg)
+ }
+ return true
+}
+function tcCallSpeak(t,text){
+ const call=t.call
+ if(!call||!tcLive(t))return tcEndCall(t)
+ clearTimeout(call.timer);clearTimeout(call.guard)
+ call.phase='speak'
+ t.label.textContent='Tutor speaking · Mic off'
+ call.ticket=speechTicket+1
+ call.guard=setTimeout(()=>{if(t.call===call)tcCallError(t.s,'Playback timed out. Check your sound and resume.')},195000)
+ playLine(text)
+}
+function tcCallEnded(ticket,failed){
+ const t=tutor,call=t?.call
+ if(!call||call.ticket!==ticket||ticket!==speechTicket)return
+ if(failed)return tcCallError(t.s,'Audio unavailable. Check your German voice settings and resume.')
+ tcCallListen(t,450)
+}
+function tcSwitchCall(t,a){
+ if(a==='tcHang'){
+  tcEndCall(t)
+  t.toggle.textContent='Start voice call';t.hang.hidden=true
+  t.label.textContent='Call ended'
+  speechNotice(t.s,'')
+  return
+ }
+ if(t.call)return tcEndCall(t,'Call paused',true)
+ if(!tcLive(t)||t.busy||t.cancel||t.clip||t.s.input.value.trim())return toast('Finish your current turn first.')
+ if(t.s.device&&!localReady){
+  t.s.help.open=true
+  speechNotice(t.s,'Select Use on-device German to load recognition, then start the call.')
+  return
+ }
+ sound();stopAttempt(t.s);speechTicket++;stopGerman()
+ t.call={silence:0,phase:'starting'}
+ t.panel.classList.add('inCall')
+ t.panel.parentElement.classList.add('tcTalking')
+ t.toggle.textContent='Pause';t.hang.hidden=false
+ t.s.input.readOnly=true
+ t.s.help.open=false
+ tcCallListen(t)
+}
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden&&tutor?.call)tcEndCall(tutor,'Paused while hidden',true)
+})
+window.addEventListener('pagehide',()=>{if(tutor?.call)tcEndCall(tutor)})

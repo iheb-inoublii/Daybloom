@@ -217,6 +217,7 @@ function endInterview(){
  else earTimeout=setTimeout(releaseEar,60000)
 }
 function speechNotice(s,text){
+ if(s.tutor?.call?.phase==='listen'&&text.startsWith('Listening'))s.tutor.label.textContent='Listening · Speak German'
  if(interviewSession===s&&s.info.isConnected&&s.info.textContent!==text)s.info.textContent=text
 }
 function stopAttempt(s){
@@ -227,6 +228,7 @@ function stopAttempt(s){
  s.local.disabled=false
 }
 function offerLocal(s,message){
+ if(s.tutor?.call)tcEndCall(s.tutor,'Call paused',true)
  stopAttempt(s)
  speechNotice(s,message)
  s.help.open=true
@@ -234,13 +236,14 @@ function offerLocal(s,message){
 function answerText(s,value){
  if(interviewSession!==s||!s.input.isConnected)return
  stopAttempt(s)
+ if(!value?.trim()&&tcCallError(s,'No words detected. Resume when ready.',true))return
  if(!value?.trim())return speechNotice(s,'No words detected. Move closer to the microphone and retry.')
  if(s.memo){s.memo(value.trim());return}
  s.dictated=true
  s.input.value=value.trim()
  speechNotice(s,'Here’s what I heard. You can edit the text below.')
  if(!s.tutor)s.input.form.requestSubmit()
- else if(modal.querySelector('[name=tcHands]')?.checked)tutorSend(s.tutor)
+ else if(s.tutor.call||modal.querySelector('[name=tcHands]')?.checked)tutorSend(s.tutor)
  else speechNotice(s,'Check the transcript, then send it for text feedback.')
 }
 function dialogue(i){
@@ -287,6 +290,7 @@ function hearGerman(device=false){
  }
  speechTicket++;stopGerman();clearTimeout(earTimeout)
  if(!s.tutor)$('#heard').textContent=''
+ if(s.tutor?.call&&device)return tcEndCall(s.tutor,'Call paused',true)
  if(device){s.device=true;devicePractice=true}
  if(s.device){
   if(!device&&!localReady&&!devicePractice)return offerLocal(s,'Select Use on-device German below to download the speech model.')
@@ -316,10 +320,11 @@ function hearGerman(device=false){
   rec.onerror=e=>{
    if(!current())return
    const errors={'not-allowed':'Microphone access blocked. Allow the microphone for Daybloom in site settings and retry.','audio-capture':'No microphone available. Check the input device and retry.','no-speech':'No speech detected. Tap Practice aloud and speak after Listening appears.'}
+   if(errors[e.error]&&tcCallError(s,errors[e.error],e.error==='no-speech'))return
    if(errors[e.error]){stopAttempt(s);speechNotice(s,errors[e.error])}
    else offerLocal(s,'Browser recognition is unavailable. Try on-device German below or type your answer.')
   }
-  rec.onend=()=>{if(current()){stopAttempt(s);speechNotice(s,'No final answer received. Try again or choose on-device German.')}}
+  rec.onend=()=>{if(current()){if(tcCallError(s,'No speech detected. Resume to continue.',true))return;stopAttempt(s);speechNotice(s,'No final answer received. Try again or choose on-device German.')}}
   s.limit=setTimeout(()=>{if(current())offerLocal(s,'Recognition timed out. Retry or use on-device German.')},22000)
   rec.start()
  }catch{offerLocal(s,'Browser recognition could not start. Try on-device German below.')}
@@ -328,10 +333,15 @@ function startLocal(s){
  clearTimeout(earTimeout)
  const current=()=>interviewSession===s&&s.cancel===cancel
  let stream,input,processor
- const closeMic=()=>{stream?.getTracks().forEach(t=>t.stop());processor?.disconnect();input?.disconnect();if(processor)processor.onaudioprocess=null}
+ const call=s.tutor?.call
+ const closeMic=()=>{
+  if(stream&&call?.stream===stream&&s.tutor.call===call)stream.getTracks().forEach(track=>track.enabled=false)
+  else stream?.getTracks().forEach(track=>track.stop())
+  processor?.disconnect();input?.disconnect();if(processor)processor.onaudioprocess=null
+ }
  const cancel=()=>{closeMic();clearTimeout(s.limit);if(!localReady||s.processing)releaseEar();s.processing=false}
  s.cancel=cancel;s.local.disabled=true;s.button.textContent='Cancel'
- const failed=msg=>{if(!current())return;stopAttempt(s);speechNotice(s,msg)}
+ const failed=msg=>{if(!current()||tcCallError(s,msg,msg.startsWith('No speech')))return;stopAttempt(s);speechNotice(s,msg)}
  const failModel=()=>{if(current()){releaseEar();failed('On-device speech could not load. Check your connection and free memory, or type your answer.')}}
  try{
   sound()
@@ -358,9 +368,11 @@ function startLocal(s){
   }
   speechNotice(s,'Waiting for microphone access…')
   s.limit=setTimeout(()=>failed('Microphone request timed out. Try again.'),30000)
-  navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true},video:false}).then(media=>{
+  const capture=call?.stream?.active?Promise.resolve(call.stream):navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true},video:false})
+  capture.then(media=>{
    stream=media
-   if(!current()){closeMic();return}
+   if(!current()){if(call?.stream!==media)closeMic();return}
+   if(call){call.stream=media;media.getAudioTracks().forEach(track=>track.enabled=true)}
    clearTimeout(s.limit)
    const sr=localTimer.sampleRate,pcm=new Float32Array(sr*10)
    let length=0,last=0
@@ -374,6 +386,7 @@ function startLocal(s){
      for(let j=a;j<b;j++)samples[i]+=pcm[j]/(b-a)
     }
     s.processing=true;s.button.textContent='Cancel'
+    if(call)s.tutor.label.textContent='Transcribing · Mic off'
     speechNotice(s,'Checking your German on this device…')
     s.limit=setTimeout(failModel,60000)
     localEar.postMessage({listen:true,samples},[samples.buffer])

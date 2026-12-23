@@ -88,7 +88,7 @@ function messageExtras(m,group){
   const n=values.filter(x=>x===e).length
   return n?btn('pickEmoji'+i+':'+id,e+' '+n,'reactionChip '+(myReaction(m,group)===e?'soft':'outline'),(myReaction(m,group)===e?'Remove ':'React with ')+e):''
  }).join('')
- return '<div class="msgExtra"><small>'+((group?m.edited:m.info?.edited)?'Edited ':'')+'</small>'+chips+(photo?'':btn('addReaction:'+id,'☺','reactionFace','React to message'))+(/^Voice-note\.(webm|m4a)$/.test(m.attachment?.name)?ib('morePlay:'+m.attachment.id,'play','Play voice note'):'')+ib('moreMessage:'+(group?m.id:m.seq),'ellipsis','Message options')+'</div>'
+ return '<div class="msgExtra"><small>'+((group?m.edited:m.info?.edited)?'Edited ':'')+'</small>'+chips+(photo?'':btn('addReaction:'+id,'☺','reactionFace','React to message'))+ib('moreMessage:'+(group?m.id:m.seq),'ellipsis','Message options')+'</div>'
 }
 function optionsForMessage(id,op){
  const group=page==='Study rooms',f=currentFriend()
@@ -111,34 +111,81 @@ function optionsForMessage(id,op){
  mailStep(edit?'Edit message':'Delete this message?',edit?field(group?'Message':'Message · Last 10 versions stay visible in this chat','text',body,'text','required maxlength='+(group?600:1000)):blank('This removes the message for everyone.'),async(v,current)=>{await send(edit?'edit':'delete',v.text);if(current())modal.close()},edit?'Save':'Delete')
 }
 async function voiceNote(scope){
- if(!window.MediaRecorder||!navigator.mediaDevices)return toast('Recording is unavailable in this browser.')
- if(scope==='room'&&selfMember()?.micLocked)return toast('Microphone locked by admin.')
- const thread=scope==='room'?room.code:chatThread
- const stream=await navigator.mediaDevices.getUserMedia({audio:true}),stop=()=>stream.getTracks().forEach(t=>t.stop())
- if(thread!==(scope==='room'?room?.code:chatThread)||page!==(scope==='room'?'Study rooms':'Friends'))return stop()
- try{
- const rec=new MediaRecorder(stream),chunks=[]
- dialog('Recording voice note',blank('Up to two minutes. Stop to preview before sending.'),()=>{finish();return false},'Stop recording')
- const form=modal.querySelector('form')
- try{voiceWave(stream,form)}catch{}
- const finish=()=>{if(rec.state==='recording')rec.stop();stop()}
- modal.addEventListener('close',finish,{once:true})
- const timeout=setTimeout(finish,120000)
- rec.ondataavailable=e=>chunks.push(e.data)
- rec.onstop=async()=>{
- clearTimeout(timeout);stop()
- if(!modal.open||!form.isConnected||thread!==(scope==='room'?room?.code:chatThread))return
- const file=new File(chunks,['Voice-note',rec.mimeType.includes('mp4')?'m4a':'webm'].join('.'),{type:rec.mimeType})
- await messageAction('msgAttach',scope)
- const input=$('#msgFile')
- if(!input)return
- const dt=new DataTransfer();dt.items.add(file);input.files=dt.files
- const player=document.createElement('audio');player.controls=true;player.src=URL.createObjectURL(file)
- input.after(player);modal.addEventListener('close',()=>URL.revokeObjectURL(player.src),{once:true})
+ const group=scope==='room',thread=group?room?.code:chatThread,owner=account
+ if(!navigator.mediaDevices?.getUserMedia)return toast('Microphone unavailable. Open Daybloom in a browser with microphone access.')
+ if(group&&selfMember()?.micLocked)return toast('Microphone locked by admin.')
+ if(!thread||filePosting)return toast('Open a conversation and finish any upload first.')
+ const here=()=>account===owner&&!signedOut&&(group?page==='Study rooms'&&room?.code===thread&&!selfMember()?.micLocked:page==='Friends'&&chatThread===thread)
+ sound()
+ if(!localTimer)return toast('Audio unavailable. Try a different browser.')
+ let stream,node,source,timer,ended=false,frames=[],n=0,peak=0,rate=localTimer.sampleRate
+ const stop=()=>{
+  clearInterval(timer)
+  if(node){node.onaudioprocess=null;node.disconnect()}
+  source?.disconnect();stream?.getTracks().forEach(t=>t.stop())
  }
- rec.start()
- }catch(e){stop();throw e}
+ const cancel=()=>{ended=true;stop();frames=[];watch.disconnect()}
+ const finish=()=>{
+  if(ended)return
+  ended=true;stop();watch.disconnect()
+  if(!form.isConnected||!modal.open)return
+  if(!here()){modal.close();return toast('The conversation changed. Recording discarded.')}
+  if(n<rate*.3||peak<.001){modal.close();return toast('No audio detected. Check your microphone and try again.')}
+  try{
+   const samples=new Float32Array(n)
+   let off=0
+   for(const chunk of frames){samples.set(chunk,off);off+=chunk.length}
+   frames=[]
+   const note=new File([tutorWav(samples,rate,true)],'Voice-note.wav',{type:'audio/wav'})
+   messageAction('msgAttach',scope,{voice:note,thread}).catch(()=>toast('Could not prepare the recording.'))
+  }catch{modal.close();toast('Could not prepare your recording. Try a shorter note.')}
+ }
+ dialog('Voice message','<p role="status" id="noteTime">Waiting for microphone permission…</p><small>Up to 2 minutes. You can listen before sending. Close to discard.</small>',()=>{if(n)finish();return false},'Stop recording')
+ const form=modal.querySelector('form'),clock=form.querySelector('#noteTime'),button=form.querySelector('[type=submit]')
+ button.disabled=true
+ const watch=new MutationObserver(()=>{if(!form.isConnected||!modal.open)cancel()})
+ watch.observe(modal,{childList:true,attributes:true,attributeFilter:['open']})
+ try{
+  stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true},video:false})
+  if(ended||!here())return cancel()
+  await localTimer.resume()
+  if(ended||!here())return cancel()
+  source=localTimer.createMediaStreamSource(stream)
+  node=localTimer.createScriptProcessor(4096,1,1)
+  node.onaudioprocess=e=>{
+   if(ended)return
+   const chunk=e.inputBuffer.getChannelData(0).slice(0,rate*120-n)
+   frames.push(chunk);n+=chunk.length
+   for(const v of chunk)peak=Math.max(peak,Math.abs(v))
+   button.disabled=n<rate*.3
+   if(n>=rate*120)finish()
+  }
+  source.connect(node);node.connect(localTimer.destination)
+  try{voiceWave(stream,form)}catch{}
+  clock.textContent='Recording · 0:00'
+  const started=Date.now()
+  timer=setInterval(()=>{
+   if(!here()||document.hidden){cancel();if(form.isConnected)modal.close();return}
+   const sec=Math.floor(n/rate)
+   clock.textContent='Recording · '+Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')
+   if(Date.now()-started>120000)finish()
+   else if(!n&&Date.now()-started>5000){cancel();modal.close();toast('Audio capture stalled. Check microphone permissions.')}
+  },250)
+  stream.getAudioTracks()[0].onended=finish
+ }catch{cancel();if(form.isConnected){modal.close();toast('Microphone unavailable. Allow microphone access in your browser settings and retry.')}}
 }
+function voicePlayer(blob,host){
+ const player=document.createElement('audio'),url=URL.createObjectURL(blob)
+ player.controls=true;player.src=url;player.style.width='100%'
+ player.onerror=()=>{if(player.isConnected)toast('This browser cannot play the recording. Try downloading it.')}
+ host.prepend(player)
+ const watch=new MutationObserver(()=>{
+  if(!modal.open||!player.isConnected){watch.disconnect();player.pause();URL.revokeObjectURL(url)}
+ })
+ watch.observe(modal,{childList:true,attributes:true,attributeFilter:['open']})
+ return player
+}
+
 async function communityAction(a,id){
  const f=circle.contacts.find(x=>x.thread===id)
  switch(a){
@@ -203,10 +250,11 @@ async function communityAction(a,id){
  case 'Play':{
  const r=await personalFetch(messagePath(page==='Study rooms'?room.code:chatThread,id),{headers:{'X-Daybloom':account}})
  if(!r.ok)throw Error('Voice note unavailable.')
- const url=URL.createObjectURL(await r.blob())
- dialog('Voice note','<audio controls autoplay src="'+url+'"></audio>')
- try{voiceWave(modal.querySelector('audio'),modal.querySelector('form'))}catch{}
- modal.addEventListener('close',()=>URL.revokeObjectURL(url),{once:true});return
+ const buf=await r.arrayBuffer(),sig=new Uint8Array(buf)
+ const type=sig[0]===82?'audio/wav':sig[0]===26?'audio/webm':sig[0]===79?'audio/ogg':'audio/mp4'
+ dialog('Voice message',btn('msgGet:'+id,'Download','link'))
+ const player=voicePlayer(new Blob([buf],{type}),modal.querySelector('form .heading').parentNode)
+ player.play().catch(()=>{});return
  }
  }
 }
