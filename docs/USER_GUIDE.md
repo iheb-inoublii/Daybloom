@@ -1,5 +1,21 @@
 # Using Daybloom
 
+## Finding your tools
+
+On a laptop, switch between pages using the tabs beneath the page title. On compact screens, tap the app name, such as **Learn** or **Fit**, to see those pages. **My apps** opens the full launcher.
+
+- **Focus → Tools** opens the website blocker, sound settings, interruption tracking and full screen. Music stays beside Tools.
+- **Notes & quiz → Tools** includes Anki and PDF imports, the study assistant and Question for later. Open **Learn → Revision notes** to revisit saved questions.
+- **Fitness → Library → Exercise filters** narrows the list by body region, muscle, equipment or logging history. In **Learn → Library**, use **Book filters** to narrow results by language, German level, genre or shelf.
+- **Friends → Tools** includes message and call alerts. Open **Challenges & gardens** to visit friends who share their gardens. Your active pet can play with theirs without changing either pet’s progress.
+- In **Account & settings**, choose **Customize Home** to change favorites and widgets, **Notifications & sounds** for alerts or **Manage data → Export data** for a personal copy.
+
+## Practicing spoken German
+
+Open **Languages → German → AI conversation**. Select **Start voice call**, allow microphone access and pause after each answer. Wait for the reply before speaking again. Review the speaking coach’s suggestions and tap a word for a translation. If the microphone struggles, switch to typing. **Interview practice** offers structured prompts.
+
+The online conversation shows remaining turns and the reset countdown. Text and voice share a budget. If the shared limit is reached, use **Daily speaking** while you wait.
+
 [Dashboard](https://daybloom-study-2v7k.ihebihebiheb.chatgpt.site/) · [Project overview](../README.md)
 
 ## Daybloom 4.1 · Public Beta

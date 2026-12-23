@@ -3,9 +3,15 @@
 ## Upgrading from 4.0 to 4.1
 
 1. Back up the SQL database and object storage independently. Verify restoration on a separate test installation.
-2. Apply pending SQL migrations in order, ending with [0022_beta.sql](../drizzle/0022_beta.sql). It adds a change index and feedback records. Existing personal records stay in place. Skip migrations already applied by the host.
+2. Apply pending SQL migrations in order. [0022_beta.sql](../drizzle/0022_beta.sql) adds a change index and feedback records. [0023_playdates.sql](../drizzle/0023_playdates.sql) adds garden playdates linked to friend threads. Skip migrations already applied by the host.
 3. Deploy the matching Worker and browser build together. For local checks, run the build, then `node --test tests/beta.test.mjs` and the full suite. Use disposable accounts to check edits and deletions across two tabs.
 4. Follow the [owner checklist](BETA_SETUP.md). Verify owner access, check that reports are private and test recovery before expanding the beta.
+
+## Online German coach
+
+1. For optional Gemma 4 conversations, set the Worker binding `CF_AI_ACCOUNT_ID` and store `CF_AI_TOKEN` as a server secret with Workers AI access for that account. The [example file](../.env.example) contains names only. Keep real values outside version control and browser code.
+2. Deploy and send a short German message from a test account. Check the reply, coaching feedback and remaining turns. Verify the owner dashboard registers usage. Test voice mode over HTTPS with microphone permission.
+3. The [Worker](../worker/german.js) reserves up to 8 requests per minute and 60 per UTC day per user, with 1,800 requests per UTC day shared across the installation. Failed upstream requests can consume a turn. These application limits do not guarantee free provider usage. Check your Cloudflare plan separately.
 
 If rollback is necessary, keep the additive tables and backups. Clients should reload for a full sync after switching versions. Older Workers do not record changes in the 4.1 index.
 

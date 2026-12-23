@@ -8,6 +8,8 @@ I started Daybloom to answer two questions at the end of a busy day. What did I 
 
 ## What's new in 4.1
 
+The [latest nine updates](docs/HISTORY.md) add pet visits, hands-free German practice, voice message improvements and simpler navigation on small screens. In the [user guide](docs/USER_GUIDE.md), see where to find Tools, filters and account controls. Existing hosts should apply migration 0023 and review the [optional German coach setup](docs/DEPLOYMENT.md#online-german-coach).
+
 [Try the guest preview](https://daybloom-study-2v7k.ihebihebiheb.chatgpt.site/welcome) or read the [beta user guide](docs/USER_GUIDE.md). The preview uses sample tasks and a German flashcard. It saves nothing.
 
 - Build a first-day plan, schedule a study session and exchange text flashcards.

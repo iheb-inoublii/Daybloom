@@ -2,6 +2,22 @@
 
 ## Public beta
 
+### Updates after the 4.1 launch
+
+| Site version | Original source commit | Change |
+| --- | --- | --- |
+| 89 | [4da1e44](https://github.com/iheb-inoublii/Daybloom/commit/4da1e44) | Animated pets and garden activities |
+| 90 | [ae46587](https://github.com/iheb-inoublii/Daybloom/commit/ae46587) | Friend visits and pet playdates |
+| 91 | [561fe7a](https://github.com/iheb-inoublii/Daybloom/commit/561fe7a) | German coach and interview practice |
+| 92 | [3e9f4e2](https://github.com/iheb-inoublii/Daybloom/commit/3e9f4e2) | Gemma 4 Worker update |
+| 93 | [471c0cc](https://github.com/iheb-inoublii/Daybloom/commit/471c0cc) | Hands-free German conversations and voice messages |
+| 94 | [2ed2054](https://github.com/iheb-inoublii/Daybloom/commit/2ed2054) | Conversation limits, countdown and owner usage statistics |
+| 95 | [660f88a](https://github.com/iheb-inoublii/Daybloom/commit/660f88a) | Desktop speech recognition and single-tap translation |
+| 96 | [af78765](https://github.com/iheb-inoublii/Daybloom/commit/af78765) | Grouped account settings |
+| 97 | [d72eec5](https://github.com/iheb-inoublii/Daybloom/commit/d72eec5) | Compact navigation, Tools menus and collapsible filters |
+
+### Launch milestones
+
 - [4.1 source · 09008bd](https://github.com/iheb-inoublii/Daybloom/commit/09008bd) added the guest preview, planning, study partners, scheduled sessions, deck sharing, monthly stories, recovery checks, feedback and incremental synchronization.
 - [4.0 source · 674fd46](https://github.com/iheb-inoublii/Daybloom/commit/674fd46) introduced the eight-app launcher, personalized Home and direct shortcuts.
 
