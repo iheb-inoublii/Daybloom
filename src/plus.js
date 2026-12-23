@@ -1,22 +1,119 @@
 const kits={Violet:['#7052e9','#6646dc','#f0edff'],Ocean:['#1767bc','#19519a','#e6f3ff'],Forest:['#107762','#126354','#e1f6ee'],Rose:['#bc396d','#a2295b','#ffe9f2']}
-const sayings=[
-'The first five minutes count. Give them to the task you keep putting off.',
-'End today with one more thing you know how to do.',
-'Small steps still move you forward on a difficult day.',
-'One honest attempt teaches you more than a perfect plan.',
-'Make a little room for the person you want to become.',
-'You can start again at any hour of the day.',
-'Every word you remember makes the next conversation easier.',
-'Give yourself credit for showing up on the quiet days.',
-'Finish one small thing before you open another tab.',
-'Rest belongs in a good plan, too.',
-'Choose a pace you can come back to tomorrow.',
-'Write down what you learned. You might need it sooner than you think.',
-'If the whole task feels too big, make the first step smaller.',
-'Your attention is yours to spend. Choose the next ten minutes.',
-'The best part of practice is getting another try.'
+const prefs=()=>data.prefs||{}
+const reflections=[
+ [
+  "Begin again",
+  "A late start still leaves you a whole first step.",
+  "The morning you planned is gone. The next ten minutes are yours.",
+  "Start with the part you know how to do. Let it teach you the next part.",
+  "Yesterday was one page. Leave room for a different ending.",
+  "Give the idea five minutes outside your head.",
+  "You can miss a day without giving up the thing you love.",
+  "A blank page only needs one imperfect sentence.",
+  "The first try has a simple job. Give yourself something to improve.",
+  "There is no debt to pay before you can begin again.",
+  "Some mornings, courage looks like opening the book you closed in frustration.",
+  "The next hour can have a different story from the last one.",
+  "Begin where your feet are, even if you expected to be further along.",
+  "You still get to choose what happens after a difficult morning."
+ ],
+ [
+  "The climb",
+  "Halfway up, turn around. The view behind you counts too.",
+  "Choose a pace that lets you come back tomorrow.",
+  "A hill feels different once you stop measuring it from the bottom.",
+  "The hardest part of a long climb is believing the small steps count.",
+  "Your first easy mile was built from days when a mile felt impossible.",
+  "A slower route can still lead to the life you want.",
+  "You can be proud of the distance and still want to go further.",
+  "There will be days when keeping your footing is the achievement.",
+  "Remember when the weight you warm up with was your goal?",
+  "Save a little strength for the part of the path you cannot see.",
+  "You only need enough courage for the stretch of road in front of you.",
+  "When the summit disappears into cloud, the path is still there.",
+  "A step you can repeat will take you farther than a leap you dread."
+ ],
+ [
+  "Quiet growth",
+  "A seed spends its first days growing in a direction nobody can see.",
+  "Give your best idea the same patient care you give a new plant.",
+  "The work you do in private changes how you show up in public.",
+  "Let yourself be a beginner long enough to get good.",
+  "A garden grows from what you return to.",
+  "Make the good habit easy to reach on a hard day.",
+  "There is a season for growing roots and a season for being seen.",
+  "Look for progress in what takes less effort than it used to.",
+  "One small promise kept is a reason to trust yourself tomorrow.",
+  "The day you plant a tree is a good day, even without shade.",
+  "What feels ordinary now may be exactly what you once wished for.",
+  "A little care given often can bring a neglected dream back to life.",
+  "Give one thing enough time to surprise you."
+ ],
+ [
+  "Find your course",
+  "You can change direction without calling the journey a mistake.",
+  "When the wind shifts, it is wise to adjust the sail.",
+  "Before you say yes, ask what you will have to set down.",
+  "A clear reason to keep going is worth more than a crowded plan.",
+  "You can leave a familiar shore before you feel completely ready.",
+  "A rejection answers one question about one opportunity. Keep asking.",
+  "The bravest sentence in a meeting can be “I need help.”",
+  "You learn which way to steer by moving a little.",
+  "When everyone is moving fast, take a moment to check your direction.",
+  "You can admire someone else’s journey and still choose your own.",
+  "One honest conversation can save months of guessing.",
+  "The first application gives someone a chance to say yes.",
+  "Keep a promise to the person you hope to be a year from now."
+ ],
+ [
+  "Stay curious",
+  "The word you struggle to say today may start a friendship tomorrow.",
+  "A question asked out loud can unlock the room for someone else.",
+  "Close the book and explain one idea in your own words.",
+  "Every fluent speaker once had to stop and search for a word.",
+  "The mistake you understand is a lesson you get to keep.",
+  "Try the sentence while it still feels awkward. That is how it becomes yours.",
+  "If you can name the part you do not understand, you have a place to begin.",
+  "Read slowly enough to let one good idea change your mind.",
+  "An error message is a clue. Read it like a detective.",
+  "The best test of a lesson is what you can do with it tomorrow.",
+  "Take one thing you learned today and teach it to a friend.",
+  "One page read with curiosity can stay with you for years.",
+  "Your accent carries the sound of another language you already know."
+ ],
+ [
+  "One clear light",
+  "Give one important thing the quiet it deserves.",
+  "Every time you notice your mind wandering, you get to practice coming back.",
+  "Put the phone out of reach and see which thought finally gets to finish.",
+  "Choose the task that would make tonight feel lighter.",
+  "The world can wait twenty-five minutes while you build something of your own.",
+  "An hour has room for a lot when you give it one purpose.",
+  "Protect a little time for the work that nobody reminds you to do.",
+  "When everything feels urgent, write down what actually matters.",
+  "Leave a clear next step for the person who opens this tomorrow.",
+  "Finish one small thing before inviting ten more into your day.",
+  "What deserves your attention before the next notification gets it?",
+  "Make space in your day for something you want to remember.",
+  "You can spend the next few minutes making one future worry smaller."
+ ],
+ [
+  "Room to rest",
+  "You are allowed to rest before you run out of strength.",
+  "Some answers arrive on the walk you almost skipped.",
+  "A difficult day deserves a gentle ending.",
+  "The work will still be there after a glass of water and a deep breath.",
+  "You can close the laptop with unfinished work and still have done enough.",
+  "Speak to yourself the way you would speak to a tired friend.",
+  "Leave a little room in your plan for being human.",
+  "A pause can be the kindest decision you make for tomorrow.",
+  "Your worth stays the same on a day when the list stays full.",
+  "Give your eyes a horizon after a long hour on a screen.",
+  "Some days the most useful thing you can do is sleep.",
+  "Take a moment to enjoy the life you are working so hard to build.",
+  "Let one good thing about today be enough to remember it by."
+ ]
 ]
-const prefs=()=>data.prefs||{},quote=()=>sayings[(Math.floor(Date.parse(day())/86400000)+(prefs().offset||0))%sayings.length]
 const smallField=(label,key,v='',max=100)=>field(label,key,v,'text','maxlength='+max)
 const tool=(id,i,label)=>btn('more'+id,icon(i,17)+label,'soft')
 const strip=(...buttons)=>'<div class="tools">'+buttons.join('')+'</div>'
@@ -68,10 +165,42 @@ function sideWidgets(){
  const widgets={'Next mission':lifeSummary,'Focus timer':focusCard,Reminders:reminderCard,'Study review':studyPrompt}
  return widgetOrder().filter(k=>miniShown(k)&&!prefs()[miniHidden[k]]).map(k=>widgets[k]()).join('')+(miniShown('Job matches')?'<div id="huntDigest">'+huntDigest()+'</div>':'')
 }
-function dailyLine(){
- let next=bloomNext(),p=prefs()
- return '<div class="dailyLine">'+(p.hideQuote?'':'<div>'+icon('sparkles',19)+'<span>'+quote()+'</span>'+ib('moreQuote','refresh-cw','Another quote','',16)+'</div>')+'<div class="dbQuick">'+ib('go:Life Missions','target','Life Missions')+'</div>'+'</div>'
+const quotePeriod=14400000
+function quoteIndex(now=Date.now(),offset=prefs().offset||0){
+ return (Math.floor(now/quotePeriod)+Number(offset))%(reflections.length*(reflections[0].length-1))
 }
+function quoteScene(i,variant){
+ const [night,sky,haze,light]=[
+ ['#40224d','#de7183','#ffc98a','#fff2bc'],['#182d56','#738dc9','#ffb79c','#ffead6'],
+ ['#113d3d','#448c77','#bddc95','#fff0ac'],['#113355','#4294ac','#fdd59e','#fff3ce'],
+ ['#382451','#9c76be','#ffc693','#fff4d6'],['#1b2145','#465898','#f6977c','#ffe6ab'],
+ ['#141d42','#505ba5','#cf92be','#ffefcc']][i]
+ const sun=240+variant*6, stars=i>=5?Array.from({length:38},(_,k)=>'<circle cx="'+(k*71%398)+'" cy="'+(k*k*13%96)+'" r="'+(k%4===0?1.4:.7)+'"/>').join(''):''
+ const waves='<path fill="'+night+'" opacity=".65" d="M0 126H400V200H0Z"/>'+Array.from({length:18},(_,k)=>'<path stroke="'+light+'" opacity=".55" stroke-linecap="round" d="M'+(sun-29+k*43%50)+' '+(129+4*k)+'h'+(k*13%37+4)+'"/>').join('')
+ const trees=Array.from({length:18},(_,k)=>'<path transform="translate('+(k*23)+' '+(177+14*Math.sin(k))+') scale('+(.3+(k*19%9)/11)+')" d="M-1 18V0H-19L-8-19H-15L-6-36H-11L0-69L11-36H6L15-19H8L19 0H2V18Z"/>').join('')
+ const art=[
+ '<path fill="'+light+'" d="M251 132Q140 150 232 159T165 200H249Q348 174 244 157T251 132"/>',
+ '<path d="M80 200L242 48L332 139L400 110V200Z"/><path fill="'+light+'" d="M242 48L191 96L227 80L219 100L243 74L272 104L264 81L286 93Z"/>',
+ '<path d="M0 194Q215 159 400 190V200H0Z"/><path fill="none" stroke="'+night+'" stroke-width="5" d="M250 196Q232 133 267 82"/><path d="M247 152Q183 142 184 97Q238 101 247 152M251 129Q260 70 323 73Q311 126 251 129"/><path fill="'+light+'" d="M258 117Q268 83 311 79Z"/>',
+ waves+'<path d="M174 139H270L253 151H190Z"/><path fill="'+light+'" d="M229 43V134H175Q212 97 229 43M235 71V133H271Z"/>',
+ '<path d="M132 118Q191 109 244 146Q290 111 359 118L353 166Q288 158 244 179Q203 159 137 166Z"/><path fill="'+light+'" d="M143 106Q198 104 242 139V169Q202 147 149 151ZM247 139Q290 104 348 106L342 151Q287 147 247 169Z"/><path fill="'+light+'" d="M231 84L237 68L243 84L258 90L243 95L237 112L231 95L216 90Z"/>',
+ waves+'<path fill="'+light+'" opacity=".35" d="M236 68L400 32V96Z"/><path d="M0 171L155 153L245 142L321 170L400 187V200H0ZM204 152L218 76H243L255 152ZM210 76V70H251V76ZM215 56L231 42L247 56Z"/><path fill="'+light+'" d="M220 57H242V69H220ZM218 87H242L245 102H215Z"/>',
+ waves+trees][i]
+ return `<svg aria-hidden="true" viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" style="--dusk:${night}"><defs><linearGradient id="dbHorizon" x2="0" y2="1"><stop stop-color="${sky}"/><stop offset=".68" stop-color="${haze}"/><stop offset="1" stop-color="${sky}"/></linearGradient></defs>
+ <rect width="400" height="200" fill="url(#dbHorizon)"/><g fill="${light}">${stars}<circle cx="${sun}" cy="66" r="52" opacity=".14"/><circle cx="${sun}" cy="66" r="36"/></g>
+ <g fill="${night}"><path opacity=".24" d="M0 130L91 61L134 90L198 60L307 126L380 81L400 94V146H0Z"/><path opacity=".48" d="M0 90Q115 84 207 125T400 93V${i===3||i>4?126:200}H0Z"/>${art}<path d="M0 130Q89 137 152 184L203 200H0ZM400 155L295 200H400Z"/></g></svg>`
+}
+function dailyLine(){
+ const index=quoteIndex(),n=index%reflections.length,v=Math.floor(index/reflections.length),group=reflections[n]
+ return '<section class="reflection" data-index="'+index+'">'+quoteScene(n,v)+'<div class="thought"><small>'+icon('sparkles',16)+group[0]+'</small><blockquote>'+esc(group[v+1])+'</blockquote></div><div class="thoughtActions">'+ib('moreQuote','refresh-cw','Another quote')+ib('go:Life Missions','target','Life Missions')+'</div></section>'
+}
+function renewReflection(){
+ const card=document.querySelector('.reflection')
+ if(card&&Number(card.dataset.index)!==quoteIndex())card.outerHTML=dailyLine()
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)renewReflection()})
+setInterval(()=>{if(!document.hidden&&page==='My day')renewReflection()},15000)
+
 function mobileDock(){return '<div class="mobileDock">'+miniNav(true)+'</div>'}
 const periods=['Daily','Weekdays','Weekends','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday']
 function routines(d){

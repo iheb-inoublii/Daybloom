@@ -184,3 +184,21 @@ body .pageBar .pageChoices button+button{border-top:1px solid var(--line);border
  .practiceLinks button[data-action]{padding-inline:3px;font-size:.8rem}
  .practiceLinks{justify-content:flex-start;column-gap:5px}
 }
+
+.reflection{position:relative;isolation:isolate;overflow:hidden;border-radius:22px;background:#171931;color:white;display:flex;align-items:center;margin-bottom:20px;min-height:188px}
+.reflection>svg{position:absolute;inset:0 0 0 auto;height:100%;width:48%;z-index:-2}
+.reflection:before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#171931 52%,transparent 77%);z-index:-1}
+.reflection .thought{width:66%;padding:26px 0 28px 30px}
+.reflection .thought small{display:flex;align-items:center;gap:8px;font-size:.78rem;color:#ffe1ac;font-weight:700;letter-spacing:.13em;text-transform:uppercase}
+.reflection blockquote{margin:12px 0 0;font:500 clamp(1.55rem,2.25vw,2.15rem)/1.16 Georgia,serif;letter-spacing:-.02em;color:white;text-wrap:balance;text-shadow:0 1px 5px #17193177}
+.thoughtActions{position:absolute;bottom:12px;right:14px;display:flex;gap:6px}
+.reflection .thoughtActions button.ib{color:white;background:#10152cbb;border-radius:50%;height:40px;width:40px}
+.reflection .thoughtActions button:hover{background:#10152c}
+@media(max-width:720px){
+.reflection{border-radius:18px;align-items:flex-start;margin-bottom:12px}
+.reflection .thought{padding:20px 19px 116px;width:100%}
+.reflection blockquote{font-size:clamp(1.43rem,5.8vw,1.8rem)}
+.reflection>svg{inset:auto 0 0 auto;height:142px;width:min(100%,360px)}
+.reflection:before{background:linear-gradient(0deg,transparent 62px,#171931 130px),linear-gradient(90deg,#171931 calc(100% - 360px),transparent calc(100% - 205px))}
+.thoughtActions{right:auto;left:13px;bottom:10px}
+}
