@@ -1,5 +1,9 @@
 # Using Daybloom
 
+## Home reflections
+
+The illustrated card under your greeting follows a four-hour schedule. Reopening Home during the same window keeps the current quote. Tap the circular arrow for another quote immediately or the target to open Life Missions. The sequence cycles through 91 different quotes. To show or hide the card, open **Account & settings → Customize Home**, toggle **Motivation** and select **Save Home**.
+
 ## Finding your tools
 
 On a laptop, switch between pages using the tabs beneath the page title. On compact screens, tap the app name, such as **Learn** or **Fit**, to see those pages. **My apps** opens the full launcher.
