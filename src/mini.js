@@ -15,7 +15,7 @@ const miniPrefs=()=>data.workspace4||{}
 const miniPins=()=>miniApps.filter(x=>(miniPrefs().pins||['day','learn','connect']).includes(x.id))
 const miniWidgets=['Daily plan','Study review','Habits','Focus timer','Reminders','Next mission','Morning briefing','Revision notes','Memorization','Job matches','Motivation','Weekly overview']
 const miniDefaults=pins=>[...(pins.includes('day')?['Daily plan','Focus timer']:[]),...(pins.some(p=>['learn','languages'].includes(p))?['Study review']:[]),...(pins.includes('news')?['Morning briefing']:[]),...(pins.includes('career')?['Job matches']:[])]
-const miniShown=k=>(miniPrefs().widgets||['Focus timer','Study review','Reminders']).includes(k)
+const miniShown=k=>k==='Motivation'?!prefs().hideQuote:(miniPrefs().widgets||['Focus timer','Study review','Reminders']).includes(k)
 const miniGlyph=x=>'<span class="miniGlyph" style="--mini:'+x.color+'">'+icon(x.glyph,22)+'</span>'
 function miniNav(dock=false){
  const items=[['go:My day','sun','Home'],['go:My apps','layout-grid','My apps'],['miniQuick','plus','Quick add'],['go:Reminders','bell','Notifications'],['miniProfile','circle-user-round','Profile']]
@@ -62,7 +62,7 @@ function miniFavorites(){
  return '<div class="miniPins">'+pins.map(x=>btn('go:'+x.pages[0],miniGlyph(x)+x.name,'miniShortcut')).join('')+ib('miniHome','settings','Customize Home')+'</div>'
 }
 function miniHomeTop(){
- return miniFavorites()+(miniShown('Morning briefing')?morningCard():'')+(miniShown('Memorization')?memoToday():'')+(miniShown('Revision notes')?revisionToday():'')+(miniShown('Daily plan')?today3():'')+(miniShown('Weekly overview')?bloomHome():'')+(miniShown('Motivation')?dailyLine():'')
+ return (miniShown('Motivation')?dailyLine():'')+miniFavorites()+(miniShown('Morning briefing')?morningCard():'')+(miniShown('Memorization')?memoToday():'')+(miniShown('Revision notes')?revisionToday():'')+(miniShown('Daily plan')?today3():'')+(miniShown('Weekly overview')?bloomHome():'')
 }
 function miniChoose(first=false){
  const pins=miniPins()
@@ -92,7 +92,7 @@ function miniAction(a,id){
  }
  if(a==='miniHome')return dialog('Customize Home',strip(btn('miniChoose','Favorite apps','soft'),btn('lifeWidgets','Arrange widgets','link'))+'<h3>Widgets</h3><div class="miniChecks">'+miniWidgets.map((key,i)=>check('widget'+i,key,miniShown(key)&&!prefs()[miniHidden[key]])).join('')+'</div>',v=>{
  const widgets=miniWidgets.filter((k,i)=>v['widget'+i])
- const next={...prefs()}
+ const next={...prefs(),hideQuote:!widgets.includes('Motivation')}
  for(const key of widgets)if(miniHidden[key])next[miniHidden[key]]=false
  change({...miniPrefs(),kind:'workspace',id:'workspace4',widgets},next)
  },'Save Home')
