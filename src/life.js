@@ -201,7 +201,7 @@ const practiceLines=[
  ['Wann können Sie anfangen?','Ich kann nächsten Monat anfangen.','I can start next month.'],
  ['Haben Sie noch Fragen?','Wie sieht ein typischer Arbeitstag aus?','What does a typical workday look like?']
 ]
-let interviewSession=null,localEar=null,localReady=false,earTimeout,devicePractice=false
+let earWhisper=false,interviewSession=null,localEar=null,localReady=false,earTimeout,devicePractice=false
 function releaseEar(){
  clearTimeout(earTimeout)
  localEar?.terminate();localEar=null;localReady=false
@@ -274,6 +274,7 @@ function dialogue(i){
   if(localReady)s.local.textContent='Start on-device practice'
   speechNotice(s,localReady?'On-device German is ready. Tap Practice aloud to start.':'Use on-device German below to enable speech recognition here.')
  }else speechNotice(s,'Practice aloud uses your browser’s speech service. Audio may be sent to its provider.')
+ if(!s.memo)dePCSetup(s)
 }
 function playLine(text){
  const s=interviewSession
@@ -293,7 +294,7 @@ function hearGerman(device=false){
  if(s.tutor?.call&&device)return tcEndCall(s.tutor,'Call paused',true)
  if(device){s.device=true;devicePractice=true}
  if(s.device){
-  if(!device&&!localReady&&!devicePractice)return offerLocal(s,'Select Use on-device German below to download the speech model.')
+  if(!s.pc&&!device&&!localReady&&!devicePractice)return offerLocal(s,'Select Use on-device German below to download the speech model.')
   return startLocal(s)
  }
  const Rec=window.SpeechRecognition||window.webkitSpeechRecognition
@@ -335,6 +336,8 @@ function startLocal(s){
  const current=()=>interviewSession===s&&s.cancel===cancel
  let stream,input,processor
  const call=s.tutor?.call
+ const whisper=!!s.whisper
+ if(earWhisper!==whisper){releaseEar();earWhisper=whisper}
  const closeMic=()=>{
   if(stream&&call?.stream===stream&&s.tutor.call===call)stream.getTracks().forEach(track=>track.enabled=false)
   else stream?.getTracks().forEach(track=>track.stop())
@@ -343,18 +346,20 @@ function startLocal(s){
  const cancel=()=>{closeMic();clearTimeout(s.limit);if(!localReady||s.processing)releaseEar();s.processing=false}
  s.cancel=cancel;s.local.disabled=true;s.button.textContent='Cancel'
  const failed=msg=>{if(!current()||tcCallError(s,msg,msg.startsWith('No speech')))return;stopAttempt(s);speechNotice(s,msg)}
- const failModel=()=>{if(current()){releaseEar();failed('On-device speech could not load. Check your connection and free memory, or type your answer.')}}
+ const failModel=()=>{if(current()){releaseEar();failed(whisper?'Whisper could not load. Choose Fast or browser speech in microphone settings and retry.':'On-device speech could not load. Check your connection and free memory, or type your answer.');s.help.open=true}}
  try{
   sound()
   if(!localTimer||!navigator.mediaDevices?.getUserMedia)return failed('Microphone capture is unavailable here. Try a regular browser tab.')
-  localEar??=new Worker('/thorsten-1.js?practice=1')
+  localEar??=whisper?new Worker('/de-local.js',{type:'module'}):new Worker('/thorsten-1.js?practice=1')
   localEar.onerror=failModel
   localEar.onmessage=({data})=>{
    if(!current())return
    if(data.error)return failModel()
    if(data.progress!=null)return speechNotice(s,'Loading on-device German · '+data.progress+'%')
    if(data.ready){
-    localReady=true;stopAttempt(s);s.help.open=false
+    localReady=true
+    if(s.pc&&current()){stopAttempt(s);s.help.open=false;if(call)tcCallListen(s.tutor,120);else startLocal(s);return}
+    stopAttempt(s);s.help.open=false
     if(call&&s.tutor.call===call){tcCallListen(s.tutor,120);return}
     s.local.textContent='Start on-device practice'
     speechNotice(s,s.memo?'Ready. Tap On-device German to dictate up to 10 seconds at a time.':s.tutor?'On-device German is ready. Tap Dictate.':'On-device German is ready. Tap Practice aloud to start.')
@@ -371,18 +376,30 @@ function startLocal(s){
   }
   speechNotice(s,'Waiting for microphone access…')
   s.limit=setTimeout(()=>failed('Microphone request timed out. Try again.'),30000)
-  const capture=call?.stream?.active?Promise.resolve(call.stream):navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true},video:false})
+  const capture=call?.stream?.active?Promise.resolve(call.stream):navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,...s.pc?{channelCount:1,autoGainControl:true,...s.mic?{deviceId:{ideal:s.mic}}:{}}:{}},video:false})
   capture.then(media=>{
    stream=media
    if(!current()){if(call?.stream!==media)closeMic();return}
    if(call){call.stream=media;media.getAudioTracks().forEach(track=>track.enabled=true)}
    clearTimeout(s.limit)
-   const sr=localTimer.sampleRate,pcm=new Float32Array(sr*10)
-   let length=0,last=0
+   s.refreshMics?.()
+   const sr=localTimer.sampleRate,pcm=new Float32Array(sr*(whisper?24:10))
+   let length=0,last=0,first=-1,voiced=0
    s.finish=()=>{
     if(!current()||!s.finish)return
     s.finish=null;clearTimeout(s.limit);closeMic()
     if(!last||length<sr*.25)return failed('No speech detected. Check your microphone and try again.')
+    if(whisper){
+     if(voiced<sr*.14)return failed('No speech detected. Check the selected microphone.')
+     s.processing=true;s.button.textContent='Cancel'
+     if(call)s.tutor.label.textContent='Transcribing · Mic off'
+     speechNotice(s,'Whisper · Checking your German…')
+     s.limit=setTimeout(failModel,60000)
+     deResample(pcm,sr,Math.max(0,first-Math.floor(sr*.35)),Math.min(length,last+Math.floor(sr*.5))).then(samples=>{
+      if(current())localEar.postMessage({listen:true,samples},[samples.buffer])
+     }).catch(failModel)
+     return
+    }
     const samples=new Float32Array(Math.floor(length*16000/sr))
     for(let i=0;i<samples.length;i++){
      const a=Math.floor(i*sr/16000),b=Math.max(a+1,Math.floor((i+1)*sr/16000))
@@ -400,13 +417,20 @@ function startLocal(s){
     if(!current()||!s.finish)return
     const frames=e.inputBuffer.getChannelData(0).subarray(0,pcm.length-length)
     pcm.set(frames,length);length+=frames.length
-    if(frames.some(v=>Math.abs(v)>.012))last=length
+    if(whisper){
+     let power=0
+     for(const sample of frames)power+=sample*sample
+     if(power>frames.length*.000016){
+      if(first<0)first=length-frames.length
+      last=length;voiced+=frames.length
+     }
+    }else if(frames.some(v=>Math.abs(v)>.012))last=length
     if(length>=pcm.length||last&&length-last>sr*1.35)s.finish()
    }
    input.connect(processor);processor.connect(localTimer.destination)
    s.button.textContent='Stop listening';s.button.setAttribute('aria-pressed','true')
-   speechNotice(s,call?'Listening on this device. Pause to send your answer.':'Listening locally… Speak in German, then pause or tap Stop listening.')
-   s.limit=setTimeout(s.finish,10500)
+   speechNotice(s,s.pc?'Listening · '+(stream.getAudioTracks()[0]?.label||'PC microphone')+(call?' · Pause to send':' · Pause to finish'):call?'Listening on this device. Pause to send your answer.':'Listening locally… Speak in German, then pause or tap Stop listening.')
+   s.limit=setTimeout(s.finish,whisper?24500:10500)
   }).catch(e=>failed(e.name==='NotAllowedError'?'Allow microphone access in site settings and try again.':'Unable to record. Check your microphone and retry.'))
  }catch{failModel()}
 }
@@ -478,4 +502,61 @@ function achievements(){
  ['Recall ten cards this week',all('review').filter(r=>r.correct&&r.date>=weekly().week).length,10]
  ].map(([label,n,max])=>listRow(label,n+' / '+max,n>=max?icon('award'):'')+progress(Math.min(100,n*100/max))).join('')+
  '<h2 class="gap">Profile frames</h2>'+strip(...['Classic','Leaf','Sunset','Aurora'].map((l,i)=>btn('lifeFrame:'+i,l+(total<i*100?' · '+i*100+' XP':''),(prefs().frame||0)===i?'soft':'outline'))))
+}
+
+function deDesktop(){
+ return !/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)&&!(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)&&
+  (navigator.maxTouchPoints===0||window.matchMedia('(pointer:fine)').matches)
+}
+function dePCSetup(s){
+ if(!deDesktop()||!s.help)return
+ const config=document.createElement('div')
+ config.className='dePC'
+ config.innerHTML='<label>PC speech recognition<select><option value="whisper">Whisper · German</option><option value="fast">Fast · German</option></select></label><label>Microphone<select><option value="">System default</option></select></label><small>Speak in short sentences and pause to finish. Whisper runs on this computer after a download of about 102 MB. Fast mode uses about 133 MB. Device names appear after microphone permission.</small>'
+ const [engine,mic]=config.querySelectorAll('select')
+ if(window.SpeechRecognition||window.webkitSpeechRecognition)engine.add(new Option('Browser speech service','browser'))
+ s.help.querySelector('summary').after(config)
+ try{engine.value=localStorage.dePcMode||'whisper';s.mic=localStorage.dePcMic||''}catch{}
+ if(!engine.value)engine.value='whisper'
+ s.pc=true
+ s.refreshMics=async()=>{
+  try{
+   const devices=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput'&&d.deviceId&&d.deviceId!=='default')
+   if(!config.isConnected)return
+   mic.replaceChildren(new Option('System default',''),...devices.map((d,i)=>new Option(d.label||'Microphone '+(i+1),d.deviceId)))
+   if(devices.some(d=>d.deviceId===s.mic))mic.value=s.mic
+   else if(devices.some(d=>d.label))s.mic=''
+  }catch{}
+ }
+ const apply=()=>{
+  s.whisper=engine.value==='whisper';s.device=engine.value!=='browser'
+  mic.disabled=!s.device
+  s.local.hidden=s.device
+  const p=s.help.querySelector('p')
+  if(p)p.textContent=s.device?'Speech is transcribed locally. Only the transcript is used for the conversation.':'Your browser may send audio to its speech provider.'
+ }
+ apply()
+ engine.onchange=mic.onchange=()=>{
+  if(s.cancel)stopAttempt(s)
+  if(engine.value!=='browser')s.mic=mic.value
+  apply()
+  try{localStorage.dePcMode=engine.value;localStorage.dePcMic=s.mic||''}catch{}
+  speechNotice(s,'Ready · '+engine.selectedOptions[0].textContent)
+ }
+ s.refreshMics()
+ if(s.device){
+  s.help.open=false
+  speechNotice(s,s.whisper?'Whisper · German on this PC · First use downloads about 102 MB.':'Fast German · On this PC')
+  if(s.tutor)s.tutor.status.textContent=''
+ }
+}
+async function deResample(pcm,rate,start,end){
+ const samples=pcm.subarray(start,end)
+ if(rate===16000)return samples.slice()
+ const ctx=new OfflineAudioContext(1,Math.floor(samples.length*16000/rate),16000)
+ const buffer=ctx.createBuffer(1,samples.length,rate)
+ buffer.copyToChannel(samples,0)
+ const source=ctx.createBufferSource()
+ source.buffer=buffer;source.connect(ctx.destination);source.start()
+ return (await ctx.startRendering()).getChannelData(0).slice()
 }

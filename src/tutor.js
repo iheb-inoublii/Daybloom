@@ -50,7 +50,7 @@ function tutorOpen(mode){
  const level=$('[name=tcLevel]').value,topic=$('[name=tcTopic]').value
  const q=draft?.label===topic?draft.q:tutorTopics[topic]
  const t={owner:account,level,topic,online,mode,gpu,adaptive,saveCards,step:0,recent:[],turns:[{role:'assistant',content:q}],lines:[]}
- dialog('German · '+esc(level),'<div id="tcApp"><div class="tcTop"><b>'+esc(topic)+'</b>'+btn('dbTalk','New chat','link')+'</div><small class="tcTip">Double-click or double-tap a German word to translate it with MyMemory or Wiktionary.</small><div id="tcLog" tabindex="0" aria-label="Conversation"></div>'+
+ dialog('German · '+esc(level),'<div id="tcApp"><div class="tcTop"><b>'+esc(topic)+'</b>'+btn('dbTalk','New chat','link')+'</div><small class="tcTip">Click or tap a German word to translate it with MyMemory or Wiktionary.</small><div id="tcLog" tabindex="0" aria-label="Conversation"></div>'+
  '<div id="tcComposer"><div id="tcClip"></div><textarea name="spoken" rows="2" lang="de" maxlength="800" aria-label="Your German reply" placeholder="Auf Deutsch antworten …"></textarea>'+
  '<div class="tcTools">'+btn('tcDictate',icon('mic',16)+'Dictate','soft')+btn('tcRecord',online?'Record audio':'Record & listen','outline')+btn('tcSend','Send','primary')+'</div>'+
  '<small id="voiceState" role="status" aria-live="polite"></small><small id="tcStatus" role="status"></small></div>'+
@@ -64,6 +64,7 @@ function tutorOpen(mode){
  if(draft?.label===topic)s.input.value=draft.draft
  modal.scrollTop=0
  t.status.textContent=(online?'Record audio for pronunciation feedback. ':mode==='tcGuided'?'Guided practice. ':'')+(s.device?'For dictation, open Voice & privacy to load on-device German.':'Dictate may send speech to your browser provider.')
+ dePCSetup(s)
  tcQuotaMount(t);tcCallPanel(t);tcWords(t)
  tutorBubble(t,q)
  playLine(q)
@@ -120,7 +121,8 @@ async function tutorRecord(t){
  const close=()=>{clearInterval(timer);stream?.getTracks().forEach(x=>x.stop());input?.disconnect();if(node){node.onaudioprocess=null;node.disconnect()}t.cancel=t.finish=null;if(!t.closed)tutorControls(t)}
  t.cancel=close;tutorControls(t);t.status.textContent='Waiting for the microphone…'
  try{
-  stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})
+  stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,...t.s.mic&&t.s.device?{deviceId:{ideal:t.s.mic}}:{}}})
+  t.s.refreshMics?.()
   if(t.closed||t.cancel!==close){stream.getTracks().forEach(x=>x.stop());return}
   await localTimer.resume()
   if(t.closed||t.cancel!==close)return
@@ -238,7 +240,7 @@ function tcCallPanel(t){
  if(t.online)return
  const panel=document.createElement('section')
  panel.className='tcCall'
- panel.innerHTML=`<div class="tcTop"><b role="status">Hands-free conversation</b>${btn('tcCall','Start voice call','primary')}${btn('tcHang','End call','danger')}</div><small>Speak after “Listening”. Your transcribed turns send automatically. Keep Daybloom open. If browser speech fails, on-device recognition may download 133 MB once.</small>`
+ panel.innerHTML=`<div class="tcTop"><b role="status">Hands-free conversation</b>${btn('tcCall','Start voice call','primary')}${btn('tcHang','End call','danger')}</div><small>Speak after “Listening”. Your transcribed turns send automatically. Keep Daybloom open. ${t.s.pc?'Choose your PC microphone in Voice & privacy.':'If browser speech fails, on-device recognition may download 133 MB once.'}</small>`
  t.log.before(panel)
  t.panel=panel
  t.toggle=panel.querySelector('[data-action=tcCall]')
@@ -403,7 +405,7 @@ function tcWords(t){
  t.log.after(lookup)
  const select=lookup.querySelector('select'),meaning=lookup.querySelector('[role=status]'),source=lookup.querySelector('small')
  const cache=new Map()
- let word='',active,last,at=0,job=0
+ let word='',active,job=0
  const clear=()=>{active?.classList.remove('tcMark');lookup.hidden=true;job++}
  lookup.querySelector('button').onclick=clear
  async function translate(el){
@@ -439,18 +441,12 @@ function tcWords(t){
   }catch{if(run===job)meaning.textContent='Translation unavailable. Try another word or language.'}
  }
  select.onchange=()=>translate(active)
- t.log.ondblclick=e=>{
+ t.log.addEventListener('click',e=>{
   const el=e.target.closest('.tcWord')
-  if(!el)return
-  e.preventDefault();window.getSelection()?.removeAllRanges()
+  if(!el||window.getSelection()?.toString().trim())return
   if(el!==active||lookup.hidden||meaning.textContent.startsWith('Translation unavailable'))translate(el)
- }
- t.log.addEventListener('pointerup',e=>{
-  if(e.pointerType==='mouse')return
-  const el=e.target.closest('.tcWord'),now=Date.now()
-  if(el&&last===el&&now-at<460){e.preventDefault();translate(el);last=null}
-  else{last=el;at=now}
  })
+
 }
 function tcSplitWords(box){
  for(const el of box.querySelectorAll('[lang=de]')){

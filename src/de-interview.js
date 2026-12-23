@@ -58,6 +58,7 @@ function tcQuestion(k){
  if(s.device&&!localReady)s.help.open=true
  s.input.oninput=()=>{delete m.last[k];delete m.checked[k];s.dictated=false;$('#heard').textContent=''}
  speechNotice(s,'Word comparison only. Dictation may use your browser provider.')
+ dePCSetup(s)
  modal.scrollTop=0
 }
 function tcInterviewAction(a,id){

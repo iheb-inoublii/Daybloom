@@ -117,7 +117,12 @@
 .tcMeter{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px;color:var(--ink);font-size:.875rem;font-variant-numeric:tabular-nums}
 .tcMeter b{color:var(--purple)}
 .tcTip{font-size:.82rem;line-height:1.35}
-.tcWord{cursor:help;touch-action:manipulation}
+.tcWord{cursor:pointer;touch-action:manipulation}
+.dePC{display:grid;gap:12px;padding:12px;background:var(--tint);border-radius:14px;margin:6px 0}
+.dePC label,.dePC select{min-width:0;width:100%;margin:0}
+.dePC select{font-size:1rem}
+.dePC small{line-height:1.55}
+#practiceOptions button[hidden]{display:none!important}
 .tcWord:hover,.tcMark{background:var(--tint);color:var(--purple);text-decoration:underline;border-radius:4px}
 .tcLookup{padding:9px 12px;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);overflow-wrap:anywhere;max-height:23dvh;overflow:auto}
 .tcLookup select{width:auto;margin-left:auto;padding:6px 12px;min-height:36px}
