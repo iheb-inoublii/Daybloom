@@ -108,10 +108,10 @@ function render(){
  ${btn('rewards',`<div class="row"><i class="medal">${icon('trophy',22)}</i><div><b>Level ${level}</b><small>${total%100} / 100 XP</small></div>${icon('chevron-right',17)}</div>${progress(total%100)}`,'reward')}
  ${btn('settings',(prefs().photo?'<img class="miniPhoto" src="'+esc(prefs().photo)+'">':icon('circle-user-round'))+esc(data.prefs.name||'Account'),'settings')}</div></aside>
  <main><div class="wrap">${shareNotice()}<header class="row"><div class="flex">${ib('menu','menu','Menu','mobile')}<h1>${home?'Home':esc(page)}</h1></div>
- <div class="flex controls">${btn('lifeSearch','<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>','ib notification','Search Daybloom')}${btn('rewards',`<span class="fire">${icon('flame',21)}</span>${streak} <span class="wide">day${streak===1?'':'s'}</span>`,'streak','Daily streak')}${inviteBell()}${action?btn(action[0],icon('plus',19)+'<span>'+action[1]+'</span>','primary',action[1]):''}</div></header>
+ <div class="flex controls">${btn('lifeSearch','<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>','ib notification','Search Daybloom')}${btn('rewards',`<span class="fire">${icon('flame',21)}</span>${streak} <span class="wide">day${streak===1?'':'s'}</span>`,'streak','Daily streak')}${inviteBell()}${home?ib('miniHome','settings','Customize Home','homeAdjust'):''}${miniFor(page)?.pages.length===1?ib('miniLink:'+miniFor(page).id,'copy','Copy '+page+' shortcut','ib notification'):''}${action?btn(action[0],icon('plus',19)+'<span>'+action[1]+'</span>','primary',action[1]):''}</div></header>
  ${!online?'<div class="banner">Offline · Changes queued on this device. '+btn('retry','Retry')+'</div>':''}
  ${alerts.length?'<div class="banner">'+icon('bell')+esc(alerts[0]) +ib('dismiss','x','Dismiss')+'</div>':''}
- <div id="musicBar"></div>${miniHeader()}${additions()}${pages[page]()}${page==='Phone break'?phoneExtra():''}${mobileDock()}${guideButton()}
+ <div id="musicBar"></div>${miniHeader()}${pages[page]()}${page==='Phone break'?phoneExtra():''}${mobileDock()}${guideButton()}
  </div></main>`
  for(const key of openStages){const el=document.getElementById(key);if(el)el.open=true}
  if(room){syncSound();paintMusicStrip()}
@@ -211,7 +211,7 @@ function focusCard(){
 }
 function focusPage(){
  let list=all('focus').filter(x=>x.date===day()).sort((a,b)=>b.at-a.at)
- return `<div class="zen"><div class="tools" style="justify-content:flex-end;margin-bottom:12px">${btn('moreBlocker',icon('shield-check',16)+'<span id="blockerState">Set up website blocker</span>','soft')}${alertLabel()}</div>${focusCard()}<section class="card gap">${title("Today's sessions",'<b>'+duration(list.length*25)+'</b>')}
+ return `<div class="zen">${focusCard()}<section class="card gap">${title("Today's sessions",'<b>'+duration(list.length*25)+'</b>')}
  ${list.map(x=>'<div class="line">'+icon('circle-check')+esc(x.name)+'<small>'+new Date(x.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+'</small></div>').join('')||empty('headphones','Ready when you are','Take a 5-minute break after each focus session and 15 minutes after four.')}</section></div>`
 }
 // The v2 extension accepts one deadline and rejects older revisions. Share
@@ -434,9 +434,9 @@ function cards(note,pictures){
 }
 function notes(){
  let list=all('note').reverse(),setAll=list.flatMap(cards)
- return revisionShortcut()+recallDashboard(setAll)+`<div class="notelist">
- ${list.map(n=>{let set=cards(n);return `<section class="card">${title(chip(n.cat),ib('note:'+n.id,'pencil','Edit note'))}<h2>${esc(n.name)}</h2><div class="note">${esc(n.body)}</div><p>${set.filter(c=>c.level>=3).length} / ${set.length} memorized</p>
- <div class="row wrapline">${btn('studyPics:'+n.id,'Image answers','soft')}${btn('note:'+n.id,'Open note','link')}${btn('quiz:'+n.id,icon('brain')+'Quiz me','soft')}</div></section>`}).join('')||empty('book-open','Write a note to make your first quiz.')}</div>`
+ return recallDashboard(setAll)+`<div class="notelist">
+ ${list.map(n=>{let set=cards(n);return `<section class="card">${title(chip(n.cat))}<h2>${esc(n.name)}</h2><div class="note">${esc(n.body)}</div><p>${set.filter(c=>c.level>=3).length} / ${set.length} memorized</p>
+ <div class="row wrapline">${btn('studyPics:'+n.id,'Image answers','soft')}${btn('note:'+n.id,'Open note','link')}${btn('quiz:'+n.id,icon('brain')+'Quiz me','soft')}</div></section>`}).join('')}</div>`
 }
 function noteForm(id){
  const n=find(id),owner=id||uid(),initial=all('quizPicture').filter(p=>p.owner===owner),draft=new Map()

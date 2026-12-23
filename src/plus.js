@@ -273,23 +273,25 @@ function programForm(id){
 const coins=()=>groveMax()
 function additions(){
  const buttons={
- 'My day':[btn('go:Life Missions',icon('target',17)+'Missions','soft'),btn('lifeWidgets','Widgets','soft'),tool('Customize','settings','Personalize'),tool('Routines','repeat-2','Routines')],
- Planner:[btn('vCalendar','Sync calendar','soft'),btn('dbCalendar','Google Calendar','soft'),btn('lifeCalendar','Export calendar','soft'),btn('go:Life Missions','Missions','soft'),tool('Routines','repeat-2','Routines')],
- German:[btn('dbLevels','A1 – C2','soft'),btn('dbTalk','AI conversation','soft'),btn('tcChoose','Practice an interview','soft')],Focus:[btn('lifeAway','Track interruptions','soft'),tool('Zen','expand','Full screen'),btn('go:Phone break','Phone break','soft')],
- 'Notes & quiz':[btn('dbStudy','Study assistant','soft'),btn('dbHeat','Mastery map','soft'),btn('dayCardsImport',icon('upload',16)+'Import Anki','soft'),btn('go:Study Center','Study Center','soft'),tool('PDF','upload','Import PDF'),btn('go:German','German practice','soft')],
- Fitness:[btn('huntMonth','Monthly wrap','soft'),btn('lifeMap','Muscle map','soft'),btn('go:Health log','Health log','soft'),btn('go:Training','Programs & measurements','soft'),btn('moreRest',icon('timer',17)+'<span id="restClock">Rest timer</span>','soft')],
- Training:[btn('go:Fitness','Exercise library','soft'),btn('moreRest',icon('timer',17)+'<span id="restClock">Rest timer</span>','soft')],
- Insights:[btn('huntMonth','Monthly wrap','soft')],Progress:[btn('betaStory:0','Monthly story','soft'),btn('huntMonth','Monthly wrap','soft'),btn('dbRecap','Weekly recap','soft'),btn('go:Insights','Monthly report','soft'),btn('go:Garden','My garden','soft')],
+ Planner:[btn('vCalendar','Sync calendar','soft'),btn('dbCalendar','Google Calendar','soft'),btn('lifeCalendar','Export calendar','soft'),tool('Routines','repeat-2','Routines')],
+ German:[btn('dbLevels','A1 – C2','soft'),btn('dbTalk','AI conversation','soft'),btn('tcChoose','Interview practice','soft')],Focus:[btn('lifeAway','Track interruptions','soft'),tool('Zen','expand','Full screen'),btn('moreBlocker',icon('shield-check',16)+'<span id="blockerState">Set up website blocker</span>','soft'),alertLabel()],
+ 'Notes & quiz':[btn('dbStudy','Study assistant','soft'),btn('dbHeat','Mastery map','soft'),btn('dayCardsImport',icon('upload',16)+'Import Anki','soft'),btn('reviseNew','Question for later','soft'),tool('PDF','upload','Import PDF'),btn('go:German','German practice','soft')],
+ Fitness:[btn('huntMonth','Monthly wrap','soft'),btn('lifeMap','Muscle map','soft'),btn('moreRest',icon('timer',17)+'<span id="restClock">Rest timer</span>','soft')],
+ Training:[btn('moreRest',icon('timer',17)+'<span id="restClock">Rest timer</span>','soft')],
+ Insights:[btn('huntMonth','Monthly wrap','soft')],Progress:[btn('betaStory:0','Monthly story','soft'),btn('huntMonth','Monthly wrap','soft'),btn('dbRecap','Weekly recap','soft')],
  Habits:[btn('go:Garden','My garden','soft')],
  'Phone break':[tool('Distract','plus','Log distraction'),tool('Challenge','target','Phone-free challenge'),tool('Blocker','shield-check','Website blocker')],
  Friends:[btn('dbClub','Challenges & gardens','soft'),btn('notifications',icon('bell',16)+'Message & call alerts','soft'),tool('Ranking','trophy','Study challenge'),tool('Customize','user','My profile')],
- 'Study rooms':room ?[btn('go:Games',icon('trophy',16)+'Games','soft'),btn('dbSpace','Decorate','soft'),tool('Zen','expand','Full screen'),btn('lifeMix','Sound mixer','soft'),tool('Group','users',room.permanent?'Save shortcut':'Keep group'),tool('Lobby','door-open','Back to lobby'),tool('Board','pencil','Whiteboard')]:[btn('go:Games',icon('trophy',16)+'Games','soft'),tool('Groups','users','Saved groups'),btn('lifeBrowse','Public rooms','soft')]
+ 'Study rooms':room ?[btn('dbSpace','Decorate','soft'),tool('Zen','expand','Full screen'),btn('lifeMix','Sound mixer','soft'),tool('Group','users',room.permanent?'Save shortcut':'Keep group'),tool('Lobby','door-open','Back to lobby'),tool('Board','pencil','Whiteboard')]:[tool('Groups','users','Saved groups'),btn('lifeBrowse','Public rooms','soft')]
  }
  if(page==='My day')return ''
  if(page==='Study rooms'&&(room?.direct||room?.game))return ''
  if(['Focus','Study rooms','Notes & quiz','Study Center'].includes(page))(buttons[page]??=[]).unshift(spotifyButton())
  const actions=buttons[page]||[]
- return actions.length>3?strip(...actions.slice(0,2),'<details class="amExtras"><summary>More</summary>'+strip(...actions.slice(2))+'</details>'):actions.length?strip(...actions):''
+ if(!actions.length)return ''
+ if(page==='German')return '<div class="practiceLinks">'+[actions[1],actions[2],actions[0]].join('')+'</div>'
+ const pin=['Focus','Study rooms','Notes & quiz','Study Center'].includes(page)?actions.shift():['Fitness','Training'].includes(page)?actions.pop():actions.length===1?actions.shift():''
+ return '<div class="pageActions">'+pin+(actions.length?pageMenu('Tools',actions.join('')):'')+'</div>'
 }
 function phoneExtra(){
  const target=prefs().challenge||60,count=sum(lastDays(7),phoneMinutes)

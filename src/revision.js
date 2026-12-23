@@ -5,9 +5,6 @@ function revisionToday(){
  const list=revisionList().filter(n=>!n.done)
  return list.length?'<div class="amToday">'+btn('go:Revision notes','<small>Revision notes · '+list.length+' to revisit</small><strong>'+esc(list[0].name.slice(0,70))+'</strong>','link')+'</div>':''
 }
-function revisionShortcut(){
- return strip(btn('reviseNew','+ Question for later','soft'),btn('go:Revision notes','Revision notes','link'))
-}
 function revisionInline(){
  return '<details class="revInline"><summary>Save a question for later</summary><label>What’s unclear?<textarea dir="auto" id="revQuick" rows="3" maxlength="3000" placeholder="Why is the verb at the end?"></textarea></label><small>Saved under Learn · Revision notes with the passage title and current practice sentence when available.</small>'+btn('reviseQuick','Save question','soft')+'</details>'
 }

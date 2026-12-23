@@ -50,7 +50,7 @@ function gymList(){
 }
 function gymResults(){
  const list=gymList()
- return '<div class="row gymCount"><small>'+list.length+' exercises</small>'+btn('gymClear','Clear filters','link')+'</div><div class="exerciseScroll">'+list.slice(0,gymLimit).map(x=>{
+ return '<div class="row gymCount"><small>'+list.length+' exercises</small>'+(gymFilters.search||gymFilters.region!=='All'||gymFilters.muscle!=='All muscles'||gymFilters.gear!=='All equipment'||gymFilters.view!=='All exercises'?btn('gymClear','Clear filters','link'):'')+'</div><div class="exerciseScroll">'+list.slice(0,gymLimit).map(x=>{
   const last=gymHistory(x)[0]
   return btn('gymChoose:'+x.id,gymPhoto(x)+'<span><b>'+esc(x.name)+'</b><small>'+esc(x.muscle)+' · '+esc(x.gear)+'</small>'+(last?'<small class="liftLast">'+last.kg+' kg × '+last.reps+' · '+dateLabel(last.date)+'</small>':'')+'</span>'+(favorite(x)?icon('star',16):''),'exerciseRow '+(x.name===exercise?'chosen':''),x.name)
  }).join('')+(list.length>gymLimit?btn('gymMore','Show more','outline gap'):'')+(!list.length?empty('dumbbell','No exercises match',btn('gymNew','Create your own','soft')):'')+'</div>'
@@ -84,9 +84,10 @@ function gymPage(){
   return top+'<section class="card gap">'+title('Last 7 days')+'<div class="gymNumbers"><div><small>Training days</small><strong>'+new Set(recent.map(x=>x.date)).size+'</strong></div><div><small>Sets</small><strong>'+sum(recent,x=>x.sets)+'</strong></div><div><small>Volume</small><strong>'+rounded(gymVol(recent))+' kg</strong></div></div>'+title('All workouts',btn('go:Training','Programs','soft'))+blank('Grouped by date and workout name. Use Organize to separate exercises or rename a workout.')+(list.length?liftHistory(list):empty('dumbbell','No workouts yet',btn('fitness:Workouts','Browse exercises','soft')))+'</section>'
  }
  return top+'<div class="gymLayout gap"><section class="card gymLibrary" id="gymLibrary">'+title('Exercise library',btn('gymNew',icon('plus',16)+'Custom','soft','Add custom exercise'))+
- '<div class="gymRegions">'+['All',...Object.keys(regions)].map(t=>btn('gymRegion:'+t,t,f.region===t?'selected':'')).join('')+'</div>'+
  '<input id="gymSearch" aria-label="Search exercises" type="search" placeholder="Search exercises or muscles" value="'+esc(f.search)+'">'+
- '<div class="gymSelects">'+select('Muscle','gymMuscle',['All muscles',...(['All','Full body'].includes(f.region)?muscles:regions[f.region])],f.muscle)+select('Equipment','gymGear',['All equipment',...equipment],f.gear)+select('Show','gymView',['All exercises','Favorites','Logged','Custom'],f.view)+'</div><div id="gymResults">'+gymResults()+'</div><small class="sourceLine">Catalog and photos from <a target="_blank" rel="noreferrer" href="https://github.com/yuhonas/free-exercise-db">Free Exercise DB</a></small></section>'+
+ '<details class="filterShelf"'+(f.region!=='All'||f.muscle!=='All muscles'||f.gear!=='All equipment'||f.view!=='All exercises'?' open':'')+'><summary>'+icon('list-filter',17)+'Exercise filters</summary>'+
+ '<div class="gymRegions">'+['All',...Object.keys(regions)].map(t=>btn('gymRegion:'+t,t,f.region===t?'selected':'')).join('')+'</div>'+
+ '<div class="gymSelects">'+select('Muscle','gymMuscle',['All muscles',...(['All','Full body'].includes(f.region)?muscles:regions[f.region])],f.muscle)+select('Equipment','gymGear',['All equipment',...equipment],f.gear)+select('Show','gymView',['All exercises','Favorites','Logged','Custom'],f.view)+'</div></details><div id="gymResults">'+gymResults()+'</div><small class="sourceLine">Catalog and photos from <a target="_blank" rel="noreferrer" href="https://github.com/yuhonas/free-exercise-db">Free Exercise DB</a></small></section>'+
  '<section id="gymDetail" class="card gymDetail">'+gymDetail(chosenMotion())+'</section></div>'
 }
 function matchGym(){
