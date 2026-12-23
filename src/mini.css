@@ -89,3 +89,36 @@ button.miniOpen{flex:1;align-content:start;padding:20px;min-height:156px}
 #modal:has(#betaDescription) .miniChecks button{white-space:normal;padding:8px;min-width:0;overflow-wrap:anywhere;justify-content:flex-start}
 #modal:has(#betaDescription) .miniGlyph{width:30px;height:30px;border-radius:10px}
 @media(max-width:460px){#modal:has(#betaDescription) .miniChecks{grid-template-columns:1fr}}
+#modal:has(.prefHub){width:min(450px,96vw);max-height:94dvh}
+#modal:has(.prefHub) form{padding:clamp(16px,3vw,24px)}
+#modal:has(.prefHub) .heading{margin-bottom:14px}
+#modal .prefProfile,#modal .prefItem{display:flex;width:100%;text-align:left;justify-content:flex-start;border:0;box-shadow:none;color:var(--ink);font-size:1rem;line-height:1.35;white-space:normal}
+#modal .prefProfile{padding:14px;background:var(--tint);gap:13px;border-radius:16px}
+.prefAvatar{display:grid;place-items:center;flex:none;width:46px;height:46px;border-radius:50%;background:#6746d7;color:#fff;font-size:1.2rem;font-weight:700;overflow:hidden}
+.prefAvatar img{width:100%;height:100%;object-fit:cover}
+.prefIdentity{flex:1;min-width:0;overflow-wrap:anywhere}
+.prefIdentity b{display:block;font-size:1.1rem}
+.prefIdentity small{display:block;margin-top:3px;font-size:.86rem;color:var(--muted);font-weight:500}
+.prefEdit{display:flex;align-items:center;gap:6px;color:var(--purple);font-size:.92rem}
+.prefNotice{display:block;margin-top:6px}
+#modal .prefSection h3{margin:19px 2px 7px;font-size:.78rem;text-transform:uppercase;letter-spacing:.085em;color:var(--muted);font-weight:700}
+.prefList{border:1px solid var(--line);border-radius:15px;overflow:hidden}
+#modal .prefItem{gap:12px;padding:12px 14px;min-height:48px;background:transparent;border-radius:0;font-weight:560}
+#modal .prefItem+.prefItem{border-top:1px solid var(--line)}
+#modal .prefItem:hover,#modal .prefItem:focus-visible{background:var(--tint);outline-offset:-3px}
+#modal .prefProfile:hover .prefEdit{text-decoration:underline}
+.prefItem span{flex:1}
+.prefItem svg{flex:none;color:var(--purple)}
+.prefItem small,.prefItem svg:last-child{color:var(--muted);font-size:.86rem;font-weight:500}
+.prefBottom{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;font-size:.93rem}
+.prefBottom .link,.prefBottom a{padding:10px 3px;text-decoration:none;font-weight:600;min-height:42px}
+.prefBottom a{color:var(--muted)}
+.prefBottom a:hover{text-decoration:underline}
+#modal .heading:has([data-action=settings]) h2{flex:1;margin:0}
+@media(max-height:740px),(max-width:480px){
+ #modal:has(.prefHub) form{padding:16px}
+ #modal .prefItem{min-height:44px;padding:10px 12px;gap:10px;font-size:.95rem}
+ #modal .prefSection h3{margin-top:14px}
+ #modal .prefProfile{padding:12px}
+ .prefBottom{margin-top:6px}
+}

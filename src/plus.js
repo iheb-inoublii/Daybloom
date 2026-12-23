@@ -34,24 +34,35 @@ function customize(){
  root.style.setProperty('--wall',p.wall?'url("'+p.wall+'")':'none')
  root.classList.toggle('hasWall',!!p.wall)
 }
-function appearance(){
+function appearance(editProfile=false){
  const p=prefs()
- dialog('Make it yours',group(select('Theme','mode',['Light','Dark','Automatic','OLED'],p.mode),select('Accent','color',Object.keys(kits),p.color))+
- select('My day weather effect','weather',['Clear','Fireflies','Rain','Snow'],p.weather)+'<label>Wallpaper<input type="file" id="wall" accept="image/png,image/webp,image/jpeg"></label>'+check('removeWall','Clear wallpaper',false)+
- '<label>Profile picture<input type="file" id="profilePic" accept="image/png,image/webp,image/jpeg"></label>'+check('removePic','Clear profile picture',false)+smallField('Bio','bio',p.bio,120)+
- check('publish','Share my name, bio and photo with accepted friends',p.publish)+check('rank','Share my weekly study minutes with friends',p.rank)+
- '<h2>My day</h2>'+select('First widget','first',['Focus timer','Reminders','Study review'],p.first)+check('hideQuote','Hide daily quote',p.hideQuote)+check('hideHabits','Hide habits',p.hideHabits)+check('hideTimer','Hide timer',p.hideTimer)+check('hideAlerts','Hide reminders',p.hideAlerts)+check('hideReview','Hide study review',p.hideReview),v=>{
- const a=$('#wall'),b=$('#profilePic'),save=modal.querySelector('[type=submit]')
- save.disabled=true
- Promise.all([a.files[0]?resizePhoto(a.files[0],true):v.removeWall?'':p.wall,b.files[0]?resizePhoto(b.files[0],true):v.removePic?'':p.photo]).then(([wall,photo])=>{
- if(!modal.open||a!==$('#wall'))return
- let next={...prefs(),...v,wall,photo}
- for(const k of ['hideQuote','hideHabits','hideTimer','hideAlerts','hideReview','publish','rank'])next[k]=!!v[k]
- if(JSON.stringify(next).length>57000)throw Error('Use a smaller profile photo or wallpaper.')
- modal.close();change(next);publishCard(true)
- }).catch(e=>{save.disabled=false;toast(e.message)})
- return false
- },'Save preferences')
+ const body=editProfile?
+ field('First name (optional)','name',p.name||'','text','maxlength=24')+smallField('Bio','bio',p.bio,120)+
+ '<label>Profile picture<input type="file" id="profilePic" accept="image/png,image/webp,image/jpeg"></label>'+
+ (p.photo?check('removePic','Remove profile picture',false):'')+
+ check('publish','Share my name, bio and photo with accepted friends',p.publish)+
+ check('rank','Share my weekly study minutes with friends',p.rank)+
+ (profile?btn('recoveryEmail','Recovery email','link gap'):''):
+ group(select('Theme','mode',['Light','Dark','Automatic','OLED'],p.mode),select('Accent','color',Object.keys(kits),p.color))+
+ select('Home animation','weather',['Clear','Fireflies','Rain','Snow'],p.weather)+
+ '<label>Wallpaper<input type="file" id="wall" accept="image/png,image/webp,image/jpeg"></label>'+
+ (p.wall?check('removeWall','Remove wallpaper',false):'')
+ dialog(editProfile?'Edit profile':'Appearance',body,v=>{
+  const picker=modal.querySelector('input[type=file]'),save=modal.querySelector('[type=submit]')
+  save.disabled=true
+  const imageField=editProfile?'photo':'wall',clear=editProfile?v.removePic:v.removeWall
+  Promise.resolve(picker.files[0]?resizePhoto(picker.files[0],true):clear?'':p[imageField]).then(image=>{
+   if(!modal.open||!picker.isConnected)return
+   const next={...prefs(),[imageField]:image}
+   if(editProfile)Object.assign(next,{name:v.name,bio:v.bio,publish:!!v.publish,rank:!!v.rank})
+   else Object.assign(next,{mode:v.mode,color:v.color,weather:v.weather})
+   if(JSON.stringify(next).length>57000)throw Error('Use a smaller profile photo or wallpaper.')
+   change(next)
+   if(editProfile&&!file)publishCard(true)
+   settings()
+  }).catch(e=>{save.disabled=false;toast(e.message)})
+  return false
+ },editProfile?'Save profile':'Save appearance')
 }
 function sideWidgets(){
  const widgets={'Next mission':lifeSummary,'Focus timer':focusCard,Reminders:reminderCard,'Study review':studyPrompt}
@@ -283,9 +294,6 @@ function additions(){
 function phoneExtra(){
  const target=prefs().challenge||60,count=sum(lastDays(7),phoneMinutes)
  return '<div class="zen gap">'+pane('7-day phone-free challenge',metrics([['Minutes',count],['Goal',target]])+progress(Math.min(100,count/target*100))+blank(count>=target?'Challenge complete!':'Log phone-free breaks to reach your goal.')+all('distraction').reverse().slice(0,8).map(x=>listRow(x.name,dateLabel(x.date)+' · '+x.time,ib('delete:'+x.id,'x','Remove distraction'))).join(''))+'</div>'
-}
-function quickSettings(){
- return strip(alertLabel(),profile?btn('lifeOffline','Offline planner','soft'):'',tool('Customize','settings','Appearance & profile'),tool('Account','shield-check','Security & backups'),btn('go:Garden','My garden','soft'))
 }
 function prep(){
  noteForm();modal.querySelector('[name=name]').value='Interview practice';modal.querySelector('[name=cat]').value='Career';modal.querySelector('textarea').value='Tell me about yourself = Current skills, a concrete result and why this role\nDescribe a difficult problem = Situation, task, action and result\nWhy this company = A specific project, what interests you and what you can contribute'

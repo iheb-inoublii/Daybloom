@@ -148,11 +148,12 @@ function planner(){
  <section class="card gap">${title('Unfinished from earlier days')}${taskRows(all('task').filter(t=>!t.done&&t.date<date).sort((a,b)=>b.date.localeCompare(a.date)))}</section>`
 }
 function dialog(t,content,submit,save='Save',id=''){
+ const fromSettings=modal.open&&modal.querySelector('.prefHub')&&t!=='Settings'
  if(typeof memoExit==='function')memoExit()
  if(interviewSession)endInterview()
  if(modal.contains($('#toast')))document.body.appendChild($('#toast'))
  if(modal.querySelector?.('#phoneRing')?.id==='phoneRing')document.body.appendChild($('#phoneRing'))
- modal.innerHTML=`<form><div class="row heading"><h2>${t}</h2>${ib('close','x','Close')}</div>${content}
+ modal.innerHTML=`<form><div class="row heading">${fromSettings?ib('settings','chevron-left','Back to settings'):''}<h2>${t}</h2>${ib('close','x','Close')}</div>${content}
  ${submit?`<footer>${id?ib('delete:'+id,'trash-2','Delete','danger'):''}<button class="primary" type="submit">${save}</button></footer>`:''}</form>`
  draftSubmit=submit
  if(!modal.open)modal.showModal()
@@ -527,8 +528,37 @@ function rewards(){
  let {level,streak,total}=score()
  dialog('Your rewards','<div class="question">'+icon('trophy',40)+'<h2>Level '+level+' · '+total+' XP</h2>'+progress(total%100)+'<p>'+streak+' day streak · '+(100-total%100)+' XP to level up</p></div>'+strip(btn('go:Garden','Visit garden','primary'),btn('groveLedger','XP breakdown','soft'))+'<p>Earn 10 XP per completed task, 20 per focus session and 5 for each recalled card, exercise entry, daily weigh-in, completed habit or phone break.</p>'+[[10,'sprout','First steps'],[100,'award','Building momentum'],[250,'flame','On fire'],[500,'mountain','Peak performer'],[1000,'gem','Daybloom champion']].map(([n,i,t])=>'<div class="line">'+icon(total>=n?i:'lock')+t+'<small>'+(total>=n?'Unlocked':n+' XP')+'</small></div>').join(''))
 }
+function settingsItem(action,glyph,label,value=''){
+ return btn(action,icon(glyph,19)+'<span>'+label+'</span>'+(value?'<small>'+esc(value)+'</small>':'')+icon('chevron-right',16),'prefItem')
+}
+function settingsGroup(label,content){
+ return content?'<section class="prefSection"><h3>'+label+'</h3><div class="prefList">'+content+'</div></section>':''
+}
 function settings(){
- dialog('Account & settings',profileCard()+strip(btn('miniHome','Customize Home','soft'),btn('dbWelcome','Getting started','soft'),btn('amToggle',prefs().hideHelper?'Show help chat':'Hide help chat','soft'))+(!profile&&!file&&(hubOwner||location.hash==='#owner')?btn(hubOwner?'go:Admin':'hubClaim',hubOwner?'Admin dashboard':'Owner setup','outline'):'')+strip(btn('rewards','Rewards','soft'),btn('dbPrivacy','Privacy','soft'))+quickSettings()+field('First name (optional)','name',data.prefs.name,'text','maxlength=24')+'<p>'+(file?'Local copy · Data stays in this browser.':online?'Private workspace · Syncs across your signed-in devices.':'Offline · Changes queued.')+'</p>'+btn('notifications',icon('bell')+'Browser alerts','soft')+'<p>Set up background alerts separately on each device. Calendar downloads are available in Reminders.</p>'+ (Object.values(data).some(x=>x.example)?btn('clear','Remove starter examples','outline'):'')+'<p>Download a personal copy of all your records.</p>'+btn('export',icon('download',16)+'Export data','outline')+strip(profile?btn('vDelete','Delete account','danger'):''),v=>change({...data.prefs,name:v.name}),'Save settings')
+ const p=prefs(),row=settingsItem
+ const owner=!profile&&!file&&(hubOwner||location.hash==='#owner')
+ const personal=row('moreCustomize','sun-moon','Appearance',p.mode||'Automatic')+
+ row('miniHome','layout-grid','Customize Home')+row('notifications','bell','Notifications & sounds')+
+ (profile?row('lifeOffline','cloud-off','Offline planner'):'')
+ const accountRows=row('dbPrivacy','lock','Privacy & sharing')+
+ (!file?row('moreAccount','shield-check','Security & backups'):'')+
+ row('miniData','folders','Manage data')+
+ (owner?row(hubOwner?'go:Admin':'hubClaim','chart-column',hubOwner?'Admin dashboard':'Owner setup'):'')
+ dialog('Settings','<div class="prefHub">'+profileCard()+
+ (file||!online?'<small class="prefNotice">'+(file?'Local copy on this device':'Offline · Changes queued')+'</small>':'')+
+ settingsGroup('Preferences',personal+row('miniLinks','star','Personal shortcuts'))+settingsGroup('Account',accountRows)+
+ '<div class="prefBottom">'+btn('miniSupport','Help & feedback','link')+
+ (!file?'<a target="_top" id="signout" href="'+esc(profile?'/welcome':outLink)+'">Sign out</a>':'')+'</div></div>')
+}
+function settingsSubpage(a){
+ const row=settingsItem
+ if(a==='miniSupport')return dialog('Help & feedback','<div class="prefList">'+row('dbWelcome','book-open','Getting started')+
+ row('amToggle','message-circle',prefs().hideHelper?'Show help chat':'Hide help chat')+
+ row('betaFeedback','messages-square','Send feedback')+row('betaTerms','file-text','Privacy & terms')+'</div>')
+ if(a==='miniData')return dialog('Manage data','<div class="prefList">'+row('export','download','Export data','JSON')+
+ (Object.values(data).some(x=>x.example)?row('clear','trash-2','Remove starter examples'):'')+'</div>'+
+ (profile?'<div class="prefBottom">'+btn('vDelete','Delete account','danger')+'</div>':''))
+ if(a==='miniLinks')return dialog('Personal shortcuts','<div class="prefList">'+row('go:Garden','sprout','Garden & rewards')+row('go:Progress','chart-column','Progress')+row('go:Insights','lightbulb','Insights')+row('vQuests','target','Daily quests')+row('betaPlan','calendar-days','Build a plan')+row('dbTools','list-checks','Day tools')+'</div>')
 }
 document.addEventListener('change',e=>{
  if(e.target.name==='studyFocus')change({...timer(),study:e.target.checked})

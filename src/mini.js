@@ -72,13 +72,15 @@ function miniAction(a,id){
  change({...miniPrefs(),kind:'workspace',id:'workspace4',pins:remove?pins.filter(k=>k!==id):[...pins,id]})
  return toast(remove?'Removed from Home':'Pinned to Home')
  }
- if(a==='miniHome')return dialog('Customize Home',strip(btn('miniChoose','Favorite apps','soft'),btn('dbTools','More settings','link'))+'<h3>Widgets</h3><div class="miniChecks">'+miniWidgets.map((key,i)=>check('widget'+i,key,miniShown(key)&&!prefs()[miniHidden[key]])).join('')+'</div>',v=>{
+ if(a==='miniHome')return dialog('Customize Home',strip(btn('miniChoose','Favorite apps','soft'),btn('lifeWidgets','Arrange widgets','link'))+'<h3>Widgets</h3><div class="miniChecks">'+miniWidgets.map((key,i)=>check('widget'+i,key,miniShown(key)&&!prefs()[miniHidden[key]])).join('')+'</div>',v=>{
  const widgets=miniWidgets.filter((k,i)=>v['widget'+i])
  const next={...prefs()}
  for(const key of widgets)if(miniHidden[key])next[miniHidden[key]]=false
  change({...miniPrefs(),kind:'workspace',id:'workspace4',widgets},next)
  },'Save Home')
- if(a==='miniProfile')return dialog('Profile',profileCard()+strip(btn('settings','Account & settings','primary'),btn('miniHome','Customize Home','soft'),btn('betaPlan','Build a plan','soft'),btn('dbTools','Day tools','soft'),btn('dbWelcome','Guide','link'))+strip(btn('moreAccount','Security & backups','soft'),btn('betaFeedback','Beta feedback','soft'),btn('betaTerms','Privacy & terms','link'))+strip(btn('go:Garden','Garden','soft'),btn('go:Progress','Progress','soft'),btn('go:Insights','Insights','soft'),btn('vQuests','Daily quests','soft'),hubOwner?btn('go:Admin','Admin','soft'):''))
+ if(a==='miniProfile')return settings()
+ if(a==='miniEditProfile')return appearance(true)
+ if(['miniData','miniSupport','miniLinks'].includes(a))return settingsSubpage(a)
  if(a==='miniQuick')return dialog('Quick add','<div class="miniChecks">'+[['task','plus','Task'],['note','notebook-pen','Note'],['reminder','bell','Reminder'],['habit','sprout','Habit'],['reflect','chart-column','Check in'],['go:Focus','timer','Focus session']].map(([act,k,t])=>btn(act,icon(k,18)+t,'soft')).join('')+'</div>')
 }
 const miniHidden={'Habits':'hideHabits','Focus timer':'hideTimer','Study review':'hideReview','Reminders':'hideAlerts','Motivation':'hideQuote'}
