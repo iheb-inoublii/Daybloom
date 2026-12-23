@@ -24,11 +24,29 @@ function miniNav(dock=false){
  return links+'<small>Favorites</small>'+miniPins().map(x=>btn('go:'+x.pages[0],miniGlyph(x)+'<span>'+x.name+'</span>'+(x.id==='connect'?'<span id="friendBadge">'+friendBadge()+'</span>':''),miniFor(page)===x?'active':'')).join('')+
  btn('miniChoose',icon('settings',17)+'Edit favorites','miniEdit')+'<small>Personal</small>'+miniPersonal.pages.map(p=>btn('go:'+p,icon(nav[p],18)+p,page===p?'active':'')).join('')+(hubOwner?btn('go:Admin',icon('shield-check',18)+'Admin'):'')+btn('go:Focus',icon('timer',17)+'Focus <small class="live"></small>','miniLive')
 }
+function pageMenu(label,items,kind='utilities'){
+ return '<details class="pageMenu '+kind+'" name="pageMenus"><summary>'+label+icon('chevron-down',15)+'</summary><div class="pageChoices">'+items+'</div></details>'
+}
+function closePageMenus(e){
+ if(e.type==='keydown'&&e.key!=='Escape')return
+ for(const d of document.querySelectorAll('.pageMenu[open]')){
+  if(e.type==='keydown')d.querySelector('summary').focus()
+  else if(d.querySelector('summary').contains(e.target))continue
+  d.open=false
+ }
+}
+document.addEventListener('click',closePageMenus,true)
+document.addEventListener('keydown',closePageMenus)
 function miniHeader(){
  const x=miniFor(page)
  if(!x)return ''
- return '<div class="miniHeader" style="--mini:'+x.color+'">'+btn('go:My apps',miniGlyph(x)+x.name,'miniSwitch','Switch apps')+
- (x.pages.length<2?'':'<div class="miniTabs">'+x.pages.map(p=>btn('go:'+p,p,p===page?'soft':'')).join('')+'</div>')+(x.id?ib('miniLink:'+x.id,'copy','Copy '+x.name+' shortcut','miniCopy'):'')+'</div>'
+ const copy=x.id?ib('miniLink:'+x.id,'copy','Copy '+x.name+' shortcut','pageCopy'):''
+ const many=x.pages.length>1
+ const tabs=x.pages.map(p=>btn('go:'+p,p,p===page?'soft':'').replace('<button ',p===page?'<button aria-current="page" ':'<button ')).join('')
+ const pages=many?pageMenu(miniGlyph(x)+x.name,tabs+btn('go:My apps',icon('layout-grid',17)+'All apps'),'sections')+'<div class="pageTabs">'+tabs+'</div>':''
+ const actions=additions()
+ if(!many&&!actions)return ''
+ return '<div class="pageBar" style="--mini:'+x.color+'">'+pages+actions+(many?copy:'')+'</div>'
 }
 function miniLauncher(){
  const pins=miniPins()
@@ -41,7 +59,7 @@ function miniLauncher(){
 }
 function miniFavorites(){
  const pins=miniPins()
- return '<div class="miniPins">'+pins.map(x=>btn('go:'+x.pages[0],miniGlyph(x)+x.name,'miniShortcut')).join('')+btn('go:My apps',icon('layout-grid',18)+'My apps','outline')+ib('miniHome','settings','Customize Home')+'</div>'
+ return '<div class="miniPins">'+pins.map(x=>btn('go:'+x.pages[0],miniGlyph(x)+x.name,'miniShortcut')).join('')+ib('miniHome','settings','Customize Home')+'</div>'
 }
 function miniHomeTop(){
  return miniFavorites()+(miniShown('Morning briefing')?morningCard():'')+(miniShown('Memorization')?memoToday():'')+(miniShown('Revision notes')?revisionToday():'')+(miniShown('Daily plan')?today3():'')+(miniShown('Weekly overview')?bloomHome():'')+(miniShown('Motivation')?dailyLine():'')
@@ -72,13 +90,15 @@ function miniAction(a,id){
  change({...miniPrefs(),kind:'workspace',id:'workspace4',pins:remove?pins.filter(k=>k!==id):[...pins,id]})
  return toast(remove?'Removed from Home':'Pinned to Home')
  }
- if(a==='miniHome')return dialog('Customize Home',strip(btn('miniChoose','Favorite apps','soft'),btn('dbTools','More settings','link'))+'<h3>Widgets</h3><div class="miniChecks">'+miniWidgets.map((key,i)=>check('widget'+i,key,miniShown(key)&&!prefs()[miniHidden[key]])).join('')+'</div>',v=>{
+ if(a==='miniHome')return dialog('Customize Home',strip(btn('miniChoose','Favorite apps','soft'),btn('lifeWidgets','Arrange widgets','link'))+'<h3>Widgets</h3><div class="miniChecks">'+miniWidgets.map((key,i)=>check('widget'+i,key,miniShown(key)&&!prefs()[miniHidden[key]])).join('')+'</div>',v=>{
  const widgets=miniWidgets.filter((k,i)=>v['widget'+i])
  const next={...prefs()}
  for(const key of widgets)if(miniHidden[key])next[miniHidden[key]]=false
  change({...miniPrefs(),kind:'workspace',id:'workspace4',widgets},next)
  },'Save Home')
- if(a==='miniProfile')return dialog('Profile',profileCard()+strip(btn('settings','Account & settings','primary'),btn('miniHome','Customize Home','soft'),btn('betaPlan','Build a plan','soft'),btn('dbTools','Day tools','soft'),btn('dbWelcome','Guide','link'))+strip(btn('moreAccount','Security & backups','soft'),btn('betaFeedback','Beta feedback','soft'),btn('betaTerms','Privacy & terms','link'))+strip(btn('go:Garden','Garden','soft'),btn('go:Progress','Progress','soft'),btn('go:Insights','Insights','soft'),btn('vQuests','Daily quests','soft'),hubOwner?btn('go:Admin','Admin','soft'):''))
+ if(a==='miniProfile')return settings()
+ if(a==='miniEditProfile')return appearance(true)
+ if(['miniData','miniSupport','miniLinks'].includes(a))return settingsSubpage(a)
  if(a==='miniQuick')return dialog('Quick add','<div class="miniChecks">'+[['task','plus','Task'],['note','notebook-pen','Note'],['reminder','bell','Reminder'],['habit','sprout','Habit'],['reflect','chart-column','Check in'],['go:Focus','timer','Focus session']].map(([act,k,t])=>btn(act,icon(k,18)+t,'soft')).join('')+'</div>')
 }
 const miniHidden={'Habits':'hideHabits','Focus timer':'hideTimer','Study review':'hideReview','Reminders':'hideAlerts','Motivation':'hideQuote'}

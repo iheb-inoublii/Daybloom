@@ -90,3 +90,43 @@
 #libScroll{height:49dvh}
 #modal:has(#libReader) h2{font-size:1.05rem}
 }
+
+.tcTrack{display:block;width:100%;margin:10px 0}
+.tcStats,.tcBars{margin:12px 0}
+.tcBars{display:flex;justify-content:space-around;align-items:end;gap:4px}
+.tcBars div{text-align:center;color:var(--ink);font-size:.875rem}
+.tcBars i{display:block;background:var(--purple);width:18px;border-radius:6px;margin:4px auto}
+#tcSetup details summary,.interview summary{cursor:pointer;font-weight:650;padding:7px 0}
+#tcApp .tcCoach,#tcLog,#tcSetup,.interview,#heard{overflow-wrap:anywhere;min-width:0}
+#tcStatus,#voiceState,#heard{color:var(--ink);line-height:1.55}
+.interview textarea{width:100%;min-height:84px;font-size:1rem}
+#tcApp .tcTools{flex-wrap:wrap}
+@media(max-width:520px){#tcLog{height:clamp(170px,35dvh,350px)}#tcSetup .group{flex-direction:column}#tcSetup select{width:100%}#tcApp .tcTools button{flex:1 1 auto;padding:10px 8px}#tcComposer textarea{font-size:16px}}
+
+.tcCall{padding:10px 12px;border-radius:14px;background:var(--tint);color:var(--ink)}
+.tcCall b{font-size:.94rem}
+.tcCall small{display:block;font-size:.84rem;margin-top:6px;line-height:1.45}
+.tcCall button{min-height:44px;padding:8px 12px}
+.tcCall button[hidden],.tcCall.inCall small,.tcTalking #practiceOptions,.tcTalking .tcTools,.tcTalking textarea{display:none!important}
+.tcCall.inCall b::before{content:'';display:inline-block;width:10px;height:10px;border-radius:50%;background:#20b682;margin-right:7px}
+.tcTalking #tcLog{height:clamp(170px,42dvh,520px)}
+.tcTalking #tcStatus{font-weight:600}
+#notePreview audio{display:block;margin:10px auto}
+@media(max-width:520px){.tcCall.inCall b{flex-basis:100%}.tcCall button{flex-grow:1}.tcCall .tcTop{gap:6px}}
+
+.tcMeter{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px;color:var(--ink);font-size:.875rem;font-variant-numeric:tabular-nums}
+.tcMeter b{color:var(--purple)}
+.tcTip{font-size:.82rem;line-height:1.35}
+.tcWord{cursor:pointer;touch-action:manipulation}
+.dePC{display:grid;gap:12px;padding:12px;background:var(--tint);border-radius:14px;margin:6px 0}
+.dePC label,.dePC select{min-width:0;width:100%;margin:0}
+.dePC select{font-size:1rem}
+.dePC small{line-height:1.55}
+#practiceOptions button[hidden]{display:none!important}
+.tcWord:hover,.tcMark{background:var(--tint);color:var(--purple);text-decoration:underline;border-radius:4px}
+.tcLookup{padding:9px 12px;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);overflow-wrap:anywhere;max-height:23dvh;overflow:auto}
+.tcLookup select{width:auto;margin-left:auto;padding:6px 12px;min-height:36px}
+.tcLookup [role=status]{font-size:1.05rem}
+#tcApp:has(.tcLookup:not([hidden])) #tcLog{height:clamp(128px,25dvh,310px)}
+.tcTalking .tcTip{display:none}
+@media(max-width:520px){#tcApp{gap:7px}.tcMeter{font-size:.82rem}#tcApp:not(.tcTalking) #tcLog{height:clamp(155px,28dvh,390px)}.tcTalking #tcLog{height:36dvh}}

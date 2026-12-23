@@ -228,6 +228,7 @@ function memoStatus(text){
  if(box)box.textContent=text
 }
 function memoVoiceEnd(ticket,failed=false){
+ if(typeof tcCallEnded==='function')tcCallEnded(ticket,failed)
  const s=memoSession,l=s?.loop
  if(!l||l.ticket!==ticket||ticket!==speechTicket)return
  if(failed){s.loop=null;memoStatus('Audio unavailable. Check your voice settings.');return}

@@ -211,7 +211,10 @@ function signup(){
  entrance('<h1>Make Daybloom yours</h1><p>Signed in with ChatGPT. Use this account to keep your planner, study notes and progress together.</p>'+btn('setup','Create my profile','primary')+'<a class="auth" target="_top" href="'+outLink+'">Use another account</a>')
 }
 function profileCard(){
- return '<div class="accountLine">'+icon('circle-user-round',26)+'<div><b>'+esc(data.prefs.name||'My profile')+'</b><small>'+(profile?'@'+esc(profile.handle):'Signed in with ChatGPT')+'</small></div><a target="_top" href="'+(profile?'/welcome':outLink)+'" id="signout">Sign out</a></div>'+(profile?btn('recoveryEmail','Recovery email','link gap'):'')
+ const p=prefs(),name=p.name||'My profile'
+ const picture=p.photo&&/^data:image\/(jpeg|png|webp);base64,/.test(p.photo)?'<img alt="" src="'+esc(p.photo)+'">':esc(Array.from(name.trim())[0]?.toUpperCase()||'D')
+ const info=file?'Local profile':profile?'@'+esc(profile.handle):'Signed in with ChatGPT'
+ return btn('miniEditProfile','<span class="prefAvatar">'+picture+'</span><span class="prefIdentity"><b>'+esc(name)+'</b><small>'+info+'</small></span><span class="prefEdit">'+icon('pencil',15)+' Edit</span>','prefProfile','Edit profile')
 }
 document.addEventListener('click',async e=>{
  if(e.target.id!=='signout')return

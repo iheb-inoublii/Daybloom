@@ -52,7 +52,7 @@ function hubAdmin(){
  const chart='<div class="hubBars">'+data.map(([a,b],i)=>'<div title="'+days[i]+'"><small>'+a+'/'+b+'</small><div><i style="height:'+a/peak*96+'px"></i><i style="height:'+b/peak*96+'px"></i></div><small>'+days[i].slice(-2)+'</small></div>').join('')+'</div>'
  const size=n=>n>=1e9?(n/1e9).toFixed(2)+' GB':(n/1e6).toFixed(2)+' MB'
  return betaInbox(s)+pane('Owner overview',hubMetrics([['Accounts',u.length],['Online · 90s',count(active)],['Daybloom',count(x=>x.created)],['ChatGPT',count(x=>!x.created)]])+'<p>Updated '+new Date(now).toLocaleTimeString()+' · Online counts visible tabs with a recent check-in.</p>',refresh)+
- '<div class="hubGrid">'+pane('New signups',hubMetrics([['24 hours',sign(1)],['7 days',sign(7)],['30 days',sign(30)]])+'<p>Daybloom signups only. ChatGPT profiles have no signup date.</p><h3>Signups / active accounts</h3>'+chart+'<p>14 days · UTC · Purple for signups, teal for visits. Visits tracked from this release.</p>')+
+ hubGemma(s.gemma)+'<div class="hubGrid">'+pane('New signups',hubMetrics([['24 hours',sign(1)],['7 days',sign(7)],['30 days',sign(30)]])+'<p>Daybloom signups only. ChatGPT profiles have no signup date.</p><h3>Signups / active accounts</h3>'+chart+'<p>14 days · UTC · Purple for signups, teal for visits. Visits tracked from this release.</p>')+
  pane('Weekly retention',prior.length?'<h2>'+Math.round(retained/prior.length*100)+'% returned</h2>'+hubTrack(retained,prior.length)+'<p>'+retained+' of '+prior.length+' active in the previous 7 days returned in the latest 7 days.</p>':'<p>Waiting for activity in the prior week.</p>','')+'</div>'+
  '<div class="hubGrid">'+pane('Storage',(s.bytes?'<b>'+size(s.bytes)+' of 10 GB</b>'+hubTrack(s.bytes,1e10)+'<p>'+(s.bytes>=8e9?'⚠ Database above 80% · ':'')+size(Math.max(0,1e10-s.bytes))+' remaining</p>':'<p>Database size unavailable · 10 GB limit</p>')+'<p>File storage · '+(hubStorage||'Scan to total files and backups')+'</p>'+btn('hubFiles','Measure files','soft'))+
  pane('Backups & exports','<p>'+s.copies.n+' automatic daily copies · Latest '+(s.copies.last||'—')+'</p><p>Manual snapshot saves personal records privately in file storage. Excludes accounts, chats and uploads. Keep this page open until complete.</p><small>Last snapshot · '+(s.last?new Date(s.last).toLocaleString():'—')+'</small>'+strip(btn('hubBackup','Back up records','soft'),btn('hubExport','Export account stats','outline')))+' </div>'+
@@ -162,3 +162,12 @@ async function hubAct(a,id){
  }finally{hubWorking=false}
 }
 setInterval(()=>{if(document.hidden)return;if(page==='News'&&Date.now()-(hubNewsData?.time||0)>=900000)hubReadNews();if(page==='Admin')hubRefresh()},60000)
+
+function hubGemma(g){
+ if(!g)return ''
+ const today=g.days[0]
+ return pane('Gemma 4 · Today',hubMetrics([['Requests',g.used+' / '+g.limit],['Coach replies',today.ok],['Failed requests',today.failed],['Reported tokens',today.tokens.toLocaleString()]])+hubTrack(g.used,g.limit)+
+ '<p>'+Math.max(0,g.limit-g.used)+' shared Daybloom requests left. Resets at midnight UTC.</p>'+
+ '<details><summary>Last seven days · UTC</summary>'+g.days.map(d=>listRow(d.date,d.ok+' replies · '+d.failed+' failed · '+d.tokens.toLocaleString()+' tokens')).join('')+
+ '<small>Reply and token tracking starts with this update. Tokens are reported by the provider. For Neuron usage, open Workers AI in the <a href="https://dash.cloudflare.com/" target="_blank" rel="noopener noreferrer">Cloudflare dashboard</a>.</small></details>',btn('hubRefresh','Refresh','soft'))
+}

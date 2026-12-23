@@ -196,6 +196,7 @@ function receipt(seen,group=false,delivered=false){
 }
 function attachmentLink(a){
  if(!a)return ''
+ if(/^Voice-note\.(wav|webm|m4a)$/i.test(a.name))return btn('morePlay:'+a.id,icon('play',18)+' Voice message · '+(a.name.endsWith('.wav')?Math.max(1,Math.round((a.size-44)/32000))+'s':fileSize(a.size)),'soft')
  const image=/\.(jpe?g|png|gif|webp)$/i.test(a.name)&&/^[a-f0-9-]{36}$/.test(a.id)
  const scope=page==='Study rooms'?room?.code:chatThread
  if(/\.(mp4|mov|webm)$/i.test(a.name)&&!/^Voice-note\./.test(a.name))return btn('dbVideo:'+a.id,icon('play',18)+'Video · '+fileSize(a.size),'soft')
@@ -381,11 +382,19 @@ async function messageAction(a,id,initial){
    if(!group)await refreshSocial()
    const box=here()&&$(group?'#messages':'#dmLog')
    if(box)box.scrollTop=box.scrollHeight
-   toast(total>1?total+' pictures sent':gif?'GIF sent':'File sent')
+   toast(total>1?total+' pictures sent':gif?'GIF sent':initial?.voice?'Voice message sent':'File sent')
   })().catch(e=>{status.textContent=(total>files.length?(total-files.length)+' sent. ':'')+e.message;status.className='danger'}).finally(()=>{filePosting=submit.disabled=false;if(!direct){picker.disabled=false;caption.readOnly=false;picker.updateButton()}})
   return false
  }
  function uploadDialog(){
+ if(initial?.voice&&initial.thread===thread){
+  const file=initial.voice
+  dialog('Send voice message',blank('To '+esc(recipient)+' · '+Math.max(1,Math.round((file.size-44)/32000))+'s')+'<div id="notePreview"></div>'+field('Message (optional)','caption',before,'text','maxlength='+(group?600:1000))+'<p id="fileStatus" role="status"></p>',v=>uploadChat(file,v,preview,$('#fileStatus'),submit),'Send voice message')
+  const preview=$('#notePreview'),submit=modal.querySelector('[type=submit]')
+  preview.updateButton=()=>submit.textContent='Send voice message'
+  voicePlayer(file,preview)
+  return
+ }
 
  dialog(gif?'Send a GIF':'Send a file','<p>To <b>'+esc(recipient)+'</b>'+(group?' · Current and future room members can download it.':'')+'</p>'+
  (gif?'':btn('dbRecord',icon('video',16)+'Record video · 30s','soft'))+'<label>'+(gif?'Or upload your own GIF':'Choose a file')+'<input type="file" id="msgFile" accept="'+(gif?'image/gif,.gif':attachmentTypes)+'"></label><small>Up to 10 MB each · '+(gif?'One GIF':'Choose one file or up to 10 pictures. Paste screenshots here too. The caption goes on the first picture.')+'</small><div class="picQueue"></div>'+

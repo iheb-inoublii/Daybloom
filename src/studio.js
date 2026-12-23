@@ -17,7 +17,7 @@ const scene=roomScene
 function studio(){
  if(room?.game)return pane('Game call in progress',blank('Your microphone and camera controls are in Games.')+strip(btn('go:Games','Back to game','primary'),btn('roomHang','Leave call','outline')))
  if(room?.direct)return '<section class="card">'+title('Private call · '+esc(friendLabel(room.title)),btn('go:Friends','Friends','soft'))+'</section>'+callPanel(room)
- if(!room)return `<div class="roomIntro">${scene(0)}<div><div class="date">${icon('users')}Study together</div><h2>Find your focus together.</h2><p>Study face to face, join by audio or just type in chat.</p></div></div>
+ if(!room)return `<div class="roomIntro">${scene(0)}<div><h2>Study together</h2><p>Study face to face, join by audio or just type in chat.</p></div></div>
  ${strip(btn('betaSession',icon('calendar-days',16)+'Schedule a session','outline'),btn('dbClub','Study partners','soft'))}<div class="notelist">
  <section class="card roomtile"><i class="tileicon purple">${icon('monitor',26)}</i><h2>Create a room</h2><p>Invite up to seven other people. As admin, you control the timer, music, scenery and screen sharing.</p>${btn('roomCreate',icon('plus',18)+'Create room','primary')}</section>
  <section class="card roomtile"><i class="tileicon mint">${icon('users',26)}</i><h2>Join with a code</h2><p>Use a room code from someone who already has Daybloom access. Your own notes and progress stay private.</p>${btn('roomJoin','Join room','soft')}</section></div>

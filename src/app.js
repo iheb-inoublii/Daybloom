@@ -108,10 +108,10 @@ function render(){
  ${btn('rewards',`<div class="row"><i class="medal">${icon('trophy',22)}</i><div><b>Level ${level}</b><small>${total%100} / 100 XP</small></div>${icon('chevron-right',17)}</div>${progress(total%100)}`,'reward')}
  ${btn('settings',(prefs().photo?'<img class="miniPhoto" src="'+esc(prefs().photo)+'">':icon('circle-user-round'))+esc(data.prefs.name||'Account'),'settings')}</div></aside>
  <main><div class="wrap">${shareNotice()}<header class="row"><div class="flex">${ib('menu','menu','Menu','mobile')}<h1>${home?'Home':esc(page)}</h1></div>
- <div class="flex controls">${btn('lifeSearch','<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>','ib notification','Search Daybloom')}${btn('rewards',`<span class="fire">${icon('flame',21)}</span>${streak} <span class="wide">day${streak===1?'':'s'}</span>`,'streak','Daily streak')}${inviteBell()}${action?btn(action[0],icon('plus',19)+'<span>'+action[1]+'</span>','primary',action[1]):''}</div></header>
+ <div class="flex controls">${btn('lifeSearch','<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>','ib notification','Search Daybloom')}${btn('rewards',`<span class="fire">${icon('flame',21)}</span>${streak} <span class="wide">day${streak===1?'':'s'}</span>`,'streak','Daily streak')}${inviteBell()}${home?ib('miniHome','settings','Customize Home','homeAdjust'):''}${miniFor(page)?.pages.length===1?ib('miniLink:'+miniFor(page).id,'copy','Copy '+page+' shortcut','ib notification'):''}${action?btn(action[0],icon('plus',19)+'<span>'+action[1]+'</span>','primary',action[1]):''}</div></header>
  ${!online?'<div class="banner">Offline · Changes queued on this device. '+btn('retry','Retry')+'</div>':''}
  ${alerts.length?'<div class="banner">'+icon('bell')+esc(alerts[0]) +ib('dismiss','x','Dismiss')+'</div>':''}
- <div id="musicBar"></div>${miniHeader()}${additions()}${pages[page]()}${page==='Phone break'?phoneExtra():''}${mobileDock()}${guideButton()}
+ <div id="musicBar"></div>${miniHeader()}${pages[page]()}${page==='Phone break'?phoneExtra():''}${mobileDock()}${guideButton()}
  </div></main>`
  for(const key of openStages){const el=document.getElementById(key);if(el)el.open=true}
  if(room){syncSound();paintMusicStrip()}
@@ -148,11 +148,12 @@ function planner(){
  <section class="card gap">${title('Unfinished from earlier days')}${taskRows(all('task').filter(t=>!t.done&&t.date<date).sort((a,b)=>b.date.localeCompare(a.date)))}</section>`
 }
 function dialog(t,content,submit,save='Save',id=''){
+ const fromSettings=modal.open&&modal.querySelector('.prefHub')&&t!=='Settings'
  if(typeof memoExit==='function')memoExit()
  if(interviewSession)endInterview()
  if(modal.contains($('#toast')))document.body.appendChild($('#toast'))
  if(modal.querySelector?.('#phoneRing')?.id==='phoneRing')document.body.appendChild($('#phoneRing'))
- modal.innerHTML=`<form><div class="row heading"><h2>${t}</h2>${ib('close','x','Close')}</div>${content}
+ modal.innerHTML=`<form><div class="row heading">${fromSettings?ib('settings','chevron-left','Back to settings'):''}<h2>${t}</h2>${ib('close','x','Close')}</div>${content}
  ${submit?`<footer>${id?ib('delete:'+id,'trash-2','Delete','danger'):''}<button class="primary" type="submit">${save}</button></footer>`:''}</form>`
  draftSubmit=submit
  if(!modal.open)modal.showModal()
@@ -210,7 +211,7 @@ function focusCard(){
 }
 function focusPage(){
  let list=all('focus').filter(x=>x.date===day()).sort((a,b)=>b.at-a.at)
- return `<div class="zen"><div class="tools" style="justify-content:flex-end;margin-bottom:12px">${btn('moreBlocker',icon('shield-check',16)+'<span id="blockerState">Set up website blocker</span>','soft')}${alertLabel()}</div>${focusCard()}<section class="card gap">${title("Today's sessions",'<b>'+duration(list.length*25)+'</b>')}
+ return `<div class="zen">${focusCard()}<section class="card gap">${title("Today's sessions",'<b>'+duration(list.length*25)+'</b>')}
  ${list.map(x=>'<div class="line">'+icon('circle-check')+esc(x.name)+'<small>'+new Date(x.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+'</small></div>').join('')||empty('headphones','Ready when you are','Take a 5-minute break after each focus session and 15 minutes after four.')}</section></div>`
 }
 // The v2 extension accepts one deadline and rejects older revisions. Share
@@ -433,9 +434,9 @@ function cards(note,pictures){
 }
 function notes(){
  let list=all('note').reverse(),setAll=list.flatMap(cards)
- return revisionShortcut()+recallDashboard(setAll)+`<div class="notelist">
- ${list.map(n=>{let set=cards(n);return `<section class="card">${title(chip(n.cat),ib('note:'+n.id,'pencil','Edit note'))}<h2>${esc(n.name)}</h2><div class="note">${esc(n.body)}</div><p>${set.filter(c=>c.level>=3).length} / ${set.length} memorized</p>
- <div class="row wrapline">${btn('studyPics:'+n.id,'Image answers','soft')}${btn('note:'+n.id,'Open note','link')}${btn('quiz:'+n.id,icon('brain')+'Quiz me','soft')}</div></section>`}).join('')||empty('book-open','Write a note to make your first quiz.')}</div>`
+ return recallDashboard(setAll)+`<div class="notelist">
+ ${list.map(n=>{let set=cards(n);return `<section class="card">${title(chip(n.cat))}<h2>${esc(n.name)}</h2><div class="note">${esc(n.body)}</div><p>${set.filter(c=>c.level>=3).length} / ${set.length} memorized</p>
+ <div class="row wrapline">${btn('studyPics:'+n.id,'Image answers','soft')}${btn('note:'+n.id,'Open note','link')}${btn('quiz:'+n.id,icon('brain')+'Quiz me','soft')}</div></section>`}).join('')}</div>`
 }
 function noteForm(id){
  const n=find(id),owner=id||uid(),initial=all('quizPicture').filter(p=>p.owner===owner),draft=new Map()
@@ -527,8 +528,37 @@ function rewards(){
  let {level,streak,total}=score()
  dialog('Your rewards','<div class="question">'+icon('trophy',40)+'<h2>Level '+level+' · '+total+' XP</h2>'+progress(total%100)+'<p>'+streak+' day streak · '+(100-total%100)+' XP to level up</p></div>'+strip(btn('go:Garden','Visit garden','primary'),btn('groveLedger','XP breakdown','soft'))+'<p>Earn 10 XP per completed task, 20 per focus session and 5 for each recalled card, exercise entry, daily weigh-in, completed habit or phone break.</p>'+[[10,'sprout','First steps'],[100,'award','Building momentum'],[250,'flame','On fire'],[500,'mountain','Peak performer'],[1000,'gem','Daybloom champion']].map(([n,i,t])=>'<div class="line">'+icon(total>=n?i:'lock')+t+'<small>'+(total>=n?'Unlocked':n+' XP')+'</small></div>').join(''))
 }
+function settingsItem(action,glyph,label,value=''){
+ return btn(action,icon(glyph,19)+'<span>'+label+'</span>'+(value?'<small>'+esc(value)+'</small>':'')+icon('chevron-right',16),'prefItem')
+}
+function settingsGroup(label,content){
+ return content?'<section class="prefSection"><h3>'+label+'</h3><div class="prefList">'+content+'</div></section>':''
+}
 function settings(){
- dialog('Account & settings',profileCard()+strip(btn('miniHome','Customize Home','soft'),btn('dbWelcome','Getting started','soft'),btn('amToggle',prefs().hideHelper?'Show help chat':'Hide help chat','soft'))+(!profile&&!file&&(hubOwner||location.hash==='#owner')?btn(hubOwner?'go:Admin':'hubClaim',hubOwner?'Admin dashboard':'Owner setup','outline'):'')+strip(btn('rewards','Rewards','soft'),btn('dbPrivacy','Privacy','soft'))+quickSettings()+field('First name (optional)','name',data.prefs.name,'text','maxlength=24')+'<p>'+(file?'Local copy · Data stays in this browser.':online?'Private workspace · Syncs across your signed-in devices.':'Offline · Changes queued.')+'</p>'+btn('notifications',icon('bell')+'Browser alerts','soft')+'<p>Set up background alerts separately on each device. Calendar downloads are available in Reminders.</p>'+ (Object.values(data).some(x=>x.example)?btn('clear','Remove starter examples','outline'):'')+'<p>Download a personal copy of all your records.</p>'+btn('export',icon('download',16)+'Export data','outline')+strip(profile?btn('vDelete','Delete account','danger'):''),v=>change({...data.prefs,name:v.name}),'Save settings')
+ const p=prefs(),row=settingsItem
+ const owner=!profile&&!file&&(hubOwner||location.hash==='#owner')
+ const personal=row('moreCustomize','sun-moon','Appearance',p.mode||'Automatic')+
+ row('miniHome','layout-grid','Customize Home')+row('notifications','bell','Notifications & sounds')+
+ (profile?row('lifeOffline','cloud-off','Offline planner'):'')
+ const accountRows=row('dbPrivacy','lock','Privacy & sharing')+
+ (!file?row('moreAccount','shield-check','Security & backups'):'')+
+ row('miniData','folders','Manage data')+
+ (owner?row(hubOwner?'go:Admin':'hubClaim','chart-column',hubOwner?'Admin dashboard':'Owner setup'):'')
+ dialog('Settings','<div class="prefHub">'+profileCard()+
+ (file||!online?'<small class="prefNotice">'+(file?'Local copy on this device':'Offline · Changes queued')+'</small>':'')+
+ settingsGroup('Preferences',personal+row('miniLinks','star','Personal shortcuts'))+settingsGroup('Account',accountRows)+
+ '<div class="prefBottom">'+btn('miniSupport','Help & feedback','link')+
+ (!file?'<a target="_top" id="signout" href="'+esc(profile?'/welcome':outLink)+'">Sign out</a>':'')+'</div></div>')
+}
+function settingsSubpage(a){
+ const row=settingsItem
+ if(a==='miniSupport')return dialog('Help & feedback','<div class="prefList">'+row('dbWelcome','book-open','Getting started')+
+ row('amToggle','message-circle',prefs().hideHelper?'Show help chat':'Hide help chat')+
+ row('betaFeedback','messages-square','Send feedback')+row('betaTerms','file-text','Privacy & terms')+'</div>')
+ if(a==='miniData')return dialog('Manage data','<div class="prefList">'+row('export','download','Export data','JSON')+
+ (Object.values(data).some(x=>x.example)?row('clear','trash-2','Remove starter examples'):'')+'</div>'+
+ (profile?'<div class="prefBottom">'+btn('vDelete','Delete account','danger')+'</div>':''))
+ if(a==='miniLinks')return dialog('Personal shortcuts','<div class="prefList">'+row('go:Garden','sprout','Garden & rewards')+row('go:Progress','chart-column','Progress')+row('go:Insights','lightbulb','Insights')+row('vQuests','target','Daily quests')+row('betaPlan','calendar-days','Build a plan')+row('dbTools','list-checks','Day tools')+'</div>')
 }
 document.addEventListener('change',e=>{
  if(e.target.name==='studyFocus')change({...timer(),study:e.target.checked})
@@ -627,7 +657,7 @@ document.addEventListener('click',async e=>{
   if(a==='note')noteForm(id)
  if(a==='quiz')return recallStart(id==='due'?all('note').flatMap(cards):cards(x),id==='due'?'due':'all')
  if(a==='reveal')return showCard('show')
- if(a==='buddyVisit')return dialog(esc(groveFriend(groveCurrent()).name),'<div style="width:120px;margin:auto">'+grovePet(groveCurrent(),groveFriend(groveCurrent()).bond)+'</div>'+strip(btn('go:Garden','Visit garden','primary'),btn('grovePick','Switch pet','soft')))
+ if(a==='buddyVisit')return dialog(esc(groveFriend(groveCurrent()).name),'<div style="width:120px;margin:auto">'+grovePet(groveCurrent(),groveFriend(groveCurrent()).bond)+'</div>'+strip(btn('go:Garden','Visit garden','primary'),btn('grovePick','Switch pet','soft'))+strip(btn('groveMeal','Feed','soft'),btn('grovePlay','Play','soft'),btn('groveWalk','Explore','soft'),btn('groveRest','Rest','soft')))
  if(a.startsWith('sp')&&/^sp[A-Z]/.test(a))return spAction(a,id).catch(spError)
  if(a.startsWith('tunes'))return tunesAction(a)
  if(a.startsWith('grove'))return groveAction(a,id)

@@ -84,7 +84,7 @@ async function friendsApi(req,db,owner,key,path,env,ctx){
    await sql("UPDATE circle_edges SET state='active' WHERE thread=? AND state='pending' AND sender<>?",edge.thread,key).run()
   }else if(op==='remove'||op==='block'){
    const action=op==='block'?sql("UPDATE circle_edges SET state='blocked',sender=? WHERE thread=? AND state<>'blocked'",key,edge.thread):sql("DELETE FROM circle_edges WHERE thread=? AND (state<>'blocked' OR sender=?)",edge.thread,key)
-   await db.batch([action,...(op==='block'?[sql("DELETE FROM chat_members WHERE member=? AND thread IN (SELECT thread FROM chat_members WHERE member=?)",key,them.id)]:[]),sql("DELETE FROM study_rooms WHERE json_extract(body,'$.direct')=?",edge.thread),sql('DELETE FROM circle_chat WHERE thread=?',edge.thread),sql('UPDATE room_files SET expires=0 WHERE path GLOB ?', '/api/files/'+edge.thread+'/message/*')])
+   await db.batch([sql('DELETE FROM garden_playdates WHERE thread=?',edge.thread),action,...(op==='block'?[sql("DELETE FROM chat_members WHERE member=? AND thread IN (SELECT thread FROM chat_members WHERE member=?)",key,them.id)]:[]),sql("DELETE FROM study_rooms WHERE json_extract(body,'$.direct')=?",edge.thread),sql('DELETE FROM circle_chat WHERE thread=?',edge.thread),sql('UPDATE room_files SET expires=0 WHERE path GLOB ?', '/api/files/'+edge.thread+'/message/*')])
    await cleanFiles(env).catch(()=>{})
   }else if(op==='dismissCall'&&edge.state==='active'&&b.thread===edge.thread&&Number.isSafeInteger(b.seq)){
    await sql("UPDATE circle_chat SET details=json_set(details,'$.dismissed',1) WHERE thread=? AND seq=? AND sender<>? AND json_extract(details,'$.call')='missed'",edge.thread,b.seq,key).run()
