@@ -16,6 +16,7 @@
 | 96 | [af78765](https://github.com/iheb-inoublii/Daybloom/commit/af78765) | Grouped account settings |
 | 97 | [d72eec5](https://github.com/iheb-inoublii/Daybloom/commit/d72eec5) | Compact navigation, Tools menus and collapsible filters |
 | 98 | [48f8d83](https://github.com/iheb-inoublii/Daybloom/commit/48f8d83) | Home reflections with 91 original quotes, seven illustrated themes and four-hour rotation |
+| 99 | [8009ad4](https://github.com/iheb-inoublii/Daybloom/commit/8009ad4) | Mr White match length, randomized roles and starters, word history, scoring and collapsible phone chat |
 
 ### Launch milestones
 

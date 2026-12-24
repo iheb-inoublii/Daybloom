@@ -1,5 +1,15 @@
 # Using Daybloom
 
+## Mr White
+
+Open **My apps → Connect → Games → Mr White**. The host chooses 1–10 rounds in the lobby (default 3). Invite 3–8 players including the host, then select **Start game**.
+
+Each round draws a secret word and a new random role assignment. The same player can be Mr White twice in succession. A random player starts each clue pass, excluding the previous starter. Give one clue each, then vote. If an insider leaves by vote and more than two players remain, keep the same word for another pass. A caught Mr White has one final guess. Mr White wins by guessing correctly or surviving to the last two. Each winner earns one point.
+
+The host can advance during the results screen or wait 12 seconds. All players return for the next round. Replays in the same room remember used words until the 800-word pool runs out. New rooms have independent histories.
+
+On phones, tap **Show chat** or **Hide chat**. Use **Send clue** for clues. Round clues stay visible in the game panel even with chat closed.
+
 ## Home reflections
 
 The illustrated card under your greeting follows a four-hour schedule. Reopening Home during the same window keeps the current quote. Tap the circular arrow for another quote immediately or the target to open Life Missions. The sequence cycles through 91 different quotes. To show or hide the card, open **Account & settings → Customize Home**, toggle **Motivation** and select **Save Home**.
