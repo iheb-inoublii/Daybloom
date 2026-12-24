@@ -1,6 +1,6 @@
 const arcadeGames=[
  ['Werewolf','🌙',4,'Find the hidden wolf before the village falls.','At night, the wolf picks a victim and the seer checks one player. Discuss and vote by day. The wolf wins with two survivors. Ties trigger a new vote.'],
- ['Mr White','🕵️',3,'Give a clue. Spot who never saw the word.','Everyone except Mr White knows the same word. Give one clue each, then vote. If caught, Mr White has one guess to win. Otherwise survive to the last two.'],
+ ['Mr White','🕵️',3,'Give a clue. Spot who never saw the word.','Give one clue each, then vote. Only Mr White lacks the word. Survive to the last two or guess correctly when caught to win. Each winning player earns a point. Every round has a new word and a fresh role draw.'],
  ['Petal Rush','🌸',2,'Match colors and symbols. Race to an empty hand.','Match the flower color or the symbol. Exact pairs leave together. Sun gives another turn. Rain makes the next player draw one. Draw to pass. Clear your hand first.'],
  ['Sketch Sprint','🎨',2,'Draw a secret word while friends race to guess.','Everyone draws once per round. Each turn gets a different random English prompt. Draw without writing letters. The first correct guess earns 10 points and the artist gets 5.'],
  ['Bent Walad','🔤',2,'One letter, seven categories. Play in Arabic or Latin script.','Fill a girl’s name, boy’s name, animal, plant, object, country and job starting with the letter. First complete row stops everyone. Unique answers earn 10, shared answers 5. The host can reject invalid answers before scoring. Five rounds.'],
@@ -8,6 +8,7 @@ const arcadeGames=[
  ['Crowd Call','💬',2,'Would you rather? Predict the group favorite.','Pick one option in secret. Everyone on the majority side gets one point. Both groups score on a tie. Five rounds.'],
  ['Word Twist','🧩',2,'Unscramble the letters before your friends.','Type the original English word. The first correct answer earns 10 points. Five rounds.']
 ]
+let arcadeChatOpen=false
 let arcadeRoom=null,arcadeCode='',arcadeDraft={},arcadeLine=null,arcadeInk=0,arcadeDelay=0,arcadePending=Promise.resolve(),arcadeSyncing=false,arcadeOffset=0,arcadeTick=0
 const arcadeColors=['#24223d','#e04165','#4171df','#078667','#ee9c19','#ffffff']
 const arcadeStore=()=> 'gameRoom:'+account
@@ -28,7 +29,7 @@ function arcadeEnter(game,code){
  },join?'Join room':'Create room')
 }
 function arcadeStoreRoom(g){
- if(!g||arcadeCode!==g.code)gameCallNames=[]
+ if(!g||arcadeCode!==g.code){gameCallNames=[];arcadeChatOpen=false}
  arcadeRoom=g;arcadeCode=g?.code||''
  if(!g&&room?.game)gameCallEnd()
  if(g&&room?.game===g.code&&onCall())applyGameSilence()
@@ -50,7 +51,7 @@ function arcadeRequest(move,value,extra={}){
  const status=$('#arSync');if(status)status.textContent='Connected'
  if(v.callers){gameCallNames=v.callers;gameCallPaint()}
  if(v.same)return
- if(v.left||arcadeRoom?.step!==v.step){arcadeDraft={};arcadeLine=null;clearTimeout(arcadeDelay)}
+ if(v.left||arcadeRoom?.step!==v.step){arcadeDraft=v.phase==='lobby'&&arcadeRoom?.phase==='lobby'&&v.game===arcadeRoom.game&&v.code===arcadeRoom.code?arcadeDraft:{};arcadeLine=null;clearTimeout(arcadeDelay)}
  arcadeStoreRoom(v.left?null:v)
  if(!arcadeLine||!arcadeRoom)arcadePaint()
  }catch(e){
@@ -74,18 +75,19 @@ function arcadePaint(){
 }
 function arcadeBoard(){
  const g=arcadeRoom,[name,emoji,min,,rules]=arcadeGames[g.game],host=g.me===0,ps=g.players
- const people=ps.map((p,i)=>'<div class="arPlayer '+(p.out?'arOut':g.turn===i&&g.phase!=='end'?'arTurn':'')+'"><b>'+esc(p.name)+(i===g.me?' (you)':'')+'</b><small>'+[i===0?'Host':'',p.out?'Out':p.voted?'Voted':'',p.role||'',g.phase==='cards'?p.count+' cards':g.game>2?p.score+' pts':'',p.choice!=null?esc(g.question.split('|')[p.choice]):''].filter(Boolean).join(' · ')+'</small>'+(host&&i&&g.phase==='lobby'?arcadeButton('Kick:'+i,'Remove','link'):'')+'</div>').join('')
+ const people=ps.map((p,i)=>'<div class="arPlayer '+(p.out?'arOut':g.turn===i&&g.phase!=='end'?'arTurn':'')+'"><b>'+esc(p.name)+(i===g.me?' (you)':'')+'</b><small>'+[i===0?'Host':'',p.out?'Out':p.voted?'Voted':'',p.role||'',g.phase==='cards'?p.count+' cards':g.game===1||g.game>2?p.score+' pts':'',p.choice!=null?esc(g.question.split('|')[p.choice]):''].filter(Boolean).join(' · ')+'</small>'+(host&&i&&g.phase==='lobby'?arcadeButton('Kick:'+i,'Remove','link'):'')+'</div>').join('')
  const waiting=g.phase==='lobby',over=g.phase==='end'
  const lobby='<div class="arCenter"><div class="arEmblem">'+emoji+'</div><h2>'+name+'</h2><p>'+rules+'</p><p>'+ps.length+' / 8 players · '+(ps.length<min?'Need '+(min-ps.length)+' more':'Ready to play')+'</p>'+
- (host?(g.game===4?select('Alphabet','arAlpha',['Arabic · العربية','Latin · ABC'],arcadeDraft.alpha):g.game===3?select('How many rounds?','arCycles',Array.from({length:10},(_,i)=>(i+1)+' · '+((i+1)*ps.length)+' turns total'),(arcadeDraft.cycles||1)+' · '+((arcadeDraft.cycles||1)*ps.length)+' turns total'):'')+
+ (host?(g.game===4?select('Alphabet','arAlpha',['Arabic · العربية','Latin · ABC'],arcadeDraft.alpha):g.game===1?select('How many rounds?','arCycles',Array.from({length:10},(_,i)=>String(i+1)),String(arcadeDraft.cycles||3)):g.game===3?select('How many rounds?','arCycles',Array.from({length:10},(_,i)=>(i+1)+' · '+((i+1)*ps.length)+' turns total'),(arcadeDraft.cycles||1)+' · '+((arcadeDraft.cycles||1)*ps.length)+' turns total'):'')+
  (ps.length>=min?arcadeButton('Start','Start game','primary'):'')+'<details><summary>Change game</summary>'+strip(...arcadeGames.map(([n,e],i)=>arcadeButton('Select:'+i,e+' '+n)))+'</details>':blank('Waiting for the host to start.'))+'</div>'
  return '<section class="card arTop">'+title(emoji+' '+name,arcadeButton('Leave','Leave','outline'))+'<div class="arFlex"><small id="arSync">Connected</small>'+arcadeButton('Copy','Code · '+g.code+' '+icon('copy',15))+(waiting?arcadeButton('Invite','Invite friends','primary')+arcadeButton('Share','Share','outline'):'')+'</div></section>'+
  '<div class="arLayout"><section class="card arMain">'+(waiting?lobby:
- '<div class="arFlex"><b>Round '+(g.game===3?Math.ceil(g.round/ps.length)+' / '+(g.cycles||1)+' · Turn '+(g.turn+1)+' / '+ps.length:g.round)+'</b><b id="arClock"></b>'+arcadeButton('Rules','Rules','link')+'</div>'+
- (over?'<div class="arCenter"><div class="arEmblem">🏆</div><h2>'+esc(g.summary)+'</h2>'+(g.word?'<p>Answer · '+esc(g.word)+'</p>':'')+(host?arcadeButton('Reset','Play again or switch games','primary'):blank('Waiting for the host to reopen the lobby.'))+'</div>':arcadeStage(g)))+
+ '<div class="arFlex"><b>Round '+(g.game===3?Math.ceil(g.round/ps.length)+' / '+(g.cycles||1)+' · Turn '+(g.turn+1)+' / '+ps.length:g.game===1?g.round+' / '+(g.cycles||1):g.round)+'</b><b id="arClock"></b>'+arcadeButton('Rules','Rules','link')+'</div>'+
+ (over?'<div class="arCenter"><div class="arEmblem">🏆</div><h2>'+esc(g.summary)+'</h2>'+(g.word&&g.game!==1?'<p>Answer · '+esc(g.word)+'</p>':'')+(host?arcadeButton('Reset','Play again or switch games','primary'):blank('Waiting for the host to reopen the lobby.'))+'</div>':arcadeStage(g)))+
+ (g.game===1&&g.clues?.length?'<div class="arClues"><h3>Round clues</h3>'+g.clues.map(c=>'<div><b>'+esc(c.name)+'</b> · '+esc(c.text)+'</div>').join('')+'</div>':'')+
  (!waiting&&!over&&host?arcadeButton('Confirm','Return everyone to lobby','link'):'')+'</section><div class="stack"><section class="card"><h3>Players · '+ps.length+'</h3><div class="arPeople">'+people+'</div></section>'+
- '<section class="card"><h3>Game chat</h3><div id="arLog">'+(g.chat.map(m=>'<div class="'+(m.name?'':'arNews')+'">'+(m.name?'<b>'+esc(m.name)+'</b> · ':'')+esc(m.text)+'</div>').join('')||blank('Say hello to your group.'))+'</div>'+
- (g.phase==='night'?blank('Night · Chat, microphones and cameras are paused.'):ps[g.me].out&&!over?blank('Spectating this round.'):arcadeField('chat','Message','Send'))+'</section></div></div>'
+ '<section class="card arChatCard"><h3>Game chat</h3><button type="button" class="arChatSwitch" data-action="arcToggleChat" aria-controls="arChatBody" aria-expanded="'+arcadeChatOpen+'">'+icon('message-circle',18)+(arcadeChatOpen?'Hide chat':'Show chat')+icon('chevron-down',16)+'</button><div id="arChatBody"><div id="arLog">'+(g.chat.map(m=>'<div class="'+(m.name?'':'arNews')+'">'+(m.name?'<b>'+esc(m.name)+'</b> · ':'')+esc(m.text)+'</div>').join('')||blank('Say hello to your group.'))+'</div>'+
+ (g.phase==='night'?blank('Night · Chat, microphones and cameras are paused.'):ps[g.me].out&&!over?blank('Spectating this round.'):arcadeField('chat','Message','Send'))+'</div></section></div></div>'
 }
 function arcadeField(k,h,label){
  return '<div class="arFlex"><input id="ar'+k+'" data-ar="'+k+'" value="'+esc(arcadeDraft[k]||'')+'" placeholder="'+h+'" aria-label="'+h+'" maxlength="120" autocomplete="off">'+arcadeButton(k,label,'primary')+'</div>'
@@ -189,6 +191,12 @@ function arcadeInvitation(text){
 }
 async function arcadeClick(a,id){
  const g=arcadeRoom
+ if(a==='arcToggleChat'){
+  arcadeChatOpen=!arcadeChatOpen
+  arcadePaint()
+  document.querySelector('.arChatSwitch')?.focus({preventScroll:true})
+  return
+ }
  if(a==='arcAccept'){
   goto('Games')
   if(arcadeCode&&arcadeCode!==id)return toast('Leave your current game before joining another.')
@@ -232,7 +240,7 @@ async function arcadeClick(a,id){
  catch{dialog('Share game',blank(esc(invite))+field('Game code','copyGame',g.code,'text','readonly'))}
  return
  }
- if(a==='arcStart'&&arcadeRoom.game===3)return arcadeRequest('start',null,{cycles:parseInt(document.querySelector('[name="arCycles"]').value,10)})
+ if(a==='arcStart'&&[1,3].includes(arcadeRoom.game))return arcadeRequest('start',null,{cycles:parseInt(document.querySelector('[name="arCycles"]').value,10)})
  if(a==='arcStart')return arcadeRequest('start',document.querySelector('[name="arAlpha"]')?.value.startsWith('Arabic')?'ar':'latin')
  if(a==='arcColor'){arcadeInk=+id;return arcadePaint()}
  if(a==='arcStop'){clearTimeout(arcadeDelay);return arcadeRequest('stop',arcadeCells())}

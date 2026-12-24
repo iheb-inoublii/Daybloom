@@ -102,6 +102,49 @@ for(let game=0;game<8;game++){
  console.log('PASS',game,current.summary)
 }
 await action(0,'reset')
+await action(0,'select',1)
+await action(0,'start',null,{cycles:11},400)
+const whiteSeen=new Set(),roles=[]
+let previousStarter
+for(let replay=0;replay<2;replay++){
+ await action(0,'start',null,{cycles:10})
+ for(let r=1;r<=10;r++){
+  const {word,players}=raw(),spy=players.findIndex(p=>p.role==='Mr White')
+  assert.equal(current.round,r)
+  assert(!whiteSeen.has(word))
+  whiteSeen.add(word)
+  assert.equal(players.filter(p=>p.role==='Mr White').length,1)
+  assert(!players.some(p=>p.out))
+  roles.push(spy)
+  if(roles.length>=3)assert(new Set(roles.slice(-3)).size>1)
+  assert.equal(current.clues.length,0)
+  for(let pass=0;pass<2;pass++){
+   const state=raw(),alive=state.players.flatMap((p,i)=>p.out?[]:[i])
+   const privateView=await action(spy,'poll')
+   assert(!privateView.word&&!privateView.whiteWords&&!privateView.whiteRoles&&!privateView.whiteOrder)
+   assert.notEqual(current.turn,previousStarter)
+   previousStarter=current.turn
+   const turns=new Set()
+   while(current.phase==='clue'){
+    assert(!turns.has(current.turn))
+    turns.add(current.turn)
+    await action(current.turn,'answer','123')
+   }
+   assert.deepEqual(turns,new Set(alive))
+   assert.equal(current.clues.length,pass?7:4)
+   const target=pass?spy:alive.find(i=>i!==spy)
+   for(const i of alive)await action(i,'vote',i===target?alive.find(j=>j!==i):target)
+   assert.equal(current.round,r)
+  }
+  assert.equal(current.phase,'last')
+  await action(spy,'answer',r%2?word:'incorrect guess')
+  assert.equal(current.phase,r===10?'end':'reveal')
+  assert.equal(current.players.reduce((sum,p)=>sum+p.score,0),Math.ceil(r/2)+3*Math.floor(r/2))
+  if(r<10)await action(0,'next')
+ }
+ await action(0,'reset')
+}
+console.log('PASS Mr White rounds, turn order, roles, private words, scoring and replays')
 await action(0,'select',3)
 await action(0,'start',null,{cycles:11},400)
 await action(1,'start',null,{cycles:2},400)
