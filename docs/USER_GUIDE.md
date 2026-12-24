@@ -1,5 +1,9 @@
 # Using Daybloom
 
+## Sketch Sprint
+
+During your drawing turn, select **Expand** beside the secret word. Turn your phone sideways for more width. Choose **Zoom 2×** for details, then **Move canvas** and drag to reposition the view. Choose **Resume drawing** to paint again. **Fit canvas** shows the whole drawing. **Done** or Escape returns to the game without ending your turn. The timer keeps running throughout.
+
 ## Mr White
 
 Open **My apps → Connect → Games → Mr White**. The host chooses 1–10 rounds in the lobby (default 3). Invite 3–8 players including the host, then select **Start game**.
