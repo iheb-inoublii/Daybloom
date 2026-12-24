@@ -85,9 +85,45 @@ function nextSketch(g){
  g.sketchHistory=[...seen]
  return word
 }
+// Private room history survives replays. Only the current public clues cross partyView.
+function whitePass(g){
+ const alive=g.players.flatMap((p,i)=>p.out?[]:[i])
+ const start=pickParty(alive.filter(i=>g.players[i].key!==g.whiteStarter))
+ g.whiteStarter=g.players[start].key
+ const pos=alive.indexOf(start)
+ g.whiteOrder=alive.slice(pos).concat(alive.slice(0,pos))
+ nextClue(g)
+}
+function whiteRound(g){
+ for(const p of g.players)delete p.out
+ const last=g.whiteRoles||[]
+ const spy=pickParty(g.players.filter(p=>last.length<2||!last.every(k=>k===p.key)))
+ g.whiteRoles=[...last,spy.key].slice(-2)
+ for(const p of g.players)p.role=p===spy?'Mr White':'Insider'
+ const history=g.whiteWords||[]
+ if(history.length>=sketchWords.length)history.splice(0,history.length-20)
+ const seen=new Set(history)
+ g.word=pickParty(sketchWords.filter(w=>!seen.has(w)))
+ g.whiteWords=[...history,g.word]
+ g.clues=[]
+ delete g.summary
+ whitePass(g)
+}
+function whiteResult(g,won){
+ const spy=g.players.find(p=>p.role==='Mr White')
+ for(const p of g.players)if((p===spy)===won)p.score++
+ g.summary=(won?'Mr White wins':'The insiders win')+' · '+spy.name+' was Mr White · '+g.word
+ partyNotice(g,g.summary)
+ delete g.turn
+ if(g.round<(g.cycles||1))return partyPhase(g,'reveal',12)
+ partyScore(g,g.summary)
+}
 function partyReset(g,game){
  const fresh={game,phase:'lobby',step:g.step+1,chat:[],round:0,removed:g.removed||[],players:g.players.map(({key,name})=>({key,name,score:0}))}
  // Keep drawing history private across replays in the same room.
+ fresh.whiteWords=g.whiteWords||[]
+ fresh.whiteRoles=g.whiteRoles||[]
+ fresh.whiteStarter=g.whiteStarter
  fresh.sketchHistory=g.sketchHistory??(g.game===3?g.used:[])??[]
  for(const k of Object.keys(g))delete g[k]
  Object.assign(g,fresh)
@@ -104,14 +140,7 @@ function partyRound(g){
    for(const p of ps)p.role=p===wolf?'Wolf':p===seer?'Seer':'Villager'
   }
   partyPhase(g,'night',60);break
- case 1:
-  if(g.round===1){
-   g.word=pickParty(partyWords)
-   const spy=pickParty(ps)
-   for(const p of ps)p.role=p===spy?'Mr White':'Insider'
-  }
-  g.turn=ps.findIndex(p=>!p.out)
-  partyPhase(g,'clue',50);break
+ case 1:return whiteRound(g)
  case 2:
   g.deck=[]
   for(let i=0;i<3;i++)for(const suit of ['Rose','Lake','Leaf','Honey'])for(const n of [1,2,3,4,5,6,'Sun','Rain'])g.deck.push(suit+' '+n)
@@ -165,7 +194,8 @@ function partyVote(g){
   partyPhase(g,'last',30);return
  }
  target.out=true
- if(alive.length<=3)return partyEnd(g,g.game===0?'The wolf wins':'Mr White wins')
+ if(g.game===1)return alive.length<=3?whiteResult(g,true):whitePass(g)
+ if(alive.length<=3)return partyEnd(g,'The wolf wins')
  partyRound(g)
 }
 function partyNight(g){
@@ -176,7 +206,7 @@ function partyNight(g){
  partyPhase(g,'vote',100)
 }
 function nextClue(g){
- g.turn=g.players.findIndex((p,i)=>i>g.turn&&!p.out)
+ g.turn=g.whiteOrder?(g.whiteOrder.shift()??-1):g.players.findIndex((p,i)=>i>g.turn&&!p.out)
  partyPhase(g,g.turn<0?'vote':'clue',65)
 }
 function partyChoice(g){
@@ -206,7 +236,7 @@ function partyExpire(g){
  case 'cards':return partyPass(g)
  case 'night':return partyNight(g)
  case 'clue':return nextClue(g)
- case 'last':return partyEnd(g,'The insiders win')
+ case 'last':return whiteResult(g,false)
  case 'vote':return partyVote(g)
  case 'table':return partyTable(g)
  case 'choice':return partyChoice(g)
@@ -217,7 +247,7 @@ function partyExpire(g){
 function partyView(g,key,code,rev){
  const me=g.players.findIndex(p=>p.key===key),p=g.players[me],end=g.phase==='end',table=g.phase==='review'||end
  const {game,phase,step,round,turn,chat,summary,letter,question,arabic,top,lines,until}=g
- return {code,rev,me,game,phase,step,round,turn,cycles:g.cycles,chat,summary,letter,question,arabic,top,lines,until,now:Date.now(),
+ return {code,rev,me,game,phase,step,round,turn,cycles:g.cycles,clues:g.clues,chat,summary,letter,question,arabic,top,lines,until,now:Date.now(),
   role:p.role,hand:p.hand,answers:p.answers,choice:p.choice,vision:p.vision,vote:p.vote,
   word:end||game===1&&p.role==='Insider'||phase==='draw'&&turn===me?g.word:undefined,
   players:g.players.map(x=>({name:x.name,score:x.score,out:x.out,count:x.hand?.length,role:end?x.role:undefined,
@@ -239,11 +269,11 @@ function partyMove(g,me,b){
   }
   if(a==='select'&&Number.isInteger(n)&&partyMin[n])return partyReset(g,n)
   if(a==='start'&&ps.length>=partyMin[g.game]){
-   if(g.game===3){
+   if(g.game===3||g.game===1){
     const cycles=b.cycles??1
     if(!Number.isInteger(cycles)||cycles<1||cycles>10)throw Error('Choose 1 to 10 rounds.')
     g.cycles=cycles
-    if((g.sketchHistory?.length||0)+cycles*ps.length>sketchWords.length)g.sketchHistory=[]
+    if(g.game===3&&(g.sketchHistory?.length||0)+cycles*ps.length>sketchWords.length)g.sketchHistory=[]
    }
    g.arabic=n==='ar';partyRound(g);return
   }
@@ -274,10 +304,11 @@ function partyMove(g,me,b){
  }
  if(phase==='clue'&&g.turn===me&&a==='answer'&&text){
   if(p.role==='Insider'&&matchParty(text).includes(matchParty(g.word)))throw Error('Keep the word secret.')
-  partyNotice(g,text,p.name+' · clue');nextClue(g);return
+  g.clues??=[]
+  g.clues.push({name:p.name,text});nextClue(g);return
  }
  if(phase==='last'&&g.turn===me&&a==='answer'&&text){
-  return partyEnd(g,matchParty(text)===matchParty(g.word)?'Mr White guessed the word and wins':'The insiders win')
+  return whiteResult(g,matchParty(text)===matchParty(g.word))
  }
  if(phase==='cards'&&me===g.turn){
   if(a==='pass')return partyPass(g)

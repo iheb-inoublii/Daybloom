@@ -105,3 +105,15 @@
  #gameVoice .meeting>.gap{margin-top:3px}
 }
 @media(max-height:500px){#gameVoice.gvLive{position:relative;top:0}}
+
+.arClues{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
+.arClues>div{padding:7px 0;overflow-wrap:anywhere}
+.arClues b{color:var(--purple)}
+.arChatCard .arChatSwitch{display:none}
+@media(max-width:850px){
+ .arChatCard>h3,.arChatSwitch[aria-expanded=false]+#arChatBody{display:none}
+ .arChatCard .arChatSwitch{display:flex;width:100%;justify-content:flex-start;gap:10px;min-height:44px;color:var(--ink)}
+ .arChatSwitch svg:last-child{margin-left:auto}
+ .arChatSwitch[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
+ .arLayout>.stack .arChatCard{order:-1}
+}
