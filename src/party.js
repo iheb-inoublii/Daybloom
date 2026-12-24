@@ -8,6 +8,17 @@ const arcadeGames=[
  ['Crowd Call','💬',2,'Would you rather? Predict the group favorite.','Pick one option in secret. Everyone on the majority side gets one point. Both groups score on a tie. Five rounds.'],
  ['Word Twist','🧩',2,'Unscramble the letters before your friends.','Type the original English word. The first correct answer earns 10 points. Five rounds.']
 ]
+let sketchView=null
+function sketchPanel(g,my,who){
+ const wide=my&&sketchView?.step===g.step&&sketchView.code===g.code
+ const zoom=wide&&sketchView.zoom,pan=zoom&&sketchView.pan
+ const tools=arcadeColors.map((c,i)=>btn('arcColor:'+i,'<i style="background:'+c+'"></i>','arSwatch '+(i===arcadeInk&&!pan?'arChosen':''),['Black','Red','Blue','Green','Orange','Eraser'][i])).join('')+arcadeButton('Clear','Clear','link')
+ return '<div class="sketchPanel'+(wide?' sketchWide':'')+'"><div class="sketchHead"><h3>'+(my?'Draw · '+esc(g.word):who+' is drawing')+'</h3>'+
+ (wide?'<b id="sketchTime"></b>':'')+(my?arcadeButton('Expand',icon(wide?'shrink':'expand',17)+(wide?'Done':'Expand'),'soft'):'')+'</div>'+
+ '<div id="sketchFrame" class="'+(zoom?'sketchZoom':'')+'"><canvas width="1800" height="900" id="arPad" class="'+(my?'arDrawing':'')+(pan?' sketchPan':'')+'"></canvas></div>'+
+ (my?'<div class="sketchTools">'+tools+'</div>':arcadeField('answer','Guess the word','Guess'))+
+ (wide?'<div class="sketchModes">'+arcadeButton('Zoom',zoom?'Fit canvas':'Zoom 2×','soft')+(zoom?arcadeButton('Pan',pan?'Resume drawing':'Move canvas',pan?'primary':'outline'):'')+'</div>':'')+'</div>'
+}
 let arcadeChatOpen=false
 let arcadeRoom=null,arcadeCode='',arcadeDraft={},arcadeLine=null,arcadeInk=0,arcadeDelay=0,arcadePending=Promise.resolve(),arcadeSyncing=false,arcadeOffset=0,arcadeTick=0
 const arcadeColors=['#24223d','#e04165','#4171df','#078667','#ee9c19','#ffffff']
@@ -29,6 +40,7 @@ function arcadeEnter(game,code){
  },join?'Join room':'Create room')
 }
 function arcadeStoreRoom(g){
+ if(!g||g.phase!=='draw'||g.step!==sketchView?.step||g.code!==sketchView?.code)sketchView=null
  if(!g||arcadeCode!==g.code){gameCallNames=[];arcadeChatOpen=false}
  arcadeRoom=g;arcadeCode=g?.code||''
  if(!g&&room?.game)gameCallEnd()
@@ -105,8 +117,7 @@ function arcadeStage(g){
  }
  return '<div class="arCenter">'+card(g.top)+'<h3>'+(my?'Your turn':who+' is playing')+'</h3><p>Match the color or symbol. Identical pairs go together.</p></div><div class="arHand">'+g.hand.map(card).join('')+'</div>'+(my?arcadeButton('Pass','Draw & pass'):'')
  }
- if(g.phase==='draw')return '<h3>'+(my?'Draw · '+esc(g.word):who+' is drawing')+'</h3><canvas width="600" height="300" id="arPad" class="'+(my?'arDrawing':'')+'"></canvas>'+
- (my?'<div class="arFlex">'+arcadeColors.map((c,i)=>btn('arcColor:'+i,'<i style="background:'+c+'"></i>','arSwatch '+(i===arcadeInk?'arChosen':''),['Black','Red','Blue','Green','Orange','Eraser'][i])).join('')+arcadeButton('Clear','Clear','link')+'</div>':arcadeField('answer','Guess the word','Guess'))
+ if(g.phase==='draw')return sketchPanel(g,my,who)
  if(g.phase==='race')return word(g.question)+arcadeField('answer','Your answer','Submit')
  if(g.phase==='choice')return '<h3>Which would you choose?</h3><div class="stack">'+g.question.split('|').map((v,i)=>arcadeButton('Choose:'+i,esc(v),g.choice===i?'primary':'soft')).join('')+'</div>'+blank('Picks stay secret until the reveal.')
  if(g.phase==='table'||g.phase==='review'){
@@ -127,6 +138,7 @@ function arcadeStage(g){
 function arcadeTime(){
  const c=$('#arClock')
  if(c&&arcadeRoom)c.textContent=arcadeRoom.until?Math.max(0,Math.ceil((arcadeRoom.until-Date.now()-arcadeOffset)/1000))+'s':''
+ const counter=$('#sketchTime');if(counter&&c)counter.textContent=c.textContent
 }
 function arcadeBind(){
  gameCallPaint()
@@ -141,6 +153,14 @@ function arcadeBind(){
  const canvas=$('#arPad')
  if(!canvas)return
  const ctx=canvas.getContext('2d')
+ ctx.setTransform(canvas.width/600,0,0,canvas.height/300,0,0)
+ const frame=$('#sketchFrame')
+ if(frame.classList.contains('sketchZoom')){
+  const view=sketchView
+  frame.scrollLeft=view.x??(frame.scrollWidth-frame.clientWidth)/2
+  frame.scrollTop=view.y??(frame.scrollHeight-frame.clientHeight)/2
+  frame.onscroll=()=>{if(frame.isConnected){view.x=frame.scrollLeft;view.y=frame.scrollTop}}
+ }
  function stroke(color,pts){
  ctx.lineWidth=color===5?24:5;ctx.strokeStyle=arcadeColors[color];ctx.lineCap='round';ctx.lineJoin='round'
  ctx.beginPath();ctx.moveTo(pts[0]%600,Math.floor(pts[0]/600));ctx.lineTo(pts[0]%600+.1,Math.floor(pts[0]/600))
@@ -149,6 +169,22 @@ function arcadeBind(){
  }
  for(const [color,pts] of arcadeRoom.lines)stroke(color,pts)
  if(arcadeRoom.me!==arcadeRoom.turn)return
+ if(canvas.classList.contains('sketchPan')){
+  let origin
+  canvas.onpointerdown=e=>{
+   if(!e.isPrimary)return
+   canvas.setPointerCapture(e.pointerId)
+   origin=[frame.scrollLeft+e.clientX,frame.scrollTop+e.clientY]
+  }
+  canvas.onpointermove=e=>{
+   if(!origin||!canvas.hasPointerCapture(e.pointerId))return
+   frame.scrollLeft=origin[0]-e.clientX
+   frame.scrollTop=origin[1]-e.clientY
+   sketchView.x=frame.scrollLeft;sketchView.y=frame.scrollTop
+  }
+  canvas.onlostpointercapture=()=>{origin=null}
+  return
+ }
  const point=e=>{
  const r=canvas.getBoundingClientRect()
  return Math.max(0,Math.min(599,Math.floor(600*(e.clientX-r.left)/r.width)))+600*Math.max(0,Math.min(299,Math.floor(300*(e.clientY-r.top)/r.height)))
@@ -183,6 +219,7 @@ document.addEventListener('input',e=>{
  }
 })
 document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&document.querySelector('.sketchWide'))arcadeClick('arcExpand')
  if(e.key==='Enter'&&!e.isComposing&&['chat','answer'].includes(e.target.dataset?.ar)){e.preventDefault();arcadeClick('arc'+e.target.dataset.ar)}
 })
 function arcadeInvitation(text){
@@ -242,7 +279,16 @@ async function arcadeClick(a,id){
  }
  if(a==='arcStart'&&[1,3].includes(arcadeRoom.game))return arcadeRequest('start',null,{cycles:parseInt(document.querySelector('[name="arCycles"]').value,10)})
  if(a==='arcStart')return arcadeRequest('start',document.querySelector('[name="arAlpha"]')?.value.startsWith('Arabic')?'ar':'latin')
- if(a==='arcColor'){arcadeInk=+id;return arcadePaint()}
+ if(a==='arcExpand'||a==='arcZoom'||a==='arcPan'){
+  if(arcadeLine||g?.phase!=='draw'||g.me!==g.turn)return
+  if(a==='arcExpand')sketchView=sketchView?null:{code:g.code,step:g.step}
+  else if(a==='arcZoom')Object.assign(sketchView,{zoom:!sketchView.zoom,pan:false,x:null,y:null})
+  else sketchView.pan=!sketchView.pan
+  arcadePaint()
+  document.querySelector('[data-action="'+a+'"]')?.focus({preventScroll:true})
+  return
+ }
+ if(a==='arcColor'){if(sketchView)sketchView.pan=false;arcadeInk=+id;return arcadePaint()}
  if(a==='arcStop'){clearTimeout(arcadeDelay);return arcadeRequest('stop',arcadeCells())}
  if(a==='arcchat'||a==='arcanswer'){
  const k=a.slice(3),text=arcadeDraft[k]?.trim()

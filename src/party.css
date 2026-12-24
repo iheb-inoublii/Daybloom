@@ -117,3 +117,34 @@
  .arChatSwitch[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
  .arLayout>.stack .arChatCard{order:-1}
 }
+
+.sketchHead,.sketchTools,.sketchModes{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+.sketchHead{margin:8px 0 12px}
+.sketchHead h3{margin:0 auto 0 0;font-size:1.04rem}
+.sketchTools{margin:14px 0 4px}
+.sketchTools .arSwatch{min-height:0;min-width:0;padding:4px}
+.sketchPanel #arPad{height:auto;max-width:none;box-sizing:border-box}
+body:has(.sketchWide){overflow:hidden}
+.sketchWide{position:fixed;inset:0;z-index:10000;background:var(--panel);color:var(--ink);display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:10px;padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+.sketchWide .sketchHead,.sketchWide .sketchTools{margin:0}
+.sketchWide .sketchHead{padding-inline:6px}
+#sketchTime{font-variant-numeric:tabular-nums;color:var(--purple)}
+.sketchWide #sketchFrame{container-type:size;display:flex;overflow:hidden;border-radius:12px;background:var(--tint)}
+.sketchWide #arPad{flex:none;margin:auto;width:min(100cqw,200cqh)}
+.sketchWide #sketchFrame.sketchZoom #arPad{width:min(200cqw,400cqh)}
+#arPad.sketchPan{cursor:grab}
+#arPad.sketchPan:active{cursor:grabbing}
+@media(orientation:portrait) and (max-width:760px) and (min-height:640px) and (max-aspect-ratio:3/4){
+ .sketchWide #sketchFrame:not(.sketchZoom){position:relative}
+ .sketchWide #sketchFrame:not(.sketchZoom)::after{content:"Rotate for a wider canvas or zoom in for details.";position:absolute;bottom:10%;left:10%;right:10%;text-align:center;font-size:.9rem;color:var(--ink);pointer-events:none}
+}
+@media(max-width:420px){.sketchTools{gap:5px}.sketchTools .arSwatch{width:34px;height:34px}.sketchTools .link{padding-inline:4px}}
+@media(max-height:520px) and (orientation:landscape){
+ .sketchWide{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr);gap:4px}
+ .sketchWide .sketchHead{grid-area:1/1}
+ .sketchWide #sketchFrame{grid-area:2/1}
+ .sketchWide .sketchModes{grid-area:1/2;max-width:132px}
+ .sketchWide .sketchTools{grid-area:2/2;flex-direction:column;align-content:center;gap:4px}
+ .sketchWide button{min-height:34px;padding:5px 8px}
+ .sketchWide .sketchTools .arSwatch{width:32px;height:32px}
+}
