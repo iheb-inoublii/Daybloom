@@ -86,7 +86,8 @@ function nextSketch(g){
  return word
 }
 // Private room history survives replays. Only the current public clues cross partyView.
-function whitePass(g){
+function whitePass(g,talk=1){
+ g.talk=talk
  const alive=g.players.flatMap((p,i)=>p.out?[]:[i])
  const start=pickParty(alive.filter(i=>g.players[i].key!==g.whiteStarter))
  g.whiteStarter=g.players[start].key
@@ -207,6 +208,7 @@ function partyNight(g){
 }
 function nextClue(g){
  g.turn=g.whiteOrder?(g.whiteOrder.shift()??-1):g.players.findIndex((p,i)=>i>g.turn&&!p.out)
+ if(g.turn<0&&g.talk<g.talks)return whitePass(g,g.talk+1)
  partyPhase(g,g.turn<0?'vote':'clue',65)
 }
 function partyChoice(g){
@@ -247,7 +249,7 @@ function partyExpire(g){
 function partyView(g,key,code,rev){
  const me=g.players.findIndex(p=>p.key===key),p=g.players[me],end=g.phase==='end',table=g.phase==='review'||end
  const {game,phase,step,round,turn,chat,summary,letter,question,arabic,top,lines,until}=g
- return {code,rev,me,game,phase,step,round,turn,cycles:g.cycles,clues:g.clues,chat,summary,letter,question,arabic,top,lines,until,now:Date.now(),
+ return {code,rev,me,game,phase,step,round,turn,cycles:g.cycles,talk:g.talk,talks:g.talks,clues:g.clues,chat,summary,letter,question,arabic,top,lines,until,now:Date.now(),
   role:p.role,hand:p.hand,answers:p.answers,choice:p.choice,vision:p.vision,vote:p.vote,
   word:end||game===1&&p.role==='Insider'||phase==='draw'&&turn===me?g.word:undefined,
   players:g.players.map(x=>({name:x.name,score:x.score,out:x.out,count:x.hand?.length,role:end?x.role:undefined,
@@ -272,6 +274,11 @@ function partyMove(g,me,b){
    if(g.game===3||g.game===1){
     const cycles=b.cycles??1
     if(!Number.isInteger(cycles)||cycles<1||cycles>10)throw Error('Choose 1 to 10 rounds.')
+    if(g.game===1){
+     const talks=b.talks??1
+     if(!Number.isInteger(talks)||talks<1||talks>5)throw Error('Choose 1 to 5 talking rounds.')
+     g.talks=talks
+    }
     g.cycles=cycles
     if(g.game===3&&(g.sketchHistory?.length||0)+cycles*ps.length>sketchWords.length)g.sketchHistory=[]
    }
@@ -302,10 +309,10 @@ function partyMove(g,me,b){
   if(ps.every(x=>x.out||x.vote!=null))partyVote(g)
   return
  }
- if(phase==='clue'&&g.turn===me&&a==='answer'&&text){
-  if(p.role==='Insider'&&matchParty(text).includes(matchParty(g.word)))throw Error('Keep the word secret.')
+ if(phase==='clue'&&g.turn===me&&(a==='spoken'||(a==='answer'&&text))){
+  if(a==='answer'&&p.role==='Insider'&&matchParty(text).includes(matchParty(g.word)))throw Error('Keep the word secret.')
   g.clues??=[]
-  g.clues.push({name:p.name,text});nextClue(g);return
+  g.clues.push({name:p.name,talk:g.talk,text:a==='spoken'?'Spoken clue':text});nextClue(g);return
  }
  if(phase==='last'&&g.turn===me&&a==='answer'&&text){
   return whiteResult(g,matchParty(text)===matchParty(g.word))
