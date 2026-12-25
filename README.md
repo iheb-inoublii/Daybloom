@@ -10,7 +10,7 @@ I started Daybloom to answer two questions at the end of a busy day. What did I 
 
 [Sketch Sprint](docs/USER_GUIDE.md#sketch-sprint) lets artists expand the canvas, zoom in and pan while the turn timer stays visible.
 
-[Mr White](docs/USER_GUIDE.md#mr-white) now supports matches of up to ten rounds with randomized starters, scores and 800 secret words. Phone players can collapse game chat while keeping clues visible.
+[Mr White](docs/USER_GUIDE.md#mr-white) supports up to ten game rounds, one to five talking rounds before voting, randomized starters and 800 secret words. Phone players can collapse game chat while keeping clues visible.
 
 The [latest updates](docs/HISTORY.md) add illustrated Home quotes that rotate every four hours, pet visits, hands-free German practice, voice message improvements and simpler navigation on small screens. In the [user guide](docs/USER_GUIDE.md), see where to find Tools, filters and account controls. Existing hosts should apply migration 0023 and review the [optional German coach setup](docs/DEPLOYMENT.md#online-german-coach).
 

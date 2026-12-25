@@ -8,7 +8,9 @@ During your drawing turn, select **Expand** beside the secret word. Turn your ph
 
 Open **My apps → Connect → Games → Mr White**. The host chooses 1–10 rounds in the lobby (default 3). Invite 3–8 players including the host, then select **Start game**.
 
-Each round draws a secret word and a new random role assignment. The same player can be Mr White twice in succession. A random player starts each clue pass, excluding the previous starter. Give one clue each, then vote. If an insider leaves by vote and more than two players remain, keep the same word for another pass. A caught Mr White has one final guess. Mr White wins by guessing correctly or surviving to the last two. Each winner earns one point.
+Set **Talking rounds before each vote** to 1–5 (default 2). Each active player gives one clue per talking round. Type it or say it on the call and tap **I spoke · Next player**. The button marks the turn as spoken. Voting opens after everyone has had all their turns.
+
+Each game round draws a secret word and assigns roles. Both stay fixed across talking rounds. The same player can be Mr White twice in succession. A random player starts each clue pass, excluding the previous starter. If an insider leaves by vote and more than two players remain, play another set of talking rounds. A caught Mr White has one final guess. Mr White wins by guessing correctly or surviving to the last two. Each winner earns one point.
 
 The host can advance during the results screen or wait 12 seconds. All players return for the next round. Replays in the same room remember used words until the 800-word pool runs out. New rooms have independent histories.
 

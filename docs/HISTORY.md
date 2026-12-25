@@ -18,6 +18,7 @@
 | 98 | [48f8d83](https://github.com/iheb-inoublii/Daybloom/commit/48f8d83) | Home reflections with 91 original quotes, seven illustrated themes and four-hour rotation |
 | 99 | [8009ad4](https://github.com/iheb-inoublii/Daybloom/commit/8009ad4) | Mr White match length, randomized roles and starters, word history, scoring and collapsible phone chat |
 | 100 | [9d46061](https://github.com/iheb-inoublii/Daybloom/commit/9d46061) | Expanded Sketch Sprint drawing area with 2× zoom, panning and landscape phone controls |
+| 101 | [d5b164d](https://github.com/iheb-inoublii/Daybloom/commit/d5b164d) | Configurable Mr White talking rounds, grouped clues and a turn handoff for spoken clues |
 
 ### Launch milestones
 
