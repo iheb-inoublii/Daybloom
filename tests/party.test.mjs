@@ -107,12 +107,19 @@ await action(0,'start',null,{cycles:11},400)
 for(const talks of [0,6,1.5])await action(0,'start',null,{talks},400)
 await action(0,'start',null,{cycles:2,talks:5})
 const original=raw()
+let lastClueTurn
+function checkHandoff(){
+ assert.notEqual(current.turn,lastClueTurn,'consecutive clue turns')
+ assert(!('whiteLastTurn' in current))
+ lastClueTurn=current.turn
+}
 for(const count of [4,3]){
  for(let talk=1;talk<=5;talk++){
   const turns=new Set()
   for(let i=0;i<count;i++){
    assert.equal(current.phase,'clue')
    assert.equal(current.talk,talk)
+   checkHandoff()
    assert.equal(raw().word,original.word)
    assert.deepEqual(raw().players.map(p=>p.role),original.players.map(p=>p.role))
    assert(!current.players[current.turn].out)
@@ -132,6 +139,7 @@ await action(current.turn,'answer',original.word)
 await action(0,'next')
 assert.equal(current.talk,1)
 assert.equal(current.round,2)
+checkHandoff()
 await action(0,'reset')
 const whiteSeen=new Set(),roles=[]
 let previousStarter
@@ -155,6 +163,7 @@ for(let replay=0;replay<2;replay++){
    previousStarter=current.turn
    const turns=new Set()
    while(current.phase==='clue'){
+    checkHandoff()
     assert(!turns.has(current.turn))
     turns.add(current.turn)
     await action(current.turn,'answer','123')

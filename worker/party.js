@@ -89,7 +89,11 @@ function nextSketch(g){
 function whitePass(g,talk=1){
  g.talk=talk
  const alive=g.players.flatMap((p,i)=>p.out?[]:[i])
- const start=pickParty(alive.filter(i=>g.players[i].key!==g.whiteStarter))
+ // A pass has at least three players. Never hand the last clue giver the first turn.
+ const eligible=alive.filter(i=>![g.whiteStarter,g.whiteLastTurn].includes(g.players[i].key))
+ const fresh=eligible.filter(i=>g.players[i].key!==g.whiteGuesser)
+ const start=pickParty(fresh.length?fresh:eligible)
+ delete g.whiteGuesser
  g.whiteStarter=g.players[start].key
  const pos=alive.indexOf(start)
  g.whiteOrder=alive.slice(pos).concat(alive.slice(0,pos))
@@ -125,6 +129,8 @@ function partyReset(g,game){
  fresh.whiteWords=g.whiteWords||[]
  fresh.whiteRoles=g.whiteRoles||[]
  fresh.whiteStarter=g.whiteStarter
+ fresh.whiteLastTurn=g.whiteLastTurn
+ fresh.whiteGuesser=g.whiteGuesser
  fresh.sketchHistory=g.sketchHistory??(g.game===3?g.used:[])??[]
  for(const k of Object.keys(g))delete g[k]
  Object.assign(g,fresh)
@@ -191,6 +197,7 @@ function partyVote(g){
  partyNotice(g,target.name+' was voted out.')
  if(target.role==='Wolf')return partyEnd(g,'The village found the wolf · '+target.name)
  if(target.role==='Mr White'){
+  g.whiteGuesser=target.key
   g.turn=g.players.indexOf(target)
   partyPhase(g,'last',30);return
  }
@@ -209,6 +216,7 @@ function partyNight(g){
 function nextClue(g){
  g.turn=g.whiteOrder?(g.whiteOrder.shift()??-1):g.players.findIndex((p,i)=>i>g.turn&&!p.out)
  if(g.turn<0&&g.talk<g.talks)return whitePass(g,g.talk+1)
+ if(g.turn>=0)g.whiteLastTurn=g.players[g.turn].key
  partyPhase(g,g.turn<0?'vote':'clue',65)
 }
 function partyChoice(g){
