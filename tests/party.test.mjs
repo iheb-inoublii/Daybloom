@@ -104,6 +104,35 @@ for(let game=0;game<8;game++){
 await action(0,'reset')
 await action(0,'select',1)
 await action(0,'start',null,{cycles:11},400)
+for(const talks of [0,6,1.5])await action(0,'start',null,{talks},400)
+await action(0,'start',null,{cycles:2,talks:5})
+const original=raw()
+for(const count of [4,3]){
+ for(let talk=1;talk<=5;talk++){
+  const turns=new Set()
+  for(let i=0;i<count;i++){
+   assert.equal(current.phase,'clue')
+   assert.equal(current.talk,talk)
+   assert.equal(raw().word,original.word)
+   assert.deepEqual(raw().players.map(p=>p.role),original.players.map(p=>p.role))
+   assert(!current.players[current.turn].out)
+   turns.add(current.turn)
+   await action(current.turn,i?'answer':'spoken','123')
+   assert.equal(current.clues.at(-1).talk,talk)
+  }
+  assert.equal(turns.size,count)
+ }
+ assert.equal(current.phase,'vote')
+ const active=raw().players.flatMap((p,i)=>p.out?[]:[i])
+ const target=active.find(i=>original.players[i].role===(count===4?'Insider':'Mr White'))
+ for(const i of active)await action(i,'vote',i===target?active.find(j=>j!==i):target)
+}
+assert.equal(current.phase,'last')
+await action(current.turn,'answer',original.word)
+await action(0,'next')
+assert.equal(current.talk,1)
+assert.equal(current.round,2)
+await action(0,'reset')
 const whiteSeen=new Set(),roles=[]
 let previousStarter
 for(let replay=0;replay<2;replay++){
